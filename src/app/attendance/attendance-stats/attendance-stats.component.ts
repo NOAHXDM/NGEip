@@ -14,7 +14,7 @@ import { Timestamp } from '@angular/fire/firestore';
 import { format } from 'date-fns';
 import { map, Observable, of, Subscription, switchMap, take, tap } from 'rxjs';
 
-import { AttendanceService } from '../../services/attendance.service';
+import { AttendanceService, AttendanceType, ATTENDANCE_TYPE_LABELS } from '../../services/attendance.service';
 import {
   UserAttendanceStatsModel,
   AttendanceStatsService,
@@ -70,7 +70,7 @@ export class AttendanceStatsComponent {
     this.isAdmin$ = this.userService.isAdmin$;
     this.displayedColumns = [
       'Name',
-      ...this.attendanceService.typeList.map((item) => item.text),
+      ...this.attendanceService.typeList.map((item) => AttendanceType[item.value]),
     ];
     this.quickPickOptions$ = this.systemConfigService.license$.pipe(
       map((license) =>
@@ -200,12 +200,16 @@ export class AttendanceStatsComponent {
       .subscribe();
   }
 
+  getColumnLabel(column: string): string {
+    return column === 'Name' ? '姓名' : ATTENDANCE_TYPE_LABELS[AttendanceType[column as keyof typeof AttendanceType]] ?? column;
+  }
+
   convertToCsv(data: UserAttendanceStatsModel[]) {
-    const headers = this.displayedColumns.join(',');
+    const headers = this.displayedColumns.map((column) => this.getColumnLabel(column)).join(',');
     const rows = data.map((row) => {
       return [
         `${this.userNamePipe.transform(row.userId)}`,
-        ...this.attendanceService.typeList.map((type) => `${row[type.text]}`),
+        ...this.attendanceService.typeList.map((type) => `${row[AttendanceType[type.value]]}`),
       ].join(',');
     });
 

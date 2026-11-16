@@ -42,7 +42,7 @@ interface QuestionDef {
   hint: string;
 }
 
-const QUESTIONS: QuestionDef[] = [
+export const QUESTIONS: QuestionDef[] = [
   { key: 'q1',  index: 1,  attribute: 'COL', text: '請評估此人與團隊成員的溝通與協作能力', hint: '能清晰有效地與團隊成員及跨部門同仁溝通，積極參與協作，促進資訊透明與共識形成。' },
   { key: 'q2',  index: 2,  attribute: 'INS', text: '請評估此人分析問題並找到有效解決方案的能力', hint: '能主動識別問題、分析根本原因，並在有限時間內提出可行且有效的解決方案。' },
   { key: 'q3',  index: 3,  attribute: 'ADP', text: '請評估此人的自我管理與工作組織能力', hint: '能有效規劃自身工作、管理時間與任務優先順序，在無需過多指導的情況下達成目標。' },

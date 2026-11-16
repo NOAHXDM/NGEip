@@ -38,7 +38,7 @@
 
         @for (column of displayedColumns.slice(1); track column) {
         <ng-container [matColumnDef]="column">
-            <mat-header-cell *matHeaderCellDef>{{column}}</mat-header-cell>
+            <mat-header-cell *matHeaderCellDef>{{ getColumnLabel(column) }}</mat-header-cell>
           <mat-cell *matCellDef="let element">
             @if(column == 'PersonalLeave' || column == 'Overtime') {
             {{ element[column] }}

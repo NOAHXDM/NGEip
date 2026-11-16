@@ -24,6 +24,9 @@ import { map, take } from 'rxjs/operators';
 import { Firestore, doc, getDoc } from '@angular/fire/firestore';
 import { Timestamp } from 'firebase/firestore';
 
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { EvaluationFormPreviewDialogComponent } from '../../components/evaluation-form-preview-dialog/evaluation-form-preview-dialog.component';
+
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -55,6 +58,7 @@ interface EnrichedAssignment {
   standalone: true,
   imports: [
     DatePipe,
+    MatDialogModule,
     MatTabsModule,
     MatCardModule,
     MatButtonModule,
@@ -205,8 +209,14 @@ interface EnrichedAssignment {
                             </div>
                           </div>
 
-                          <!-- 已填寫 chip -->
+                          <!-- 查看已提交內容，截止前仍可編輯 -->
                           <div class="card-actions">
+                            <button mat-stroked-button color="primary"
+                              [attr.aria-label]="'查看對' + item.evaluateeName + '的考評內容'"
+                              (click)="viewSubmittedForm(item)">
+                              <mat-icon>visibility</mat-icon>
+                              查看內容
+                            </button>
                             @if (item.isDeadlinePassed) {
                               <mat-chip class="chip chip--completed">
                                 <mat-icon matChipTrailingIcon>check_circle</mat-icon>
@@ -401,6 +411,7 @@ interface EnrichedAssignment {
       align-items: center;
       gap: 8px;
       flex-shrink: 0;
+      flex-wrap: wrap;
     }
 
     /* ── 截止日期列 ──────────────────────────────────────────── */
@@ -473,6 +484,7 @@ export class EvaluationTasksComponent {
   private readonly cycleService       = inject(EvaluationCycleService);
   private readonly firestore          = inject(Firestore);
   private readonly router             = inject(Router);
+  private readonly dialog             = inject(MatDialog);
 
   // ── 資料串流：指派 + 受評者姓名 + 週期資訊 ───────────────────────────────
 
@@ -556,6 +568,21 @@ export class EvaluationTasksComponent {
   );
 
   // ── 導航 ─────────────────────────────────────────────────────────────────
+
+  viewSubmittedForm(item: EnrichedAssignment): void {
+    this.dialog.open(EvaluationFormPreviewDialogComponent, {
+      data: {
+        cycleId: item.assignment.cycleId,
+        evaluateeUid: item.assignment.evaluateeUid,
+        evaluateeName: item.evaluateeName,
+        cycleName: item.cycleName,
+      },
+      width: '760px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
+      autoFocus: 'dialog',
+    });
+  }
 
   navigateToForm(assignmentId: string): void {
     this.router.navigate(['/evaluation/tasks', assignmentId, 'form']);

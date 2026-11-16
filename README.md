@@ -14,7 +14,7 @@ NGEip 是一套以 **Angular 21 + Firebase** 為核心的企業資訊入口網�
 Firebase Authentication、Cloud Firestore、Firebase Storage、Firebase Hosting 與 Cloud Functions for Firebase。
 Firebase Cloud Messaging 則負責經使用者同意後的非敏感瀏覽器推播。
 
-目前版本：**4.6.0**
+目前版本：**4.6.1**
 
 ## 專案定位
 
@@ -46,6 +46,18 @@ Firebase Cloud Messaging 則負責經使用者同意後的非敏感瀏覽器推�
 - Jira Google Docs 描述同步：以 Cloud Function 取代已停用的 n8n workflow，將留言指定文件的純文字內容寫入工單描述
 - JSM 每週報表：依政府行事曆於最後工作日產生已完成工單 Excel，傳送 Telegram 並支援人工補跑
 - 系統設定與 Firebase Emulator 本地開發流程
+
+### 申請類型與加班原因
+
+- 申請表、列表及相關設定統一以繁體中文顯示 11 種申請類型與 5 種加班原因優先序。
+- 加班原因依序為「線上系統緊急事故」、「臨時交辦事項」、「緊急例行工作」、「補足工時」、「創新與改善工作」。
+- 統計表與 CSV 使用中文欄名；既有資料值、排序及工時抵扣計算維持不變，歷史資料不需轉換。
+
+### 查看已提交的考評內容
+
+- 在「我的考評任務」的「已填寫」分頁點擊「查看內容」，直接於唯讀 modal 查看自己提交的各題分數、補充說明、整體評語與提交時間，不切換頁面路由。
+- 截止後仍可查看，截止前保留「編輯已填寫」功能。內容僅透過既有本人表單查詢與 Firestore 權限讀取。
+- modal 提供載入中、查無資料與失敗重試提示，長評語會完整換行顯示。
 
 ### Ops Duty 今日維運值班面板
 

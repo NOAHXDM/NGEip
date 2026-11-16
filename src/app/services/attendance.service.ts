@@ -37,7 +37,7 @@ export class AttendanceService {
     .filter((key) => isNaN(Number(key)))
     .map((key) => {
       return {
-        text: key,
+        text: ATTENDANCE_TYPE_LABELS[AttendanceType[key as keyof typeof AttendanceType]],
         value: AttendanceType[key as keyof typeof AttendanceType],
       } as SelectOption;
     });
@@ -45,7 +45,7 @@ export class AttendanceService {
     .filter((key) => isNaN(Number(key)))
     .map((key) => {
       return {
-        text: key,
+        text: REASON_PRIORITY_LABELS[ReasonPriority[key as keyof typeof ReasonPriority]],
         value: ReasonPriority[key as keyof typeof ReasonPriority],
       } as SelectOption;
     });
@@ -368,6 +368,29 @@ enum ReasonPriority {
   Compensatory = 4, // 補時數
   Creative = 5, // 創意性質
 }
+
+/** 顯示名稱與既有 enum 數值分離，歷史資料不需轉換。 */
+export const ATTENDANCE_TYPE_LABELS: Record<AttendanceType, string> = {
+  [AttendanceType.SickLeave]: '病假',
+  [AttendanceType.PersonalLeave]: '事假',
+  [AttendanceType.Overtime]: '加班',
+  [AttendanceType.AnnualLeave]: '特休',
+  [AttendanceType.RemoteWork]: '遠距工作',
+  [AttendanceType.MenstrualLeave]: '生理假',
+  [AttendanceType.BereavementLeave]: '喪假',
+  [AttendanceType.OfficialLeave]: '公假',
+  [AttendanceType.MarriageLeave]: '婚假',
+  [AttendanceType.MaternityLeave]: '產假',
+  [AttendanceType.PaternityLeave]: '陪產假',
+};
+
+const REASON_PRIORITY_LABELS: Record<ReasonPriority, string> = {
+  [ReasonPriority.OnlineDisaster]: '線上系統緊急事故',
+  [ReasonPriority.UnscheduledTask]: '臨時交辦事項',
+  [ReasonPriority.UrgentRoutine]: '緊急例行工作',
+  [ReasonPriority.Compensatory]: '補足工時',
+  [ReasonPriority.Creative]: '創新與改善工作',
+};
 
 interface AttendanceLogAuditTrail {
   /** 舊資料（英文）與新資料（中文）皆合法，顯示層統一用 getActionLabel() 轉換 */
