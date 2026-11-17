@@ -10,8 +10,7 @@ import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 
 import { FirestoreTimestampPipe } from '../pipes/firestore-timestamp.pipe';
 import { telegramProfileUrl, User, UserService } from '../services/user.service';
-import { UserDetailComponent } from '../user-detail/user-detail.component';
-import { UserProfileComponent } from '../user-profile/user-profile.component';
+import { openUserDetail } from '../user-detail/open-user-detail';
 
 @Component({
   selector: 'app-user-list',
@@ -83,26 +82,7 @@ export class UserListComponent implements AfterViewInit {
   }
 
   openDetail(user: User) {
-    this.dialog
-      .open(UserDetailComponent, {
-        data: user,
-        width: '600px',
-        maxWidth: 'calc(100vw - 32px)',
-        maxHeight: '90dvh',
-      })
-      .afterClosed()
-      .subscribe((result) => {
-        if (result === 'edit') this.openUserProfileDialog(user);
-      });
-  }
-
-  openUserProfileDialog(user: User) {
-    this.dialog.open(UserProfileComponent, {
-      data: { user },
-      width: '896px',
-      maxWidth: 'calc(100vw - 32px)',
-      maxHeight: '90dvh',
-    });
+    openUserDetail(this.dialog, user);
   }
 
   telegramUrl(user: User): string | null {

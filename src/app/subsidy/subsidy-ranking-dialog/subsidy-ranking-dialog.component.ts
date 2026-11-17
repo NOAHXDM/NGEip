@@ -1,15 +1,13 @@
-import { AsyncPipe, CurrencyPipe } from '@angular/common';
+import { AsyncPipe, DecimalPipe } from '@angular/common';
 import { Component, inject, Inject } from '@angular/core';
 import {
   MAT_DIALOG_DATA,
   MatDialogTitle,
   MatDialogContent,
-  MatDialogActions,
   MatDialogClose,
 } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatTableModule } from '@angular/material/table';
 import { Observable } from 'rxjs';
 
 import { SubsidyStatsService, UserRanking } from '../../services/subsidy-stats.service';
@@ -26,14 +24,12 @@ export interface RankingDialogData {
   standalone: true,
   imports: [
     AsyncPipe,
-    CurrencyPipe,
+    DecimalPipe,
     MatDialogTitle,
     MatDialogContent,
-    MatDialogActions,
     MatDialogClose,
     MatButtonModule,
     MatIconModule,
-    MatTableModule,
     UserNamePipe,
   ],
   templateUrl: './subsidy-ranking-dialog.component.html',

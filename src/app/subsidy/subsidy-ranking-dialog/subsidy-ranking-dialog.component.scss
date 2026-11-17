@@ -1,21 +1,85 @@
-mat-dialog-content {
-  min-width: 500px;
-  max-height: 70vh;
-}
-
-.table-container {
-  overflow: auto;
-  max-height: 60vh;
-}
-
-.rank-cell {
+.dialog-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-
-  mat-icon {
-    font-size: 20px;
-    width: 20px;
-    height: 20px;
+  justify-content: space-between;
+  padding-right: 12px;
+}
+.ranking-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  thead th {
+    background: var(--app-background);
+    color: var(--app-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 12px;
+    text-align: left;
+  }
+  tbody th {
+    font-weight: 500;
+    text-align: left;
+  }
+  tbody td,
+  tbody th {
+    padding: 12px;
+    border-bottom: 1px solid var(--app-divider);
+  }
+  .rank {
+    width: 56px;
+    color: var(--app-secondary);
+  }
+  thead th.numeric,
+  .numeric {
+    text-align: right;
+  }
+}
+.empty {
+  margin: 16px 0;
+  text-align: center;
+  color: var(--app-secondary);
+}
+@media (max-width: 599px) {
+  .ranking-table {
+    thead {
+      display: none;
+    }
+    tr {
+      display: grid;
+      grid-template-columns: 40px 1fr auto;
+      grid-template-areas:
+        "rank name total"
+        "rank count count";
+      align-items: baseline;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--app-divider);
+    }
+    tbody td,
+    tbody th {
+      padding: 0;
+      border: 0;
+    }
+    .rank {
+      grid-area: rank;
+      width: auto;
+    }
+    th[scope="row"] {
+      grid-area: name;
+    }
+    .total {
+      grid-area: total;
+      &::before {
+        content: "NT$ ";
+      }
+    }
+    td[data-label]:not(.total) {
+      grid-area: count;
+      text-align: left;
+      font-size: 13px;
+      color: var(--app-secondary);
+      &::before {
+        content: attr(data-label) " ";
+      }
+    }
   }
 }

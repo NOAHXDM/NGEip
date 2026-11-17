@@ -1,0 +1,129 @@
+// v10/v11 考評任務：白色工作區、底線分頁、表格列（手機卡片）；已截止以狀態呈現，不放無作用按鈕。
+.tasks-workspace {
+  background: var(--app-surface);
+  border-radius: 24px;
+  padding: 8px 24px 24px;
+  min-width: 0;
+}
+.tab-badge,
+.tab-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.tab-badge {
+  background: var(--app-error);
+  color: white;
+}
+.tab-count {
+  background: var(--app-background);
+  color: var(--app-secondary);
+}
+.task-list {
+  margin-top: 16px;
+}
+.task-head,
+.task-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) minmax(160px, 1.2fr) 150px 150px minmax(200px, auto);
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+}
+.task-head {
+  min-height: 48px;
+  border-radius: 12px;
+  background: var(--app-background);
+  color: var(--app-secondary);
+  font-size: 14px;
+  font-weight: 600;
+}
+.task-row {
+  min-height: 72px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--app-divider);
+  font-variant-numeric: tabular-nums;
+}
+.evaluatee {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  small {
+    color: var(--app-secondary);
+    font-size: 14px;
+  }
+}
+.app-status mat-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.closed-note {
+  color: var(--app-secondary);
+  font-size: 14px;
+}
+.mobile-label {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .task-head {
+    display: none;
+  }
+  .task-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "who status"
+      "cycle cycle"
+      "date date"
+      "actions actions";
+    gap: 4px 12px;
+    margin-top: 12px;
+    padding: 16px;
+    border: 1px solid var(--app-divider);
+    border-radius: 16px;
+    background: white;
+  }
+  .evaluatee {
+    grid-area: who;
+  }
+  .status {
+    grid-area: status;
+    align-self: start;
+  }
+  .cycle {
+    grid-area: cycle;
+    color: var(--app-secondary);
+  }
+  .date {
+    grid-area: date;
+    color: var(--app-secondary);
+  }
+  .actions {
+    grid-area: actions;
+    justify-content: flex-start;
+    margin-top: 8px;
+  }
+  .mobile-label {
+    display: inline;
+    white-space: pre;
+  }
+}
+@media (max-width: 767px) {
+  .tasks-workspace {
+    background: transparent;
+    padding: 0;
+  }
+}

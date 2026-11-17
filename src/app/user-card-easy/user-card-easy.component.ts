@@ -1,4 +1,4 @@
-import { UserDetailComponent } from '../user-detail/user-detail.component';
+import { openUserDetail } from '../user-detail/open-user-detail';
 import { Component, Input } from '@angular/core';
 import { Observable, take } from 'rxjs';
 import { MatBadgeModule } from '@angular/material/badge';
@@ -8,7 +8,6 @@ import {
   UserService,
 } from '../services/user.service';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { UserProfileComponent } from '../user-profile/user-profile.component';
 import { MatIconModule } from '@angular/material/icon';
 
 @Component({
@@ -30,12 +29,7 @@ export class UserCardEasyComponent {
   }
 
   openUserProfileDialog() {
-    this._dialog.open(UserDetailComponent, {
-      data: this.user,
-      width: '600px',
-      maxWidth: 'calc(100vw - 32px)',
-      maxHeight: '90dvh',
-    });
+    openUserDetail(this._dialog, this.user);
   }
 
   telegramUrl(): string | null {

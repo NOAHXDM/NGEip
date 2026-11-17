@@ -1,21 +1,20 @@
 import { MobileTableSortComponent } from '../../../shared/mobile-table-sort.component';
-import { AsyncPipe } from '@angular/common';
+import { AsyncPipe, DecimalPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatCardModule } from '@angular/material/card';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
-import { MatTabsModule } from '@angular/material/tabs';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { provideNativeDateAdapter } from '@angular/material/core';
-import { Router } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { map, Observable } from 'rxjs';
 
 import {
@@ -25,6 +24,7 @@ import {
 import { UserService } from '../../../services/user.service';
 import { FirestoreTimestampPipe } from '../../../pipes/firestore-timestamp.pipe';
 import { MealDailyFormComponent } from '../meal-daily-form/meal-daily-form.component';
+import { MealPeriod, mealRange } from './meal-period';
 
 @Component({
   selector: 'app-meal-list',
@@ -32,15 +32,16 @@ import { MealDailyFormComponent } from '../meal-daily-form/meal-daily-form.compo
   imports: [
     MobileTableSortComponent,
     AsyncPipe,
+    DecimalPipe,
+    RouterLink,
+    MatButtonToggleModule,
     ReactiveFormsModule,
     MatButtonModule,
-    MatCardModule,
     MatIconModule,
     MatMenuModule,
     MatSnackBarModule,
     MatSortModule,
     MatTableModule,
-    MatTabsModule,
     MatFormFieldModule,
     MatInputModule,
     MatDatepickerModule,
@@ -55,16 +56,16 @@ export class MealListComponent {
   readonly userService = inject(UserService);
   readonly dialog = inject(MatDialog);
   readonly snackBar = inject(MatSnackBar);
-  readonly router = inject(Router);
 
   readonly isAdmin$ = this.userService.isAdmin$;
 
   readonly sortOptions = [
     { value: 'date', label: '日期' },
-    { value: 'dailyTotal', label: '當日合計' },
+    { value: 'dailyTotal', label: '當日金額' },
   ];
 
-  showFilterPanel = false; // 控制浮動過濾器面板的顯示/隱藏
+  period: MealPeriod = 'month';
+  rangeLabel = '';
 
   // 日期範圍表單
   dateRangeForm = new FormGroup({
@@ -84,43 +85,34 @@ export class MealListComponent {
 
   ngOnInit() {
     // 預設載入當月餐點記錄
-    this.loadCurrentMonthMeals();
+    this.applyPeriod();
+  }
+
+  onPeriodChange(period: MealPeriod) {
+    this.period = period;
+    this.applyPeriod();
   }
 
   onDateRangeChange() {
-    const start = this.dateRangeForm.value.start;
-    const end = this.dateRangeForm.value.end;
+    if (this.period === 'custom') this.applyPeriod();
+  }
 
-    if (start && end) {
-      this.loadMealsByDateRange(start, end);
+  /** 依目前期間查詢；自訂區間未選完整時不送出查詢。 */
+  private applyPeriod() {
+    const { start, end } = this.dateRangeForm.getRawValue();
+    const range = mealRange(this.period, new Date(), start, end);
+    this.rangeLabel = range?.label ?? '';
+    if (!range) {
+      this.mealRecordsList$ = undefined;
+      return;
     }
-  }
-
-  loadCurrentMonthMeals() {
-    this.mealRecordsList$ = this.mealService.getCurrentMonthMeals().pipe(
-      map((data) => this.transformToDataSource(data))
-    );
-  }
-
-  loadCurrentWeekMeals() {
-    this.mealRecordsList$ = this.mealService.getCurrentWeekMeals().pipe(
-      map((data) => this.transformToDataSource(data))
-    );
-  }
-
-  loadMealsByDateRange(startDate: Date, endDate: Date) {
     this.mealRecordsList$ = this.mealService
-      .searchByDateRange(startDate, endDate)
+      .searchByDateRange(range.start, range.endExclusive)
       .pipe(map((data) => this.transformToDataSource(data)));
   }
 
-  toggleFilterPanel() {
-    this.showFilterPanel = !this.showFilterPanel;
-  }
-
-  clearFilters() {
-    this.dateRangeForm.reset();
-    this.loadCurrentMonthMeals();
+  totalOf(records: readonly DailyMealRecord[]): number {
+    return records.reduce((sum, record) => sum + (Number(record.dailyTotal) || 0), 0);
   }
 
   transformToDataSource(
@@ -134,6 +126,8 @@ export class MealListComponent {
     const dialogRef = this.dialog.open(MealDailyFormComponent, {
       data: { title: '新增每日餐費記錄' },
       width: '800px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
     });
 
     dialogRef.afterClosed().subscribe({
@@ -149,6 +143,8 @@ export class MealListComponent {
     const dialogRef = this.dialog.open(MealDailyFormComponent, {
       data: { title: '查看每日餐費記錄', record, readOnly: true },
       width: '800px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
     });
 
     dialogRef.afterClosed().subscribe({
@@ -164,6 +160,8 @@ export class MealListComponent {
     const dialogRef = this.dialog.open(MealDailyFormComponent, {
       data: { title: '編輯每日餐費記錄', record, readOnly: false },
       width: '800px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
     });
 
     dialogRef.afterClosed().subscribe({
@@ -173,10 +171,6 @@ export class MealListComponent {
         }
       },
     });
-  }
-
-  navigateToUserStats() {
-    this.router.navigate(['/Subsidy/Meals/MyStats']);
   }
 
   getDayOfWeekName(dayOfWeek: number): string {

@@ -1,212 +1,144 @@
-<header class="app-page-heading">
-  <h1>餐費補助</h1>
-  <p>查看每日餐費與用餐明細</p>
-</header>
-<div class="container-fluid mt-4">
-  <mat-card appearance="outlined">
-    <!-- 自定義 header，不使用 mat-card-header 避免自動生成的元素影響布局 -->
-    <div
-      class="card-header-custom d-flex justify-content-between align-items-center p-3"
-    >
-      <!-- 新增餐點記錄按鈕（僅管理員） -->
-      @if (isAdmin$ | async) {
-        <button
-          type="button"
-          mat-flat-button
-          color="primary"
-          (click)="openNewMealDialog()"
-        >
-          <mat-icon>add</mat-icon>新增餐費
-        </button>
-      }
-
-      <!-- 快速篩選按鈕 -->
-      <div class="d-flex gap-2">
-        <button mat-raised-button (click)="loadCurrentWeekMeals()">
-          <mat-icon>date_range</mat-icon>
-          本週
-        </button>
-        <button mat-raised-button (click)="loadCurrentMonthMeals()">
-          <mat-icon>calendar_month</mat-icon>
-          本月
-        </button>
-        <button
-          mat-raised-button
-          color="accent"
-          (click)="navigateToUserStats()"
-        >
-          <mat-icon>bar_chart</mat-icon>
-          我的統計
-        </button>
-      </div>
-
-      <!-- 過濾器控制按鈕 -->
-      <button
-        type="button"
-        mat-mini-fab
-        color="accent"
-        (click)="toggleFilterPanel()"
-        title="篩選"
-        aria-label="開啟篩選"
-        [attr.aria-expanded]="showFilterPanel"
-      >
-        <mat-icon>filter_list</mat-icon>
+<header class="app-page-heading meal-heading">
+  <div>
+    <h1>每日餐費記錄</h1>
+    <p>每日餐點與金額，依日期查閱</p>
+  </div>
+  <div class="heading-actions">
+    <a mat-button routerLink="/Subsidy/Meals/MyStats" class="stats-link">
+      我的統計<mat-icon iconPositionEnd>chevron_right</mat-icon>
+    </a>
+    @if (isAdmin$ | async) {
+      <button class="new-meal" mat-flat-button (click)="openNewMealDialog()">
+        <mat-icon>add</mat-icon>新增餐費
       </button>
-    </div>
-
-    <!-- 浮動過濾器面板 -->
-    @if (showFilterPanel) {
-      <!-- 背景遮罩 -->
-      <div class="filter-backdrop" (click)="toggleFilterPanel()"></div>
-
-      <section
-        class="filter-panel"
-        aria-label="篩選條件"
-        (keydown.escape)="toggleFilterPanel()"
-      >
-        <div class="filter-panel-header">
-          <h3>篩選</h3>
-          <button
-            type="button"
-            mat-icon-button
-            aria-label="關閉篩選"
-            (click)="toggleFilterPanel()"
-          >
-            <mat-icon>close</mat-icon>
-          </button>
-        </div>
-
-        <div class="filter-panel-content">
-          <!-- 日期範圍過濾器 -->
-          <form [formGroup]="dateRangeForm" class="d-flex flex-column gap-3">
-            <mat-form-field appearance="outline" class="w-100">
-              <mat-label>開始日期</mat-label>
-              <input
-                matInput
-                [matDatepicker]="startPicker"
-                formControlName="start"
-                (dateChange)="onDateRangeChange()"
-              />
-              <mat-datepicker-toggle
-                matIconSuffix
-                [for]="startPicker"
-              ></mat-datepicker-toggle>
-              <mat-datepicker #startPicker></mat-datepicker>
-            </mat-form-field>
-
-            <mat-form-field appearance="outline" class="w-100">
-              <mat-label>結束日期</mat-label>
-              <input
-                matInput
-                [matDatepicker]="endPicker"
-                formControlName="end"
-                (dateChange)="onDateRangeChange()"
-              />
-              <mat-datepicker-toggle
-                matIconSuffix
-                [for]="endPicker"
-              ></mat-datepicker-toggle>
-              <mat-datepicker #endPicker></mat-datepicker>
-            </mat-form-field>
-
-            <button
-              type="button"
-              mat-raised-button
-              color="warn"
-              (click)="clearFilters()"
-              class="w-100"
-            >
-              <mat-icon>clear</mat-icon>
-              清除篩選
-            </button>
-          </form>
-        </div>
-      </section>
     }
+  </div>
+</header>
 
-    <mat-card-content class="pt-2">
-      <h3>每日餐費記錄</h3>
+<section class="meal-workspace" aria-label="每日餐費清單">
+  <div class="period-bar">
+    <mat-button-toggle-group
+      class="period-toggle"
+      [value]="period"
+      (change)="onPeriodChange($event.value)"
+      hideSingleSelectionIndicator="false"
+      aria-label="期間"
+    >
+      <mat-button-toggle value="week">本週</mat-button-toggle>
+      <mat-button-toggle value="month">本月</mat-button-toggle>
+      <mat-button-toggle value="custom">自訂</mat-button-toggle>
+    </mat-button-toggle-group>
 
-      @if (mealRecordsList$ | async; as dataSource) {
-        <div class="table-container mat-elevation-z2">
-          <app-mobile-table-sort
-            [source]="dataSource"
-            [sort]="tableSort"
-            [options]="sortOptions"
-          />
-          <table mat-table [dataSource]="dataSource" matSort #tableSort="matSort" class="w-100">
-            <!-- 日期 -->
-            <ng-container matColumnDef="date">
-              <th mat-header-cell *matHeaderCellDef mat-sort-header>日期</th>
-              <td data-label="日期" mat-cell *matCellDef="let element">
-                {{ element.date | firestoreTimestamp: "yyyy-MM-dd" }}
-              </td>
-            </ng-container>
+    @if (period === "custom") {
+      <mat-form-field appearance="outline" class="custom-range" subscriptSizing="dynamic">
+        <mat-label>日期範圍</mat-label>
+        <mat-date-range-input [formGroup]="dateRangeForm" [rangePicker]="rangePicker">
+          <input matStartDate formControlName="start" placeholder="開始" (dateChange)="onDateRangeChange()" />
+          <input matEndDate formControlName="end" placeholder="結束" (dateChange)="onDateRangeChange()" />
+        </mat-date-range-input>
+        <mat-datepicker-toggle matIconSuffix [for]="rangePicker" />
+        <mat-date-range-picker #rangePicker />
+      </mat-form-field>
+    }
+    <span class="range-label">{{ rangeLabel }}</span>
 
-            <!-- 星期幾 -->
-            <ng-container matColumnDef="dayOfWeek">
-              <th mat-header-cell *matHeaderCellDef>星期</th>
-              <td data-label="星期" mat-cell *matCellDef="let element">
-                {{ getDayOfWeekName(element.dayOfWeek) }}
-              </td>
-            </ng-container>
+    @if (mealRecordsList$ | async; as dataSource) {
+      <span class="range-total" role="status"
+        >{{ dataSource.filteredData.length }} 天 · NT$ {{ totalOf(dataSource.filteredData) | number: "1.0-0" }}</span
+      >
+    }
+  </div>
 
-            <!-- 用餐人數 -->
-            <ng-container matColumnDef="mealCount">
-              <th mat-header-cell *matHeaderCellDef>餐數</th>
-              <td data-label="餐數" mat-cell *matCellDef="let element">
-                {{ element.meals.length }}
-              </td>
-            </ng-container>
+  @if (period === "custom" && !rangeLabel) {
+    <p class="app-empty" role="status">請選擇開始與結束日期。</p>
+  } @else if (mealRecordsList$ | async; as dataSource) {
+    <div class="table-container">
+      <app-mobile-table-sort [source]="dataSource" [sort]="tableSort" [options]="sortOptions" />
+      <table mat-table [dataSource]="dataSource" matSort #tableSort="matSort" class="meal-table">
+        <ng-container matColumnDef="date">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>日期</th>
+          <td mat-cell *matCellDef="let element">
+            <strong>{{ element.date | firestoreTimestamp: "yyyy/MM/dd" }}</strong
+            ><span class="weekday-inline"> {{ getDayOfWeekName(element.dayOfWeek) }}</span>
+          </td>
+        </ng-container>
 
-            <!-- 當日總金額 -->
-            <ng-container matColumnDef="dailyTotal">
-              <th mat-header-cell *matHeaderCellDef mat-sort-header>
-                當日合計
-              </th>
-              <td data-label="當日合計" mat-cell *matCellDef="let element">
-                ${{ element.dailyTotal }}
-              </td>
-            </ng-container>
+        <ng-container matColumnDef="dayOfWeek">
+          <th mat-header-cell *matHeaderCellDef>星期</th>
+          <td mat-cell *matCellDef="let element">{{ getDayOfWeekName(element.dayOfWeek) }}</td>
+        </ng-container>
 
-            <!-- 操作 -->
-            <ng-container matColumnDef="actions">
-              <th mat-header-cell *matHeaderCellDef>操作</th>
-              <td data-label="操作" mat-cell *matCellDef="let element">
-                <button
-                  mat-icon-button
-                  aria-label="查看詳情與操作"
-                  [matMenuTriggerFor]="actionMenu"
-                >
-                  <mat-icon>more_vert</mat-icon>
-                </button>
-                <mat-menu #actionMenu="matMenu">
-                  <button mat-menu-item (click)="openViewMealDialog(element)">
-                    <mat-icon>visibility</mat-icon>
-                    <span>查看詳情</span>
-                  </button>
-                  @if (isAdmin$ | async) {
-                    <button mat-menu-item (click)="openEditMealDialog(element)">
-                      <mat-icon>edit</mat-icon>
-                      <span>編輯</span>
-                    </button>
-                  }
-                </mat-menu>
-              </td>
-            </ng-container>
+        <ng-container matColumnDef="mealCount">
+          <th mat-header-cell *matHeaderCellDef class="numeric">餐數</th>
+          <td mat-cell *matCellDef="let element" class="numeric">
+            {{ element.meals.length }}<span class="mobile-unit"> 餐</span>
+          </td>
+        </ng-container>
 
-            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-            <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-            <tr class="empty-table-row" *matNoDataRow>
-              <td [attr.colspan]="displayedColumns.length">
-                <p class="app-empty" role="status">
-                  目前沒有符合條件的紀錄，請調整篩選。
-                </p>
-              </td>
-            </tr>
-          </table>
-        </div>
-      }
-    </mat-card-content>
-  </mat-card>
-</div>
+        <ng-container matColumnDef="dailyTotal">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header arrowPosition="before" class="numeric">當日 NT$</th>
+          <td mat-cell *matCellDef="let element" class="numeric">
+            <span class="mobile-unit">· NT$ </span>{{ element.dailyTotal | number: "1.0-0" }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">操作</span></th>
+          <td mat-cell *matCellDef="let element">
+            @if (isAdmin$ | async) {
+              <button
+                class="row-menu"
+                mat-icon-button
+                [matMenuTriggerFor]="rowMenu"
+                [matMenuTriggerData]="{ element }"
+                [attr.aria-label]="(element.date | firestoreTimestamp: 'yyyy/MM/dd') + ' 餐費的更多操作'"
+                (click)="$event.stopPropagation()"
+                (keydown.enter)="$event.stopPropagation()"
+              >
+                <mat-icon>more_horiz</mat-icon>
+              </button>
+            } @else {
+              <mat-icon class="row-chevron" aria-hidden="true">chevron_right</mat-icon>
+            }
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <!-- 整列＝查看詳情 -->
+        <tr
+          mat-row
+          *matRowDef="let row; columns: displayedColumns"
+          class="meal-row"
+          tabindex="0"
+          [attr.aria-label]="'查看 ' + (row.date | firestoreTimestamp: 'yyyy/MM/dd') + ' 餐費詳情'"
+          (click)="openViewMealDialog(row)"
+          (keydown.enter)="openViewMealDialog(row)"
+        ></tr>
+        <tr class="empty-table-row" *matNoDataRow>
+          <td [attr.colspan]="displayedColumns.length">
+            <p class="app-empty" role="status">此期間沒有餐費紀錄。</p>
+          </td>
+        </tr>
+      </table>
+    </div>
+  } @else {
+    <p class="app-empty" role="status">載入中…</p>
+  }
+</section>
+
+<mat-menu #rowMenu="matMenu" xPosition="before" class="subsidy-row-menu">
+  <ng-template matMenuContent let-element="element">
+    <div class="menu-context" aria-hidden="true">
+      <strong
+        >{{ element.date | firestoreTimestamp: "yyyy/MM/dd" }} · {{ getDayOfWeekName(element.dayOfWeek) }}</strong
+      >
+      <span>{{ element.meals.length }} 餐 · NT$ {{ element.dailyTotal | number: "1.0-0" }}</span>
+    </div>
+    <button mat-menu-item (click)="openViewMealDialog(element)">
+      <mat-icon>visibility</mat-icon><span>查看詳情</span>
+    </button>
+    <button mat-menu-item (click)="openEditMealDialog(element)">
+      <mat-icon>edit</mat-icon><span>編輯</span>
+    </button>
+  </ng-template>
+</mat-menu>

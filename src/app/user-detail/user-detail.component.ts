@@ -5,6 +5,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { User, UserService, telegramProfileUrl } from '../services/user.service';
 import { FirestoreTimestampPipe } from '../pipes/firestore-timestamp.pipe';
 import { UserNamePipe } from '../pipes/user-name.pipe';
+/** 詳情 Dialog 以此值關閉時，代表管理員要求進入編輯。 */
+export const USER_DETAIL_EDIT = 'edit';
+
 @Component({
   selector: 'app-user-detail',
   standalone: true,
@@ -58,7 +61,7 @@ import { UserNamePipe } from '../pipes/user-name.pipe';
       </dl></mat-dialog-content
     ><mat-dialog-actions align="end"
       ><button mat-button mat-dialog-close>關閉</button>
-      @if (isAdmin$ | async) { <button mat-flat-button [mat-dialog-close]="'edit'">編輯資料</button> }</mat-dialog-actions
+      @if (isAdmin$ | async) { <button mat-flat-button [mat-dialog-close]="editResult">編輯資料</button> }</mat-dialog-actions
     >`,
   styles: [
     `
@@ -81,4 +84,5 @@ export class UserDetailComponent {
   readonly user = inject<User>(MAT_DIALOG_DATA);
   readonly isAdmin$ = inject(UserService).isAdmin$;
   readonly telegramUrl = telegramProfileUrl;
+  readonly editResult = USER_DETAIL_EDIT;
 }
