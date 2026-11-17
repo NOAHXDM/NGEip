@@ -1,10 +1,10 @@
 import { MobileTableSortComponent } from '../../shared/mobile-table-sort.component';
-import { AsyncPipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { AsyncPipe, DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { Component, inject, TemplateRef } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
-import { MatCardModule } from '@angular/material/card';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
@@ -21,6 +21,7 @@ import { combineLatest, map, Observable, take } from 'rxjs';
 import {
   SubsidyApplication,
   SubsidyService,
+  SubsidyStatus,
   SubsidyType,
 } from '../../services/subsidy.service';
 import { User, UserService } from '../../services/user.service';
@@ -37,10 +38,11 @@ import { LaptopInstallmentDialogComponent } from '../laptop-installment-dialog/l
   standalone: true,
   imports: [
     MobileTableSortComponent,
-    AsyncPipe,
+    AsyncPipe, DecimalPipe, NgTemplateOutlet, MatDialogModule,
     ReactiveFormsModule,
     MatButtonModule,
-    MatCardModule,
+
+    MatDividerModule,
     MatIconModule,
     MatMenuModule,
     MatSnackBarModule,
@@ -78,7 +80,6 @@ export class SubsidyListComponent {
   selectedTabIndex = 0;
   selectedType: SubsidyType | null = null;
   typeList = this.subsidyService.typeList;
-  showFilterPanel = false; // 控制浮動過濾器面板的顯示/隱藏
 
   // 日期範圍表單
   dateRangeForm = new FormGroup({
@@ -87,15 +88,44 @@ export class SubsidyListComponent {
   });
 
   displayedColumns: string[] = [
-    'status',
-    'type',
-    'userId',
-    'applicationDate',
-    'content',
-    'invoiceAmount',
-    'approvedAmount',
-    'actions',
+    'status', 'userId', 'type', 'applicationDate', 'invoiceAmount', 'approvedAmount', 'actions',
   ];
+
+  get filterSummary(): string {
+    const type = this.typeList.find(item => item.value === this.selectedType)?.text || '所有類型';
+    const { start, end } = this.dateRangeForm.getRawValue();
+    const format = (date: Date) => new DatePipe('zh-TW').transform(date, 'yyyy/MM/dd');
+    // 既有服務在起訖日期都選定前預設查詢本月。
+    return `${type} · ${start && end ? `${format(start)} – ${format(end)}` : '本月'}`;
+  }
+
+  get hasActiveFilters(): boolean {
+    const { start, end } = this.dateRangeForm.getRawValue();
+    return this.selectedType !== null || !!start || !!end;
+  }
+
+  /** 手機以底部面板呈現篩選；選值仍即時套用，「完成」只關閉面板。 */
+  openFilterSheet(template: TemplateRef<unknown>) {
+    if (this.filtersDisabled) return;
+    this.dialog.open(template, {
+      panelClass: 'attendance-filter-panel',
+      width: '560px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
+    });
+  }
+
+  statusLabel(status: SubsidyStatus): string {
+    return SUBSIDY_STATUS_TEXT[status] ?? status;
+  }
+
+  statusIcon(status: SubsidyStatus): string {
+    return SUBSIDY_STATUS_ICON[status] ?? 'help';
+  }
+
+  rowActions(application: SubsidyApplication, tab: SubsidyListTab, isAdmin: boolean): SubsidyRowActions {
+    return getSubsidyRowActions(application, tab, isAdmin);
+  }
 
   allApplicationsList$?: Observable<MatTableDataSource<SubsidyApplication>>;
   myApplicationsList$?: Observable<MatTableDataSource<SubsidyApplication>>;
@@ -129,7 +159,6 @@ export class SubsidyListComponent {
     this.selectedTabIndex = index;
 
     if (this.filtersDisabled) {
-      this.showFilterPanel = false;
       this.dateRangeForm.disable({ emitEvent: false });
       this.loadOutstandingLaptopApplications();
       return;
@@ -155,14 +184,6 @@ export class SubsidyListComponent {
     }
 
     this.applyFilters();
-  }
-
-  toggleFilterPanel() {
-    if (this.filtersDisabled) {
-      return;
-    }
-
-    this.showFilterPanel = !this.showFilterPanel;
   }
 
   clearFilters() {
@@ -326,7 +347,9 @@ export class SubsidyListComponent {
   openNewApplicationDialog() {
     const dialogRef = this.dialog.open(SubsidyApplicationComponent, {
       data: { title: '新增補助申請' },
-      width: '600px',
+      width: '960px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
     });
 
     dialogRef.afterClosed().subscribe({
@@ -341,7 +364,9 @@ export class SubsidyListComponent {
   openEditApplicationDialog(application: SubsidyApplication) {
     const dialogRef = this.dialog.open(SubsidyApplicationComponent, {
       data: { title: '編輯補助申請', application },
-      width: '600px',
+      width: '960px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
     });
 
     dialogRef.afterClosed().subscribe({
@@ -359,8 +384,10 @@ export class SubsidyListComponent {
   ) {
     const dialogRef = this.dialog.open(SubsidyStatusChangeComponent, {
       data: { application, newStatus },
-      width: '896px',
-      maxWidth: 'min(400px, calc(100vw - 32px))',
+      width: '560px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
+      autoFocus: 'first-tabbable',
     });
 
     dialogRef.afterClosed().subscribe({
@@ -375,14 +402,18 @@ export class SubsidyListComponent {
   openHistoryDialog(application: SubsidyApplication) {
     this.dialog.open(SubsidyHistoryComponent, {
       data: { id: application.id },
-      width: '700px',
+      width: '560px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
     });
   }
 
   openInstallmentDialog(application: SubsidyApplication) {
     this.dialog.open(LaptopInstallmentDialogComponent, {
       data: { application },
-      width: '800px',
+      width: '640px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
     });
   }
 
@@ -392,5 +423,50 @@ export class SubsidyListComponent {
       verticalPosition: 'top',
       duration: 5000,
     });
+  }
+}
+
+export type SubsidyListTab = 'all' | 'mine' | 'pending' | 'outstanding';
+
+export interface SubsidyRowActions {
+  history: boolean;
+  installments: boolean;
+  edit: boolean;
+  /** 核准／拒絕 */
+  decide: boolean;
+}
+
+const SUBSIDY_STATUS_TEXT: Record<SubsidyStatus, string> = {
+  pending: '待審核',
+  approved: '已核准',
+  rejected: '已拒絕',
+};
+
+const SUBSIDY_STATUS_ICON: Record<SubsidyStatus, string> = {
+  pending: 'schedule',
+  approved: 'check',
+  rejected: 'close',
+};
+
+/**
+ * 依分頁與身分決定每列「⋯」選單的項目。
+ * 沿用 v10 各分頁原有的判斷，只把四份重複模板集中成一處。
+ */
+export function getSubsidyRowActions(
+  application: Pick<SubsidyApplication, 'status' | 'type'>,
+  tab: SubsidyListTab,
+  isAdmin: boolean,
+): SubsidyRowActions {
+  const pending = application.status === 'pending';
+  const approvedLaptop = application.type === SubsidyType.Laptop && application.status === 'approved';
+  switch (tab) {
+    case 'all':
+      return { history: true, installments: approvedLaptop, edit: isAdmin && pending, decide: isAdmin && pending };
+    case 'mine':
+      return { history: true, installments: approvedLaptop, edit: pending, decide: false };
+    case 'pending':
+      return { history: true, installments: false, edit: isAdmin, decide: isAdmin };
+    case 'outstanding':
+      return { history: true, installments: true, edit: false, decide: false };
   }
 }

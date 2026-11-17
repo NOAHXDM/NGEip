@@ -214,3 +214,12 @@
 @media (max-width: 767px) {
   .basic-profile-form { grid-template-columns: minmax(0, 1fr); }
 }
+
+.profile-form-actions { grid-column: 1 / -1; display: flex; gap: 8px; }
+.profile-dialog { padding: 0 24px 24px; }
+.profile-dialog-heading { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 2; background: white; }
+.profile-dialog-heading h2 { padding: 20px 0; margin: 0; }
+.profile-dialog .basic-profile-form { gap: 16px 24px; }
+.profile-dialog .profile-content { padding-bottom: 0; }
+.profile-dialog .profile-form-actions > button:first-child { background: var(--app-tonal); }
+@media (max-width: 767px) { .profile-dialog { padding-inline: 16px; } }

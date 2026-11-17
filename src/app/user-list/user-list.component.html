@@ -1,186 +1,127 @@
 <header class="app-page-heading">
   <h1>同仁</h1>
-  <p>查看團隊成員與聯絡資訊</p>
+  <p>同仁基本資料與聯絡方式</p>
 </header>
-<div class="sort-control" aria-label="同仁排序">
-  <mat-form-field appearance="outline" subscriptSizing="dynamic">
-    <mat-label>排序欄位</mat-label>
-    <mat-select [value]="sort?.active || 'name'"
-      (selectionChange)="changeSort($event.value, sort?.direction || 'asc')">
-      <mat-option value="name">姓名</mat-option>
-      <mat-option value="startDate">到職日期</mat-option>
-      <mat-option value="jobTitle">職稱</mat-option>
-      <mat-option value="jobRank">職級</mat-option>
-      <mat-option value="remainingLeaveHours">剩餘特休</mat-option>
-      <mat-option value="birthday">生日</mat-option>
-      <mat-option value="exitDate">離職日期</mat-option>
-    </mat-select>
-  </mat-form-field>
-  <mat-form-field appearance="outline" subscriptSizing="dynamic">
-    <mat-label>排序方向</mat-label>
-    <mat-select [value]="sort?.direction || 'asc'"
-      (selectionChange)="changeSort(sort?.active || 'name', $event.value)">
-      <mat-option value="asc">升冪</mat-option>
-      <mat-option value="desc">降冪</mat-option>
-    </mat-select>
-  </mat-form-field>
-</div>
-<div class="table-container mat-elevation-z8">
-  <mat-table [dataSource]="dataSource" matSort matSortActive="name" matSortDirection="asc" matSortDisableClear>
-    <ng-container matColumnDef="name" sticky>
-      <mat-header-cell *matHeaderCellDef mat-sort-header>姓名</mat-header-cell>
-      <mat-cell *matCellDef="let element" [appLineThrough]="element.exitDate">{{
-        element.name
-      }}</mat-cell>
-    </ng-container>
 
-    <ng-container matColumnDef="startDate">
-      <mat-header-cell *matHeaderCellDef mat-sort-header
-        >入職日期</mat-header-cell
-      >
-      <mat-cell
-        data-label="入職日期"
-        *matCellDef="let element"
-        [appLineThrough]="element.exitDate"
-      >
-        {{ element.startDate | firestoreTimestamp: "yyyy-MM-dd" }}
-      </mat-cell>
-    </ng-container>
+<section class="user-workspace" aria-label="同仁清單">
+  <div class="list-toolbar">
+    <button mat-button class="sort-trigger" [matMenuTriggerFor]="sortMenu" aria-label="變更同仁排序">
+      <mat-icon>sort</mat-icon>排序 · {{ sortLabel }} {{ sort?.direction === "desc" ? "降冪" : "升冪" }}
+      <mat-icon iconPositionEnd>expand_more</mat-icon>
+    </button>
+    <span class="result-count" role="status">{{ loaded ? dataSource.data.length + " 人" : "" }}</span>
+  </div>
 
-    <ng-container matColumnDef="jobTitle">
-      <mat-header-cell *matHeaderCellDef mat-sort-header>職稱</mat-header-cell>
-      <mat-cell
-        data-label="職稱"
-        *matCellDef="let element"
-        [appLineThrough]="element.exitDate"
-        >{{ element.jobTitle }}</mat-cell
+  <mat-menu #sortMenu="matMenu" class="user-sort-menu">
+    <p class="menu-group" aria-hidden="true">排序欄位</p>
+    @for (option of sortOptions; track option.value) {
+      <button
+        mat-menu-item
+        role="menuitemradio"
+        [attr.aria-checked]="(sort?.active || 'name') === option.value"
+        (click)="changeSort(option.value, sort?.direction || 'asc')"
       >
-    </ng-container>
+        <mat-icon [class.invisible]="(sort?.active || 'name') !== option.value">check</mat-icon>{{ option.label }}
+      </button>
+    }
+    <mat-divider />
+    <p class="menu-group" aria-hidden="true">方向</p>
+    <button
+      mat-menu-item
+      role="menuitemradio"
+      [attr.aria-checked]="sort?.direction !== 'desc'"
+      (click)="changeSort(sort?.active || 'name', 'asc')"
+    >
+      <mat-icon [class.invisible]="sort?.direction === 'desc'">check</mat-icon>升冪
+    </button>
+    <button
+      mat-menu-item
+      role="menuitemradio"
+      [attr.aria-checked]="sort?.direction === 'desc'"
+      (click)="changeSort(sort?.active || 'name', 'desc')"
+    >
+      <mat-icon [class.invisible]="sort?.direction !== 'desc'">check</mat-icon>降冪
+    </button>
+  </mat-menu>
 
-    <ng-container matColumnDef="jobRank">
-      <mat-header-cell *matHeaderCellDef mat-sort-header>職級</mat-header-cell>
-      <mat-cell
-        data-label="職級"
-        *matCellDef="let element"
-        [appLineThrough]="element.exitDate"
-        >{{ element.jobRank }}</mat-cell
-      >
-    </ng-container>
-
-    <ng-container matColumnDef="remoteWorkEligibility">
-      <mat-header-cell *matHeaderCellDef>遠端工作資格</mat-header-cell>
-      <mat-cell
-        data-label="遠端工作資格"
-        *matCellDef="let element"
-        [appLineThrough]="element.exitDate"
-        class="flex-column justify-content-center align-items-start"
-      >
-        <div class="py-1">{{ element.remoteWorkEligibility }}</div>
-        <div class="flex-row">
-          <mat-chip-set>
-            @for (uid of element.remoteWorkRecommender; track uid) {
-              <mat-chip>
-                {{ uid | userName }}
-              </mat-chip>
-            }
-          </mat-chip-set>
-        </div>
-      </mat-cell>
-    </ng-container>
-
-    <ng-container matColumnDef="remainingLeaveHours">
-      <mat-header-cell *matHeaderCellDef mat-sort-header>
-        剩餘假期時數
-      </mat-header-cell>
-      <mat-cell
-        data-label="剩餘假期時數"
-        *matCellDef="let element"
-        [appLineThrough]="element.exitDate"
-      >
-        {{ element.remainingLeaveHours }}
-      </mat-cell>
-    </ng-container>
-
-    <ng-container matColumnDef="contactInfo">
-      <mat-header-cell *matHeaderCellDef>聯絡資訊</mat-header-cell>
-      <mat-cell
-        data-label="聯絡資訊"
-        *matCellDef="let element"
-        [appLineThrough]="element.exitDate"
-        class="flex-column justify-content-center align-items-start"
-      >
-        @if (element.exitDate) {
-          <div>-</div>
-        } @else {
-          <div>{{ element.email }}</div>
-          <div>{{ element.phone }}</div>
-          @if (telegramUrl(element); as url) {
-            <a
-              class="telegram-icon-link"
-              [href]="url"
-              target="_blank"
-              rel="noopener noreferrer"
-              [attr.aria-label]="'使用 Telegram 聯繫 ' + element.name"
-              title="使用 Telegram 聯繫"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.16l-9.48 5.98-4.1-1.28c-.89-.28-.9-.89.19-1.32l16.01-6.17c.74-.27 1.39.18 1.13 1.32l-2.72 12.81c-.19.91-.74 1.13-1.5.7l-4.14-3.05-2 1.93c-.22.22-.41.41-.83.41z"
-                />
-              </svg>
-            </a>
+  <div class="table-container">
+    <mat-table [dataSource]="dataSource" matSort matSortActive="name" matSortDirection="asc" matSortDisableClear>
+      <ng-container matColumnDef="name">
+        <mat-header-cell *matHeaderCellDef mat-sort-header>姓名</mat-header-cell>
+        <mat-cell *matCellDef="let element">
+          @if (element.photoUrl) {
+            <img class="avatar" [src]="element.photoUrl" alt="" />
+          } @else {
+            <span class="avatar" aria-hidden="true">{{ (element.name || "").slice(0, 1) || "人" }}</span>
           }
-        }
-      </mat-cell>
-    </ng-container>
+          <span class="name-block">
+            <strong>{{ element.name }}</strong>
+            @if (element.exitDate) {
+              <span class="exit-tag">已離職</span>
+            }
+            <span class="mobile-summary"
+              >{{ element.jobTitle || "—" }} · {{ element.jobRank || "—" }} · 特休
+              {{ element.remainingLeaveHours ?? 0 }} 小時</span
+            >
+          </span>
+        </mat-cell>
+      </ng-container>
 
-    <ng-container matColumnDef="birthday">
-      <mat-header-cell *matHeaderCellDef mat-sort-header>生日</mat-header-cell>
-      <mat-cell
-        data-label="生日"
-        *matCellDef="let element"
-        [appLineThrough]="element.exitDate"
-      >
-        @if (element.exitDate) {
-          -
-        } @else {
-          {{ element.birthday | firestoreTimestamp: "yyyy-MM-dd" }}
-        }
-      </mat-cell>
-    </ng-container>
+      <ng-container matColumnDef="jobTitle">
+        <mat-header-cell *matHeaderCellDef mat-sort-header>職稱／職級</mat-header-cell>
+        <mat-cell *matCellDef="let element">{{ element.jobTitle || "—" }} · {{ element.jobRank || "—" }}</mat-cell>
+      </ng-container>
 
-    <ng-container matColumnDef="exitDate">
-      <mat-header-cell *matHeaderCellDef mat-sort-header
-        >離職日期</mat-header-cell
-      >
-      <mat-cell data-label="離職日期" *matCellDef="let element">
-        {{ element.exitDate | firestoreTimestamp: "yyyy-MM-dd" }}
-      </mat-cell>
-    </ng-container>
+      <ng-container matColumnDef="startDate">
+        <mat-header-cell *matHeaderCellDef mat-sort-header>入職日期</mat-header-cell>
+        <mat-cell *matCellDef="let element">{{ element.startDate | firestoreTimestamp: "yyyy/MM/dd" }}</mat-cell>
+      </ng-container>
 
-    <ng-container matColumnDef="actions">
-      <mat-header-cell *matHeaderCellDef>操作</mat-header-cell>
-      <mat-cell *matCellDef="let element">
-        <button mat-button (click)="openDetail(element)">查看詳情</button>
-        @if (isAdmin$ | async) {
-          <button
-            type="button"
-            mat-icon-button
-            aria-label="編輯同仁資料"
-            (click)="openUserProfileDialog(element)"
-          >
-            <mat-icon>edit</mat-icon>
-          </button>
-        }
-      </mat-cell>
-    </ng-container>
+      <ng-container matColumnDef="birthday">
+        <mat-header-cell *matHeaderCellDef mat-sort-header>生日</mat-header-cell>
+        <mat-cell *matCellDef="let element">
+          <!-- 離職者沿用原規則遮蔽生日 -->
+          {{ element.exitDate || !element.birthday ? "—" : (element.birthday | firestoreTimestamp: "yyyy/MM/dd") }}
+        </mat-cell>
+      </ng-container>
 
-    <mat-header-row
-      *matHeaderRowDef="displayedColumns; sticky: true"
-    ></mat-header-row>
-    <mat-row
-      *matRowDef="let row; columns: displayedColumns"
-      class="example-element-row"
-    ></mat-row>
-  </mat-table>
-</div>
+      <ng-container matColumnDef="exitDate">
+        <mat-header-cell *matHeaderCellDef mat-sort-header>離職日期</mat-header-cell>
+        <mat-cell *matCellDef="let element">
+          {{ element.exitDate ? (element.exitDate | firestoreTimestamp: "yyyy/MM/dd") : "—" }}
+        </mat-cell>
+      </ng-container>
+
+      <ng-container matColumnDef="remainingLeaveHours">
+        <mat-header-cell *matHeaderCellDef mat-sort-header arrowPosition="before" class="numeric"
+          >剩餘特休</mat-header-cell
+        >
+        <mat-cell *matCellDef="let element" class="numeric">{{ element.remainingLeaveHours ?? 0 }} 小時</mat-cell>
+      </ng-container>
+
+      <ng-container matColumnDef="open">
+        <mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">開啟</span></mat-header-cell>
+        <mat-cell *matCellDef="let element"><mat-icon aria-hidden="true">chevron_right</mat-icon></mat-cell>
+      </ng-container>
+
+      <mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></mat-header-row>
+      <!-- 整列＝查看資料；管理員的編輯入口在詳情 Dialog 內 -->
+      <mat-row
+        *matRowDef="let row; columns: displayedColumns"
+        class="user-row"
+        [class.exited]="!!row.exitDate"
+        tabindex="0"
+        role="button"
+        [attr.aria-label]="'查看' + row.name + '的資料' + (row.exitDate ? '（已離職）' : '')"
+        (click)="openDetail(row)"
+        (keydown.enter)="openDetail(row)"
+        (keydown.space)="$event.preventDefault(); openDetail(row)"
+      ></mat-row>
+    </mat-table>
+    @if (!loaded) {
+      <p class="app-empty" role="status">載入中…</p>
+    } @else if (dataSource.data.length === 0) {
+      <p class="app-empty" role="status">目前沒有同仁資料。</p>
+    }
+  </div>
+</section>

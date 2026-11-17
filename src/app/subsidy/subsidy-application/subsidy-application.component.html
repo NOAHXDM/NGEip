@@ -1,4 +1,4 @@
-<h2 mat-dialog-title>{{ data.title }}</h2>
+<div class="application-heading"><h2 mat-dialog-title>{{ data.title }}</h2><button mat-icon-button mat-dialog-close aria-label="關閉補助申請" [disabled]="saving"><mat-icon>close</mat-icon></button></div>
 <mat-dialog-content>
   <form [formGroup]="subsidyForm">
     <!-- 補助類型 -->
@@ -125,14 +125,14 @@
     @if (saveError) { <p class="text-danger" role="alert">{{ saveError }}</p> }
   </form>
 </mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button mat-button mat-dialog-close>取消</button>
+<mat-dialog-actions align="start">
+  <button mat-button mat-dialog-close [disabled]="saving">取消</button>
   <button
-    mat-raised-button
+    mat-flat-button
     color="primary"
     (click)="onSubmit()"
     [disabled]="subsidyForm.invalid || saving"
   >
-    送出
+    {{ saving ? "儲存中…" : "儲存" }}
   </button>
 </mat-dialog-actions>

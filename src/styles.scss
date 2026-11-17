@@ -261,3 +261,29 @@ app-user-profile .profile-tabs .mdc-tab {
 }
 app-user-profile .profile-tabs .mdc-tab--active { background: var(--app-tonal); }
 app-user-profile .basic-profile-form .mat-mdc-text-field-wrapper { background: white; }
+
+// v11 補助申請：分頁維持底線樣式；「⋯」選單以表頭重述對象，危險項目用錯誤色。
+app-subsidy-list .subsidy-tabs .mdc-tab { min-width: auto; padding-inline: 20px; }
+.subsidy-row-menu.mat-mdc-menu-panel { min-width: 240px; max-width: 320px; border-radius: 16px; }
+.subsidy-row-menu .menu-context {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px 10px;
+  border-bottom: 1px solid var(--app-divider);
+  margin-bottom: 4px;
+  font-size: 14px;
+  color: var(--app-secondary);
+}
+.subsidy-row-menu .menu-context strong { color: var(--app-text); font-size: 15px; }
+.subsidy-row-menu .mat-mdc-menu-item .mat-icon { color: var(--app-secondary); }
+.subsidy-row-menu .danger-item,
+.subsidy-row-menu .danger-item .mat-icon { color: var(--app-error); }
+
+// v11 同仁排序選單：欄位／方向分組
+.user-sort-menu .menu-group {
+  margin: 8px 16px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--app-secondary);
+}

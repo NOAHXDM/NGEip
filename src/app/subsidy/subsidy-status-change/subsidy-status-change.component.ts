@@ -1,4 +1,5 @@
 import { Component, Inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { MatButton } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -9,7 +10,6 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -22,6 +22,9 @@ import {
 } from '../../services/subsidy.service';
 import { switchMap, take } from 'rxjs';
 import { AttachmentListComponent } from '../../attachments/attachment-list.component';
+import { UserNamePipe } from '../../pipes/user-name.pipe';
+import { SubsidyTypePipe } from '../../pipes/subsidy-type.pipe';
+import { FirestoreTimestampPipe } from '../../pipes/firestore-timestamp.pipe';
 
 @Component({
   selector: 'app-subsidy-status-change',
@@ -33,11 +36,14 @@ import { AttachmentListComponent } from '../../attachments/attachment-list.compo
     MatDialogContent,
     MatDialogTitle,
     MatIconModule,
-    MatProgressBarModule,
     MatFormFieldModule,
     MatInputModule,
     ReactiveFormsModule,
     AttachmentListComponent,
+    DecimalPipe,
+    UserNamePipe,
+    SubsidyTypePipe,
+    FirestoreTimestampPipe,
   ],
   templateUrl: './subsidy-status-change.component.html',
   styleUrl: './subsidy-status-change.component.scss',
@@ -46,6 +52,8 @@ export class SubsidyStatusChangeComponent {
   readonly statusIconMap = new Map<SubsidyStatus, StatusIcon>();
   sourceStatusIcon: StatusIcon;
   targetStatusIcon: StatusIcon;
+  readonly busy = signal(false);
+  readonly errorMessage = signal('');
   approvedAmountControl = new FormControl<number | null>(null, [
     Validators.required,
     Validators.min(0),
@@ -90,10 +98,19 @@ export class SubsidyStatusChangeComponent {
     }
   }
 
+  get isApprove(): boolean {
+    return this.data.newStatus === 'approved';
+  }
+
   updateStatus() {
+    if (this.busy()) {
+      return;
+    }
     if (this.data.newStatus === 'approved' && this.approvedAmountControl.invalid) {
       return;
     }
+    this.busy.set(true);
+    this.errorMessage.set('');
 
     const approvedAmount =
       this.data.newStatus === 'approved'
@@ -114,7 +131,11 @@ export class SubsidyStatusChangeComponent {
       )
       .subscribe({
         next: () => this.dialogRef.close('狀態已成功更新'),
-        error: (error) => this.dialogRef.close(error.message),
+        // 失敗時保留 Dialog 與輸入，讓管理員可直接重試。
+        error: (error) => {
+          this.busy.set(false);
+          this.errorMessage.set(`更新失敗：${error?.message ?? '請稍後再試'}`);
+        },
       });
   }
 }

@@ -1,8 +1,11 @@
-<div class="profile-page">
-  <header class="app-page-heading">
-    <div><h1>{{ myProfileMode ? "個人資料" : "同仁資料" }}</h1>
-    <p>管理個人資訊與通知偏好</p></div>
-  </header>
+<div class="profile-page" [class.profile-dialog]="!myProfileMode">
+  @if (myProfileMode) {
+    <header class="app-page-heading"><div><h1>個人資料</h1><p>管理個人資訊與通知偏好</p></div></header>
+  } @else {
+    <header class="profile-dialog-heading"><h2 mat-dialog-title>編輯同仁資料</h2>
+      <button mat-icon-button mat-dialog-close aria-label="關閉編輯同仁資料"><mat-icon>close</mat-icon></button>
+    </header>
+  }
   <mat-tab-group class="profile-tabs" [mat-stretch-tabs]="false" mat-align-tabs="start" dynamicHeight>
     <mat-tab label="基本資料">
       <ng-container *ngTemplateOutlet="normalContent"></ng-container>
@@ -72,9 +75,9 @@
         (change)="onAvatarSelected($event)"
       />
     </div>
-    <h2 class="profile-name">{{ profileForm.get("name")?.value || "未填寫姓名" }}</h2>
+    @if (myProfileMode) { <h2 class="profile-name">{{ profileForm.get("name")?.value || "未填寫姓名" }}</h2>
     <div class="avatar-action"><button type="button" mat-flat-button
-      [disabled]="avatarUploading()" (click)="avatarInput.click()">更換頭像</button></div>
+      [disabled]="avatarUploading()" (click)="avatarInput.click()">更換頭像</button></div> }
 
     <!-- Name -->
     <mat-form-field appearance="outline">
@@ -146,9 +149,12 @@
         <mat-error>請輸入 5–32 位英文字母、數字或底線</mat-error>
       }
     </mat-form-field>
+    <div class="profile-form-actions">
+    @if (!myProfileMode) { <button type="button" mat-button mat-dialog-close>關閉</button> }
     <button class="profile-save" type="submit" mat-flat-button [disabled]="profileForm.invalid">
       更新
     </button>
+    </div>
   </form>
 </ng-template>
 

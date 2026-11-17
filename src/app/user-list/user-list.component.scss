@@ -1,70 +1,167 @@
-.table-container {
-  overflow: auto;
-  background: white;
+// v11 同仁：白色工作區、整列點擊開啟詳情；手機改為單一卡片內的分隔列表。
+.user-workspace {
+  background: var(--app-surface);
   border-radius: 24px;
-  box-shadow: none;
+  padding: 16px 24px 24px;
+  min-width: 0;
+}
+.list-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.sort-trigger {
+  background: var(--app-tonal);
+  color: var(--app-primary);
+}
+.result-count {
+  color: var(--app-secondary);
+  font-size: 14px;
+}
+.table-container {
+  overflow-x: auto;
+}
+mat-table {
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+}
+mat-header-row {
+  min-height: 48px;
+  border-radius: 12px;
+  background: var(--app-background);
+  border: 0;
+}
+.mat-mdc-header-cell {
+  color: var(--app-secondary);
+  font-weight: 600;
+  border: 0;
 }
 .mat-mdc-cell,
 .mat-mdc-header-cell {
-  padding: 16px;
-  min-width: 100px;
+  padding: 8px 12px;
+  min-width: 0;
 }
-.mat-column-actions {
-  min-width: 180px;
+.mat-mdc-cell {
+  border-color: var(--app-divider);
 }
-.sort-control {
+.mat-column-name {
+  flex: 1.6;
+  gap: 12px;
+}
+.mat-column-jobTitle {
+  flex: 1.6;
+}
+.mat-column-remainingLeaveHours {
+  flex: 0.9;
+}
+.numeric {
+  justify-content: flex-end;
+  text-align: right;
+}
+.mat-column-open {
+  flex: 0 0 48px;
+  justify-content: flex-end;
+  color: var(--app-secondary);
+}
+.user-row {
+  min-height: 64px;
+  cursor: pointer;
+  border-radius: 12px;
+  &:hover {
+    background: #eef4fc;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--app-primary);
+    outline-offset: -2px;
+  }
+  &.exited .mat-mdc-cell {
+    color: var(--app-secondary);
+  }
+}
+.avatar {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  object-fit: cover;
+  background: var(--app-tonal);
+  color: var(--app-primary);
+  font-weight: 600;
+}
+.name-block {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
   align-items: center;
-  margin-bottom: 24px;
+  gap: 4px 8px;
+  min-width: 0;
 }
-.sort-control mat-form-field { width: 200px; max-width: 100%; }
-mat-table { min-width: 1000px; }
-@media (max-width: 767px) { mat-table { min-width: 0; } }
-@media (max-width: 767px) {
-  mat-header-row {
+.exit-tag {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #eaeff6;
+  color: var(--app-secondary);
+  font-size: 12px;
+  line-height: 20px;
+}
+.mobile-summary {
+  display: none;
+}
+
+// 1024px 等平板寬度：收起生日與離職日期欄，避免橫向捲動（資料仍在詳情內）
+@media (max-width: 1199px) {
+  .mat-column-birthday,
+  .mat-column-exitDate {
     display: none;
-  }
-  mat-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    margin-bottom: 16px;
-    border: 1px solid var(--app-divider);
-    border-radius: 20px;
-    padding: 16px;
-  }
-  .mat-mdc-cell {
-    border: 0;
-    padding: 8px;
-    min-height: 48px;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  .mat-column-name {
-    font-size: 20px;
-    font-weight: 600;
-  }
-  .mat-column-actions {
-    grid-column: 1 / -1;
-  }
-  .table-container {
-    background: transparent;
   }
 }
 
-.sort-control {
-  flex-wrap: wrap;
-}
 @media (max-width: 767px) {
-  .mat-mdc-cell[data-label] {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+  .user-workspace {
+    padding: 0;
+    border: 1px solid var(--app-divider);
+    border-radius: 16px;
+    overflow: hidden;
   }
-  .mat-mdc-cell[data-label]::before {
-    content: attr(data-label);
-    color: var(--app-secondary);
+  .list-toolbar {
+    padding: 12px 16px 0;
+  }
+  mat-header-row {
+    display: none;
+  }
+  mat-row.user-row {
+    display: flex;
+    min-height: 76px;
+    padding: 0 8px 0 16px;
+    border-radius: 0;
+  }
+  .mat-mdc-cell {
+    display: none;
+    border: 0;
+  }
+  .mat-mdc-cell.mat-column-name,
+  .mat-mdc-cell.mat-column-open {
+    display: flex;
+  }
+  .mat-column-name {
+    flex: 1;
+    padding-inline: 0;
+  }
+  .user-row:not(:last-of-type) .mat-column-name {
+    border-bottom: 1px solid var(--app-divider);
+  }
+  .avatar {
+    flex-basis: 40px;
+    width: 40px;
+    height: 40px;
+  }
+  .mobile-summary {
+    display: block;
+    flex-basis: 100%;
     font-size: 14px;
+    color: var(--app-secondary);
   }
 }

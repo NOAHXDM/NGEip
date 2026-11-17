@@ -1,98 +1,228 @@
 @use "../../responsive-table" as responsive;
-.table-container {
-  max-height: 600px;
-  overflow: auto;
-  margin-top: 16px;
+@include responsive.styles;
+
+// v11：頁首主動作靠右；工作區為白色面板，內含分頁、篩選與表格。
+.subsidy-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+.new-application {
+  flex-shrink: 0;
+  height: 52px;
+}
+.subsidy-workspace {
+  background: var(--app-surface);
+  border-radius: 24px;
+  padding: 8px 24px 24px;
+  min-width: 0;
+}
+.tab-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--app-error);
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
 }
 
+.filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding-top: 20px;
+}
+.filter-inline {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.filter-field.type-field {
+  width: 200px;
+}
+.filter-field.date-field {
+  width: 280px;
+}
+.filter-trigger,
+.filter-summary {
+  display: none;
+}
+.filter-note {
+  margin: 0;
+  color: var(--app-secondary);
+}
+.result-count {
+  margin-left: auto;
+  color: var(--app-secondary);
+  font-size: 14px;
+}
+
+.table-container {
+  margin-top: 16px;
+}
 table {
   width: 100%;
 }
-
-mat-card-header {
-  padding: 16px;
-  gap: 12px;
+.app-status mat-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
+th.numeric,
+td.numeric {
+  text-align: right;
+}
+td.mat-column-actions,
+th.mat-column-actions {
+  width: 64px;
+  text-align: right;
+}
+.mobile-label,
+.type-inline {
+  display: none;
+}
+td.requested {
+  color: var(--app-secondary);
+}
+.requested-note {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--app-secondary);
+}
+.row-menu[aria-expanded="true"] {
+  background: var(--app-tonal);
+  color: var(--app-primary);
+}
+.mat-mdc-row:hover {
+  background: #eef4fc;
 }
 
-mat-form-field {
-  margin-bottom: 0 !important;
+.filter-sheet-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  .filter-field {
+    width: 100%;
+  }
+}
+.sheet-hint {
+  margin: 0;
+  color: var(--app-secondary);
+  font-size: 14px;
+}
+.spacer {
+  flex: 1;
 }
 
-// 背景遮罩樣式
-.filter-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.3);
-  z-index: 999;
-  animation: fadeIn 0.3s ease-out;
-}
+@media (max-width: 767px) {
+  .new-application {
+    position: fixed;
+    right: 24px;
+    bottom: calc(100px + env(safe-area-inset-bottom));
+    z-index: 99;
+    box-shadow: 0 6px 16px rgb(23 43 70 / 18%);
+  }
+  .subsidy-workspace {
+    background: transparent;
+    padding: 0;
+  }
+  .filter-inline {
+    display: none;
+  }
+  .filter-trigger {
+    display: inline-flex;
+    background: var(--app-tonal);
+    color: var(--app-primary);
+  }
+  .filter-summary {
+    display: inline;
+    color: var(--app-secondary);
+    font-size: 14px;
+  }
 
-// 浮動過濾器面板樣式
-.filter-panel {
-  position: absolute;
-  top: 80px;
-  right: 16px;
-  width: 320px;
-  background: white;
-  border-radius: 8px;
-  z-index: 1000;
-  animation: slideIn 0.3s ease-out;
-
-  .filter-panel-header {
-    display: flex;
-    justify-content: space-between;
+  // 卡片三行：姓名·類型＋狀態／日期·發票／核准＋⋯
+  tr.mat-mdc-row {
+    display: grid !important;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      "name name status"
+      "date inv inv"
+      "appr appr menu";
     align-items: center;
-    padding: 16px;
-    border-bottom: 1px solid #e0e0e0;
-
-    h3 {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 500;
-      color: #333;
+    column-gap: 8px;
+    padding: 12px 16px !important;
+    margin: 12px 0 !important;
+    border-radius: 16px !important;
+  }
+  .subsidy-workspace {
+    padding-bottom: 88px; // 預留 FAB 空間，避免遮住最後一張卡片的「⋯」
+  }
+  .table-container table.mat-mdc-table {
+    background: transparent;
+  }
+  td.mat-mdc-cell {
+    display: block !important;
+    padding: 2px 0 !important;
+    min-height: 0 !important;
+    text-align: left;
+    &::before {
+      display: none;
     }
   }
-
-  .filter-panel-content {
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+  td.mat-column-userId {
+    grid-area: name;
+    font-size: 17px;
+  }
+  td.mat-column-status {
+    grid-area: status;
+    justify-self: end;
+  }
+  td.mat-column-type {
+    display: none !important;
+  }
+  td.mat-column-applicationDate {
+    grid-area: date;
+    color: var(--app-secondary);
+  }
+  td.mat-column-invoiceAmount {
+    grid-area: inv;
+    color: var(--app-secondary);
+    &::before {
+      content: "· " !important;
+      display: inline !important;
+      white-space: pre;
+    }
+  }
+  td.mat-column-approvedAmount {
+    grid-area: appr;
+    color: var(--app-secondary);
+  }
+  td.mat-column-actions {
+    grid-area: menu;
+    justify-self: end;
+    width: auto;
+    margin-right: -8px;
+  }
+  .mobile-label,
+  .type-inline {
+    display: inline;
+    white-space: pre;
+  }
+  .type-inline {
+    white-space: normal;
+  }
+  .requested-note {
+    display: none;
+  }
+  .empty-table-row td::before {
+    display: none;
   }
 }
-
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-// 響應式設計
-@media (max-width: 768px) {
-  .filter-panel {
-    width: calc(100% - 32px);
-    right: 16px;
-    left: 16px;
-  }
-}
-
-@include responsive.styles;

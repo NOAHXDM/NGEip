@@ -1,13 +1,15 @@
+import { AsyncPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
-import { User, telegramProfileUrl } from '../services/user.service';
+import { User, UserService, telegramProfileUrl } from '../services/user.service';
 import { FirestoreTimestampPipe } from '../pipes/firestore-timestamp.pipe';
 import { UserNamePipe } from '../pipes/user-name.pipe';
 @Component({
   selector: 'app-user-detail',
   standalone: true,
   imports: [
+    AsyncPipe,
     MatDialogModule,
     MatButtonModule,
     FirestoreTimestampPipe,
@@ -15,10 +17,10 @@ import { UserNamePipe } from '../pipes/user-name.pipe';
   ],
   template: `<h2 mat-dialog-title>{{ user.name }}</h2>
     <mat-dialog-content
-      ><dl>
+      >@if (user.exitDate) { <p class="app-status">已離職 · {{ $any(user.exitDate) | firestoreTimestamp: 'yyyy/MM/dd' }}</p> }<dl>
         <dt>職稱／職級</dt>
         <dd>{{ user.jobTitle }} · {{ user.jobRank }}</dd>
-        <dt>到職日期</dt>
+        <dt>入職日期</dt>
         <dd>{{ $any(user.startDate) | firestoreTimestamp: 'yyyy-MM-dd' }}</dd>
         <dt>剩餘特休</dt>
         <dd>{{ user.remainingLeaveHours }} 小時</dd>
@@ -55,13 +57,14 @@ import { UserNamePipe } from '../pipes/user-name.pipe';
         }
       </dl></mat-dialog-content
     ><mat-dialog-actions align="end"
-      ><button mat-button mat-dialog-close>關閉</button></mat-dialog-actions
+      ><button mat-button mat-dialog-close>關閉</button>
+      @if (isAdmin$ | async) { <button mat-flat-button [mat-dialog-close]="'edit'">編輯資料</button> }</mat-dialog-actions
     >`,
   styles: [
     `
       dl {
         display: grid;
-        grid-template-columns: 100px minmax(0, 1fr);
+        grid-template-columns: 120px minmax(0, 1fr);
         gap: 20px;
       }
       dt {
@@ -76,5 +79,6 @@ import { UserNamePipe } from '../pipes/user-name.pipe';
 })
 export class UserDetailComponent {
   readonly user = inject<User>(MAT_DIALOG_DATA);
+  readonly isAdmin$ = inject(UserService).isAdmin$;
   readonly telegramUrl = telegramProfileUrl;
 }
