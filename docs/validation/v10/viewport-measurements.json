@@ -1,0 +1,107 @@
+[
+  {
+    "path": "/Subsidy/Meals",
+    "scroll": 390,
+    "title": "餐費補助",
+    "viewport": 390
+  },
+  {
+    "path": "/Subsidy/List",
+    "scroll": 390,
+    "title": "補助申請",
+    "viewport": 390
+  },
+  {
+    "path": "/Subsidy/Meals/MyStats",
+    "scroll": 390,
+    "title": "個人餐費統計",
+    "viewport": 390
+  },
+  {
+    "path": "/Subsidy/Stats",
+    "scroll": 390,
+    "title": "補助統計",
+    "viewport": 390
+  },
+  {
+    "path": "/Users",
+    "scroll": 390,
+    "title": "同仁",
+    "viewport": 390
+  },
+  {
+    "path": "/SystemConfig",
+    "scroll": 390,
+    "title": "系統設定",
+    "viewport": 390
+  },
+  {
+    "path": "/MyProfile",
+    "scroll": 390,
+    "title": "個人資料",
+    "viewport": 390
+  },
+  {
+    "path": "/evaluation/tasks",
+    "scroll": 390,
+    "title": "assignment 我的考評任務",
+    "viewport": 390
+  },
+  {
+    "path": "/evaluation/my-report",
+    "scroll": 390,
+    "title": "insights 我的職場屬性報告",
+    "viewport": 390
+  },
+  {
+    "path": "/evaluation/admin/overview",
+    "scroll": 390,
+    "title": "assessment 評核總覽（管理者）",
+    "viewport": 390
+  },
+  {
+    "path": "/Users",
+    "scroll": 1440,
+    "viewport": 1440
+  },
+  {
+    "path": "/SystemConfig",
+    "scroll": 1440,
+    "viewport": 1440
+  },
+  {
+    "path": "/MyProfile",
+    "scroll": 1440,
+    "viewport": 1440
+  },
+  {
+    "path": "/Subsidy/List",
+    "scroll": 1440,
+    "viewport": 1440
+  },
+  {
+    "path": "/Subsidy/Stats",
+    "scroll": 1440,
+    "viewport": 1440
+  },
+  {
+    "path": "/Subsidy/Meals/MyStats",
+    "scroll": 1440,
+    "viewport": 1440
+  },
+  {
+    "path": "/evaluation/tasks",
+    "scroll": 1440,
+    "viewport": 1440
+  },
+  {
+    "path": "/evaluation/tasks/v10-pending/form",
+    "scroll": 1440,
+    "viewport": 1440
+  },
+  {
+    "path": "/evaluation/my-report",
+    "scroll": 1440,
+    "viewport": 1440
+  }
+]

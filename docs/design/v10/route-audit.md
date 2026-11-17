@@ -10,7 +10,7 @@
 
 獨立路由，沒有掛在登入後 Layout 之下。
 
-主頁與分支：[codelab-login](codelab-login.png), [codelab-register](codelab-register.png), [codelab-reset](codelab-reset.png), [codelab-signed-in](codelab-signed-in.png), [codelab-feedback](codelab-feedback.png)
+主頁與分支：[codelab-login](codelab-login.svg), [codelab-register](codelab-register.svg), [codelab-reset](codelab-reset.svg), [codelab-signed-in](codelab-signed-in.svg), [codelab-feedback](codelab-feedback.svg)
 
 來源：
 
@@ -21,7 +21,7 @@
 
 沿用登入保護；頁內操作再依原條件顯示。
 
-主頁與分支：[users](users.png), [users-detail](users-detail.png), [users-sort](users-sort.png), [users-exited](users-exited.png), [users-report](users-report.png), [users-event](users-event.png), [users-event-delete](users-event-delete.png), [users-edit](users-edit.png)
+主頁與分支：[users](users.svg), [users-detail](users-detail.svg), [users-sort](users-sort.svg), [users-exited](users-exited.svg), [users-report](users-report.svg), [users-event](users-event.svg), [users-event-delete](users-event-delete.svg), [users-edit](users-edit.svg)
 
 來源：
 
@@ -35,7 +35,7 @@
 
 注意：系統菜單管理員可見不等於路由有adminGuard；本版不改這項現況。
 
-主頁與分支：[system-config](system-config.png), [system-validation](system-validation.png)
+主頁與分支：[system-config](system-config.svg), [system-validation](system-validation.svg)
 
 來源：
 
@@ -46,7 +46,7 @@
 
 沿用登入保護；頁內操作再依原條件顯示。
 
-主頁與分支：[profile](profile.png), [profile-advanced](profile-advanced.png), [profile-remote](profile-remote.png), [profile-avatar](profile-avatar.png), [profile-leave](profile-leave.png), [profile-settle](profile-settle.png), [profile-limits](profile-limits.png), [profile-notifications-default](profile-notifications-default.png), [profile-notifications-enabled](profile-notifications-enabled.png), [profile-notifications-denied](profile-notifications-denied.png), [profile-notifications-unsupported](profile-notifications-unsupported.png), [profile-eligibility](profile-eligibility.png), [profile-role](profile-role.png), [profile-validation](profile-validation.png), [profile-notifications-paused](profile-notifications-paused.png), [profile-no-start-date](profile-no-start-date.png)
+主頁與分支：[profile](profile.svg), [profile-advanced](profile-advanced.svg), [profile-remote](profile-remote.svg), [profile-avatar](profile-avatar.svg), [profile-leave](profile-leave.svg), [profile-settle](profile-settle.svg), [profile-limits](profile-limits.svg), [profile-notifications-default](profile-notifications-default.svg), [profile-notifications-enabled](profile-notifications-enabled.svg), [profile-notifications-denied](profile-notifications-denied.svg), [profile-notifications-unsupported](profile-notifications-unsupported.svg), [profile-eligibility](profile-eligibility.svg), [profile-role](profile-role.svg), [profile-validation](profile-validation.svg), [profile-notifications-paused](profile-notifications-paused.svg), [profile-no-start-date](profile-no-start-date.svg)
 
 來源：
 
@@ -58,7 +58,7 @@
 
 沿用登入保護；頁內操作再依原條件顯示。
 
-主頁與分支：[subsidy-list-all](subsidy-list-all.png), [subsidy-list-mine](subsidy-list-mine.png), [subsidy-list-pending](subsidy-list-pending.png), [subsidy-list-outstanding](subsidy-list-outstanding.png), [subsidy-filter](subsidy-filter.png), [subsidy-actions](subsidy-actions.png), [subsidy-form-laptop](subsidy-form-laptop.png), [subsidy-form-health](subsidy-form-health.png), [subsidy-form-training](subsidy-form-training.png), [subsidy-form-ai](subsidy-form-ai.png), [subsidy-form-travel](subsidy-form-travel.png), [subsidy-types](subsidy-types.png), [subsidy-approve](subsidy-approve.png), [subsidy-reject](subsidy-reject.png), [subsidy-history](subsidy-history.png), [subsidy-installments](subsidy-installments.png), [subsidy-installment-custom](subsidy-installment-custom.png), [subsidy-installment-done](subsidy-installment-done.png), [subsidy-quarter](subsidy-quarter.png), [subsidy-validation](subsidy-validation.png), [subsidy-edit](subsidy-edit.png)
+主頁與分支：[subsidy-list-all](subsidy-list-all.svg), [subsidy-list-mine](subsidy-list-mine.svg), [subsidy-list-pending](subsidy-list-pending.svg), [subsidy-list-outstanding](subsidy-list-outstanding.svg), [subsidy-filter](subsidy-filter.svg), [subsidy-actions](subsidy-actions.svg), [subsidy-form-laptop](subsidy-form-laptop.svg), [subsidy-form-health](subsidy-form-health.svg), [subsidy-form-training](subsidy-form-training.svg), [subsidy-form-ai](subsidy-form-ai.svg), [subsidy-form-travel](subsidy-form-travel.svg), [subsidy-types](subsidy-types.svg), [subsidy-approve](subsidy-approve.svg), [subsidy-reject](subsidy-reject.svg), [subsidy-history](subsidy-history.svg), [subsidy-installments](subsidy-installments.svg), [subsidy-installment-custom](subsidy-installment-custom.svg), [subsidy-installment-done](subsidy-installment-done.svg), [subsidy-quarter](subsidy-quarter.svg), [subsidy-validation](subsidy-validation.svg), [subsidy-edit](subsidy-edit.svg)
 
 來源：
 
@@ -74,7 +74,7 @@
 
 沿用登入保護；頁內操作再依原條件顯示。
 
-主頁與分支：[subsidy-stats-0](subsidy-stats-0.png), [subsidy-stats-1](subsidy-stats-1.png), [ranking-laptop](ranking-laptop.png), [ranking-health](ranking-health.png), [ranking-training](ranking-training.png), [ranking-ai](ranking-ai.png), [ranking-travel](ranking-travel.png), [ranking-meal](ranking-meal.png), [subsidy-system-details](subsidy-system-details.png)
+主頁與分支：[subsidy-stats-0](subsidy-stats-0.svg), [subsidy-stats-1](subsidy-stats-1.svg), [ranking-laptop](ranking-laptop.svg), [ranking-health](ranking-health.svg), [ranking-training](ranking-training.svg), [ranking-ai](ranking-ai.svg), [ranking-travel](ranking-travel.svg), [ranking-meal](ranking-meal.svg), [subsidy-system-details](subsidy-system-details.svg)
 
 來源：
 
@@ -85,7 +85,7 @@
 
 沿用登入保護；頁內操作再依原條件顯示。
 
-主頁與分支：[meals](meals.png), [meals-filter](meals-filter.png), [meals-detail](meals-detail.png), [meals-form](meals-form.png), [meals-import-limited](meals-import-limited.png), [meals-import-unlimited](meals-import-unlimited.png), [meals-import-result](meals-import-result.png), [meals-import-no-match](meals-import-no-match.png), [meals-actions](meals-actions.png), [meals-added](meals-added.png), [meals-empty-form](meals-empty-form.png)
+主頁與分支：[meals](meals.svg), [meals-filter](meals-filter.svg), [meals-detail](meals-detail.svg), [meals-form](meals-form.svg), [meals-import-limited](meals-import-limited.svg), [meals-import-unlimited](meals-import-unlimited.svg), [meals-import-result](meals-import-result.svg), [meals-import-no-match](meals-import-no-match.svg), [meals-actions](meals-actions.svg), [meals-added](meals-added.svg), [meals-empty-form](meals-empty-form.svg)
 
 來源：
 
@@ -99,7 +99,7 @@
 
 使用者指定 `/Subsidy/MyStats`；目前不存在，本版映射至這個既有路由。
 
-主頁與分支：[meal-my-stats](meal-my-stats.png), [meal-month](meal-month.png)
+主頁與分支：[meal-my-stats](meal-my-stats.svg), [meal-month](meal-month.svg)
 
 來源：
 
@@ -110,7 +110,7 @@
 
 沿用登入保護；頁內操作再依原條件顯示。
 
-主頁與分支：[tasks-0](tasks-0.png), [tasks-1](tasks-1.png)
+主頁與分支：[tasks-0](tasks-0.svg), [tasks-1](tasks-1.svg)
 
 來源：
 
@@ -120,7 +120,7 @@
 
 沿用登入保護；頁內操作再依原條件顯示。
 
-主頁與分支：[evaluation-form](evaluation-form.png), [evaluation-questions-3](evaluation-questions-3.png), [evaluation-questions-5](evaluation-questions-5.png), [evaluation-questions-7](evaluation-questions-7.png), [evaluation-questions-9](evaluation-questions-9.png), [evaluation-extreme](evaluation-extreme.png), [evaluation-comment](evaluation-comment.png), [evaluation-readonly](evaluation-readonly.png), [evaluation-expired](evaluation-expired.png), [evaluation-edit-submitted](evaluation-edit-submitted.png), [evaluation-comment-invalid](evaluation-comment-invalid.png)
+主頁與分支：[evaluation-form](evaluation-form.svg), [evaluation-questions-3](evaluation-questions-3.svg), [evaluation-questions-5](evaluation-questions-5.svg), [evaluation-questions-7](evaluation-questions-7.svg), [evaluation-questions-9](evaluation-questions-9.svg), [evaluation-extreme](evaluation-extreme.svg), [evaluation-comment](evaluation-comment.svg), [evaluation-readonly](evaluation-readonly.svg), [evaluation-expired](evaluation-expired.svg), [evaluation-edit-submitted](evaluation-edit-submitted.svg), [evaluation-comment-invalid](evaluation-comment-invalid.svg)
 
 來源：
 
@@ -131,7 +131,7 @@
 
 沿用登入保護；頁內操作再依原條件顯示。
 
-主頁與分支：[my-report](my-report.png), [report-feedback](report-feedback.png), [report-raw](report-raw.png), [report-trend](report-trend.png), [report-timeline](report-timeline.png), [report-raw-missing](report-raw-missing.png), [report-final](report-final.png)
+主頁與分支：[my-report](my-report.svg), [report-feedback](report-feedback.svg), [report-raw](report-raw.svg), [report-trend](report-trend.svg), [report-timeline](report-timeline.svg), [report-raw-missing](report-raw-missing.svg), [report-final](report-final.svg)
 
 來源：
 
@@ -142,7 +142,7 @@
 
 authGuard＋adminGuard。
 
-主頁與分支：[cycles](cycles.png), [cycle-new](cycle-new.png), [cycle-deadline](cycle-deadline.png), [assignments](assignments.png), [assignment-add](assignment-add.png), [assignment-random](assignment-random.png), [assignment-preview](assignment-preview.png), [assignment-delete](assignment-delete.png), [assignments-locked](assignments-locked.png), [cycles-actions](cycles-actions.png), [cycles-closed](cycles-closed.png), [cycle-type](cycle-type.png), [assignment-evaluators](assignment-evaluators.png)
+主頁與分支：[cycles](cycles.svg), [cycle-new](cycle-new.svg), [cycle-deadline](cycle-deadline.svg), [assignments](assignments.svg), [assignment-add](assignment-add.svg), [assignment-random](assignment-random.svg), [assignment-preview](assignment-preview.svg), [assignment-delete](assignment-delete.svg), [assignments-locked](assignments-locked.svg), [cycles-actions](cycles-actions.svg), [cycles-closed](cycles-closed.svg), [cycle-type](cycle-type.svg), [assignment-evaluators](assignment-evaluators.svg)
 
 來源：
 
@@ -153,7 +153,7 @@ authGuard＋adminGuard。
 
 authGuard＋adminGuard。
 
-主頁與分支：[overview](overview.png), [overview-ranking](overview-ranking.png), [overview-detail](overview-detail.png), [overview-operations](overview-operations.png), [overview-confirm-raw](overview-confirm-raw.png), [overview-confirm-archetype](overview-confirm-archetype.png), [overview-confirm-person](overview-confirm-person.png), [overview-confirm-publish](overview-confirm-publish.png), [overview-sort](overview-sort.png)
+主頁與分支：[overview](overview.svg), [overview-ranking](overview-ranking.svg), [overview-detail](overview-detail.svg), [overview-operations](overview-operations.svg), [overview-confirm-raw](overview-confirm-raw.svg), [overview-confirm-archetype](overview-confirm-archetype.svg), [overview-confirm-person](overview-confirm-person.svg), [overview-confirm-publish](overview-confirm-publish.svg), [overview-sort](overview-sort.svg)
 
 來源：
 
