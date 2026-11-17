@@ -1,5 +1,6 @@
+import { MobileTableSortComponent } from '../../shared/mobile-table-sort.component';
 import { AsyncPipe } from '@angular/common';
-import { Component, ViewChild, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -7,7 +8,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatSort, MatSortModule } from '@angular/material/sort';
+import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatSelectModule } from '@angular/material/select';
@@ -15,14 +16,14 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { provideNativeDateAdapter } from '@angular/material/core';
-import { map, Observable, take } from 'rxjs';
+import { combineLatest, map, Observable, take } from 'rxjs';
 
 import {
   SubsidyApplication,
   SubsidyService,
   SubsidyType,
 } from '../../services/subsidy.service';
-import { UserService } from '../../services/user.service';
+import { User, UserService } from '../../services/user.service';
 import { SubsidyTypePipe } from '../../pipes/subsidy-type.pipe';
 import { FirestoreTimestampPipe } from '../../pipes/firestore-timestamp.pipe';
 import { UserNamePipe } from '../../pipes/user-name.pipe';
@@ -35,6 +36,7 @@ import { LaptopInstallmentDialogComponent } from '../laptop-installment-dialog/l
   selector: 'app-subsidy-list',
   standalone: true,
   imports: [
+    MobileTableSortComponent,
     AsyncPipe,
     ReactiveFormsModule,
     MatButtonModule,
@@ -66,7 +68,11 @@ export class SubsidyListComponent {
   readonly currentUser$ = this.userService.currentUser$;
   readonly isAdmin$ = this.userService.isAdmin$;
 
-  @ViewChild(MatSort) sort?: MatSort;
+  readonly sortOptions = [
+    { value: 'type', label: '類型' },
+    { value: 'userId', label: '申請人' },
+    { value: 'applicationDate', label: '申請日期' },
+  ];
 
   readonly outstandingLaptopTabIndex = 3;
   selectedTabIndex = 0;
@@ -222,9 +228,7 @@ export class SubsidyListComponent {
       observable = this.subsidyService.getCurrentMonthApplications();
     }
 
-    this.allApplicationsList$ = observable.pipe(
-      map((data) => this.transformToDataSource(data)),
-    );
+    this.allApplicationsList$ = this.withUserNames(observable);
   }
 
   loadMyApplications(userId: string, startDate?: Date, endDate?: Date) {
@@ -254,9 +258,7 @@ export class SubsidyListComponent {
       observable = this.subsidyService.getMyApplications(userId);
     }
 
-    this.myApplicationsList$ = observable.pipe(
-      map((data) => this.transformToDataSource(data)),
-    );
+    this.myApplicationsList$ = this.withUserNames(observable);
   }
 
   loadPendingApplications(startDate?: Date, endDate?: Date) {
@@ -287,22 +289,37 @@ export class SubsidyListComponent {
       observable = this.subsidyService.getPendingApplications();
     }
 
-    this.pendingApplicationsList$ = observable.pipe(
-      map((data) => this.transformToDataSource(data)),
-    );
+    this.pendingApplicationsList$ = this.withUserNames(observable);
   }
 
   loadOutstandingLaptopApplications() {
-    this.outstandingLaptopApplicationsList$ = this.subsidyService
-      .getOutstandingLaptopApplications()
-      .pipe(map((data) => this.transformToDataSource(data)));
+    this.outstandingLaptopApplicationsList$ = this.withUserNames(
+      this.subsidyService.getOutstandingLaptopApplications(),
+    );
+  }
+
+  private withUserNames(applications$: Observable<SubsidyApplication[]>) {
+    // 姓名載入或更新後重建資料來源，保持排序與畫面顯示一致。
+    return combineLatest([applications$, this.userService.list$]).pipe(
+      map(([applications, users]) => this.transformToDataSource(applications, users)),
+    );
   }
 
   transformToDataSource(
     data: SubsidyApplication[],
+    users: readonly Pick<User, 'uid' | 'name'>[],
   ): MatTableDataSource<SubsidyApplication> {
     const dataSource = new MatTableDataSource(data);
-    dataSource.sort = this.sort!;
+    const names = new Map(users.map((user) => [user.uid, user.name || '-']));
+    const defaultSort = dataSource.sortData;
+    const collator = new Intl.Collator('zh-TW', { numeric: true, sensitivity: 'base' });
+    dataSource.sortData = (rows, sort) => {
+      if (sort.active !== 'userId' || !sort.direction) return defaultSort(rows, sort);
+      const direction = sort.direction === 'asc' ? 1 : -1;
+      return rows.sort((a, b) => direction * collator.compare(
+        names.get(a.userId) || '-', names.get(b.userId) || '-',
+      ));
+    };
     return dataSource;
   }
 

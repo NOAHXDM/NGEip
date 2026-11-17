@@ -30,7 +30,7 @@ FINISH：unreviewed and undocumented is unfinished; this build ends with the fin
 | CodeLab | 登入／註冊／重設分頁、忙碌／結果回饋；已登入時顯示登出 |
 | Users | 桌面摘要與手機標籤卡、完整詳情、共同欄位／方向排序狀態 |
 | SystemConfig | 白色表單、忙碌與錯誤回饋，原授權與出勤規則 |
-| MyProfile | 個人資料頁、基本／進階分頁、可操作頭像 |
+| MyProfile | 置中內容、膠囊分頁、桌面雙欄／手機單欄表單、可操作頭像 |
 | Subsidy/List | 表單與歷程保留、手機卡、篩選區及無資料狀態 |
 | Subsidy/Stats | 年度與我的／系統統計，手機重排 |
 | Subsidy/Meals | 桌面表／手機卡、匯入確認與錯誤說明、儲存防重送 |
@@ -38,8 +38,8 @@ FINISH：unreviewed and undocumented is unfinished; this build ends with the fin
 | evaluation/tasks | 待填／已填、唯讀完整預覽、原焦點還原 |
 | evaluation/tasks/:assignmentId/form | 十題及整體回饋保留；手機評分兩列、至少48px觸控高度 |
 | evaluation/my-report | 六項0–10分數及精確值、歷史數值表、手動閱讀評語 |
-| evaluation/admin/cycles | 週期與指派原操作、響應式對話框 |
-| evaluation/admin/overview | 管理總覽、表格與報告、沿用權限 |
+| evaluation/admin/cycles | 桌面週期摘要表／手機卡片、週期操作選單、原指派與發布流程 |
+| evaluation/admin/overview | 完成率、摘要表／手機卡片、按需展開完整明細、週期操作選單，沿用權限 |
 
 ## 實作適配決策
 
@@ -47,7 +47,7 @@ FINISH：unreviewed and undocumented is unfinished; this build ends with the fin
 - 評分在窄手機使用5欄×2列，避免10欄按鈕被壓縮；320px實測按鈕48.8×48px。
 - 手機資料表保留語意標籤、改為卡片排列；歷史比較表可在自身區域橫向捲動。
 - 篩選草稿僅按套用後生效；快捷日期顯示實際起訖，週一為每週起點，與既有查詢邊界一致。
-- 同仁簡表隱藏的欄位移入完整詳情，不刪除資料；排序方向與欄位同步。
+- 依 2026-11-17 使用者覆核，同仁簡表直接顯示生日與離職日期，讓排序結果可直接檢視；其他資料仍保留完整詳情。排序欄位與方向使用 Material 選單，維持同步。
 - 月結算保留本月禁止規則，增加入口防重送與失敗提示；不變更統計算法。
 - 對話框最大寬為視窗減32px、高90dvh。手機篩選採底部面板。
 - 原始SVG的logo引用去重；來源原雜湊與本地雜湊分開保存。登入／註冊插圖直接取核定SVG向量，不新增第三方素材。

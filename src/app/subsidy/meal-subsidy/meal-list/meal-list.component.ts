@@ -1,5 +1,6 @@
+import { MobileTableSortComponent } from '../../../shared/mobile-table-sort.component';
 import { AsyncPipe } from '@angular/common';
-import { Component, ViewChild, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -7,7 +8,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatSort, MatSortModule } from '@angular/material/sort';
+import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -29,6 +30,7 @@ import { MealDailyFormComponent } from '../meal-daily-form/meal-daily-form.compo
   selector: 'app-meal-list',
   standalone: true,
   imports: [
+    MobileTableSortComponent,
     AsyncPipe,
     ReactiveFormsModule,
     MatButtonModule,
@@ -57,7 +59,10 @@ export class MealListComponent {
 
   readonly isAdmin$ = this.userService.isAdmin$;
 
-  @ViewChild(MatSort) sort?: MatSort;
+  readonly sortOptions = [
+    { value: 'date', label: '日期' },
+    { value: 'dailyTotal', label: '當日合計' },
+  ];
 
   showFilterPanel = false; // 控制浮動過濾器面板的顯示/隱藏
 
@@ -122,7 +127,6 @@ export class MealListComponent {
     data: DailyMealRecord[]
   ): MatTableDataSource<DailyMealRecord> {
     const dataSource = new MatTableDataSource(data);
-    dataSource.sort = this.sort!;
     return dataSource;
   }
 

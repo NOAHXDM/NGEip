@@ -19,7 +19,6 @@
 import {
   Component,
   ElementRef,
-  OnDestroy,
   OnInit,
   ViewChild,
   computed,
@@ -212,8 +211,6 @@ const ATTRIBUTE_KEYS: AttributeKey[] = [
                 <div
                   #insightsScrollPanel
                   class="insights-scroll-panel"
-                  (mouseenter)="onInsightsHover(true)"
-                  (mouseleave)="onInsightsHover(false)"
                 >
                   @if (currentComments().length > 0) {
                     <div class="section-heading">整體評語</div>
@@ -463,7 +460,7 @@ const ATTRIBUTE_KEYS: AttributeKey[] = [
       }
 
       .page-container {
-        max-width: 900px;
+        max-width: none;
         margin: 0 auto;
         padding: 0;
         display: flex;
@@ -479,10 +476,10 @@ const ATTRIBUTE_KEYS: AttributeKey[] = [
         display: flex;
         align-items: center;
         gap: 8px;
-        font-size: 24px;
-        font-weight: 500;
+        font-size: 36px;
+        font-weight: 700;
         margin: 0;
-        color: #1a1a1a;
+        color: var(--app-text);
       }
 
       .title-icon {
@@ -492,13 +489,16 @@ const ATTRIBUTE_KEYS: AttributeKey[] = [
         color: #4285f4;
       }
 
-      .loading-state {
+      .loading-state,
+      .empty-state {
         display: flex;
         flex-direction: column;
         align-items: center;
+        color: #666;
+      }
+      .loading-state {
         gap: 16px;
         padding: 48px;
-        color: #666;
       }
 
       .empty-state-card {
@@ -506,12 +506,8 @@ const ATTRIBUTE_KEYS: AttributeKey[] = [
       }
 
       .empty-state {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
         padding: 32px;
         gap: 8px;
-        color: #666;
       }
 
       .empty-icon {
@@ -582,7 +578,8 @@ const ATTRIBUTE_KEYS: AttributeKey[] = [
         border: 1px solid #ffccbc;
       }
 
-      .info-card mat-card-content {
+      .info-card mat-card-content,
+      .chart-card mat-card-content {
         padding-top: 8px;
       }
 
@@ -620,10 +617,6 @@ const ATTRIBUTE_KEYS: AttributeKey[] = [
         font-size: 18px;
         font-weight: 500;
         color: #333;
-      }
-
-      .chart-card mat-card-content {
-        padding-top: 8px;
       }
 
       .radar-content {
@@ -667,13 +660,11 @@ const ATTRIBUTE_KEYS: AttributeKey[] = [
         font-weight: 700;
         font-size: 13px;
         color: #555;
-        min-width: 36px;
       }
 
       .attr-label {
         font-size: 13px;
         color: #666;
-        flex: 1;
       }
 
       .attr-score {
@@ -801,17 +792,7 @@ const ATTRIBUTE_KEYS: AttributeKey[] = [
       .timeline-empty-icon {
         color: #90a4ae;
       }
-      .page-container {
-        padding: 0;
-        max-width: none;
-      }
-      .page-title {
-        color: var(--app-text);
-        font-size: 36px;
-        font-weight: 700;
-      }
-      .chart-card,
-      .assignment-card {
+      .chart-card {
         border-radius: 24px;
         box-shadow: none;
         background: white;
@@ -825,14 +806,11 @@ const ATTRIBUTE_KEYS: AttributeKey[] = [
           flex-wrap: wrap;
           gap: 16px;
         }
-        .card-actions {
-          flex-wrap: wrap;
-        }
       }
     `,
   ],
 })
-export class AttributeReportComponent implements OnInit, OnDestroy {
+export class AttributeReportComponent implements OnInit {
   private readonly snapshotService = inject(UserAttributeSnapshotService);
   private readonly cycleService = inject(EvaluationCycleService);
   private readonly userService = inject(UserService);
@@ -851,8 +829,6 @@ export class AttributeReportComponent implements OnInit, OnDestroy {
   isLoading = signal(true);
   selectedCycleId = signal<string | null>(null);
   showRawScores = signal(false);
-  private isInsightsHovered = false;
-  private insightsAutoScrollTimer: ReturnType<typeof setInterval> | null = null;
   private insightsPanelElement: HTMLDivElement | null = null;
 
   @ViewChild('insightsScrollPanel')
@@ -991,13 +967,6 @@ export class AttributeReportComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void {
-    if (this.insightsAutoScrollTimer) {
-      clearInterval(this.insightsAutoScrollTimer);
-      this.insightsAutoScrollTimer = null;
-    }
-  }
-
   // ── 事件處理 ──────────────────────────────────────────────────────────────
 
   onCycleChange(cycleId: string): void {
@@ -1005,10 +974,6 @@ export class AttributeReportComponent implements OnInit, OnDestroy {
     if (this.insightsPanelElement) {
       this.insightsPanelElement.scrollTop = 0;
     }
-  }
-
-  onInsightsHover(isHovered: boolean): void {
-    this.isInsightsHovered = isHovered;
   }
 
   getCycleLabel(cycleId: string): string {

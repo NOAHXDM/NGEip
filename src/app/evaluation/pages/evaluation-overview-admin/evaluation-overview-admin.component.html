@@ -1,0 +1,320 @@
+<div class="page-container">
+      <!-- 頁面標題 -->
+      <header class="app-page-heading"><div><h1>評核總覽</h1><p>先看完成情況，再檢視個別結果</p></div></header>
+      <!-- 週期選擇 -->
+      <mat-card class="control-card">
+        <mat-card-content>
+          <div class="controls-row">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="cycle-selector">
+              <mat-label>選擇考核週期</mat-label>
+              <mat-select
+                [value]="selectedCycleId()"
+                (selectionChange)="onCycleChange($event.value)"
+              >
+                @for (cycle of cycles(); track cycle.id) {
+                  <mat-option [value]="cycle.id">
+                    {{ cycle.name }}（{{
+                      cycle.status === 'closed'
+                        ? '已關閉'
+                        : cycle.status === 'expired_pending'
+                          ? '待確認'
+                          : '進行中'
+                    }}）
+                  </mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <!-- 結束並發布按鈕 -->
+            @if (selectedCycle()) {
+              <button mat-flat-button [matMenuTriggerFor]="operations">週期操作<mat-icon iconPositionEnd>expand_more</mat-icon></button>
+              <mat-menu #operations>
+              <button
+                mat-menu-item
+                color="warn"
+                [disabled]="selectedCycle()!.status === 'closed' || isClosing()"
+                (click)="closeAndPublish()"
+              >
+                @if (isClosing()) {
+                  <mat-spinner diameter="16" />
+                } @else {
+                  <mat-icon>publish</mat-icon>
+                }
+                {{
+                  selectedCycle()!.status === 'closed' ? '已發布' : '結束並發布'
+                }}
+              </button>
+
+              <!-- 重新計算加總平均分數 -->
+              <button
+                mat-menu-item
+                color="primary"
+                [disabled]="isRecalculating()"
+                (click)="recalculateRawScores()"
+              >
+                @if (isRecalculating()) {
+                  <mat-spinner diameter="16" />
+                } @else {
+                  <mat-icon>calculate</mat-icon>
+                }
+                重新結算加總平均分數
+              </button>
+
+              <!-- 重新計算職業原型 -->
+              <button
+                mat-menu-item
+                color="primary"
+                [disabled]="isRecalculatingArchetypes()"
+                (click)="recalculateCareerArchetypes()"
+              >
+                @if (isRecalculatingArchetypes()) {
+                  <mat-spinner diameter="16" />
+                } @else {
+                  <mat-icon>auto_fix_high</mat-icon>
+                }
+                重新結算職業原型
+              </button>
+              </mat-menu>
+            }
+          </div>
+
+          <!-- 完成率進度條 -->
+          @if (selectedCycle()) {
+            <div class="progress-section">
+              <div class="progress-label">
+                完成率：{{ selectedCycle()!.completedAssignments }} /
+                {{ selectedCycle()!.totalAssignments }} 份 （{{
+                  completionRate() | number: '1.0-0'
+                }}%）
+              </div>
+              <mat-progress-bar mode="determinate" [value]="completionRate()" />
+            </div>
+          }
+        </mat-card-content>
+      </mat-card>
+
+      @if (!selectedCycleId()) {
+        <!-- 未選擇週期空狀態 -->
+        <mat-card class="empty-state-card">
+          <mat-card-content>
+            <div class="empty-state">
+              <mat-icon class="empty-icon">search</mat-icon>
+              <p>請選擇考核週期以查看總覽</p>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      } @else if (isLoadingSnapshots()) {
+        <div class="loading-state">
+          <mat-spinner diameter="40"></mat-spinner>
+          <p>載入考評資料中…</p>
+        </div>
+      } @else if (evaluateeCards().length === 0) {
+        <!-- 無快照空狀態 -->
+        <mat-card class="empty-state-card">
+          <mat-card-content>
+            <div class="empty-state">
+              <mat-icon class="empty-icon">people</mat-icon>
+              <p>此週期尚無考評資料</p>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      } @else {
+        <!-- 排名視圖控制項 -->
+        <mat-card class="ranking-control-card">
+          <mat-card-content>
+            <div class="ranking-row">
+              <button mat-button class="ranking-toggle" [attr.aria-pressed]="rankingViewEnabled()" (click)="rankingViewEnabled.set(!rankingViewEnabled())">{{ rankingViewEnabled() ? '關閉排名視圖' : '開啟排名視圖' }}</button>
+              <button mat-flat-button [attr.aria-pressed]="showRawScores()" (click)="showRawScores.set(!showRawScores())">{{ showRawScores() ? '加總平均分數' : 'Z-score 校正分數' }}</button>
+
+              @if (rankingViewEnabled()) {
+                <mat-form-field
+                  appearance="outline"
+                  class="sort-field-selector"
+                >
+                  <mat-label>排序欄位</mat-label>
+                  <mat-select
+                    [value]="sortField()"
+                    (selectionChange)="sortField.set($event.value)"
+                  >
+                    @for (field of sortFields; track field.value) {
+                      <mat-option [value]="field.value">{{
+                        field.label
+                      }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+
+                <button
+                  mat-icon-button
+                  [matTooltip]="
+                    sortOrder() === 'desc' ? '目前：由高到低' : '目前：由低到高'
+                  "
+                  (click)="toggleSortOrder()"
+                >
+                  <mat-icon>{{
+                    sortOrder() === 'desc' ? 'arrow_downward' : 'arrow_upward'
+                  }}</mat-icon>
+                </button>
+              }
+            </div>
+          </mat-card-content>
+        </mat-card>
+
+        <div class="summary-surface">
+          <table class="summary-table">
+            <thead><tr><th>受評者</th><th>評核人數</th><th>總分</th><th>標記</th><th>操作</th></tr></thead>
+            <tbody>
+              @for (card of sortedCards(); track card.snapshot.userId; let i = $index) {
+                <tr>
+                  <td data-label="受評者"><strong>@if (rankingViewEnabled()) { <span class="rank-badge">#{{ i + 1 }} </span> }{{ card.evaluateeName }}</strong></td>
+                  <td data-label="評核人數">{{ card.snapshot.validEvaluatorCount }}</td>
+                  <td data-label="總分">{{ getDisplayTotalScore(card).toFixed(2) }}</td>
+                  <td data-label="標記">
+                    @if (card.snapshot.validEvaluatorCount < 5) { <span class="app-status pending">評核人數不足</span> }
+                    @if (hasAnomaly(card)) { <span class="app-status rejected">異常評核</span> }
+                    @else if (!card.formsLoaded) { <span class="flag-note">異常資訊待展開檢視</span> }
+                    @else if (card.snapshot.validEvaluatorCount >= 5) { <span>無異常</span> }
+                  </td>
+                  <td data-label="操作"><button mat-button (click)="toggleExpandCard(card)" [attr.aria-expanded]="card.isExpanded" [attr.aria-controls]="'details-' + card.snapshot.userId">{{ card.isExpanded ? '收合明細' : '展開明細' }}<mat-icon iconPositionEnd>{{ card.isExpanded ? 'expand_less' : 'expand_more' }}</mat-icon></button></td>
+                </tr>
+                @if (card.isExpanded) {
+                  <tr class="detail-row"><td colspan="5" [id]="'details-' + card.snapshot.userId">
+                <div class="card-body">
+                  <!-- 職業原型 -->
+                  <app-career-archetype-badge
+                    [archetypes]="card.snapshot.careerArchetypes"
+                  />
+
+                  <!-- 總分 -->
+                  <div class="score-row">
+                    <span class="score-label"
+                      >總分{{ showRawScores() ? '（加總平均）' : '' }}</span
+                    >
+                    <span class="score-value">{{
+                      getDisplayTotalScore(card).toFixed(2)
+                    }}</span>
+                  </div>
+
+                  <!-- 六大屬性分數 -->
+                  <div class="attributes-grid">
+                    @for (key of attributeKeys; track key) {
+                      <div class="attr-item">
+                        <span class="attr-key">{{ key }}</span>
+                        <span
+                          class="attr-score"
+                          [class.below-passing]="
+                            getDisplayAttrValue(card, key) < 6
+                          "
+                        >
+                          {{ getDisplayAttrValue(card, key).toFixed(2) }}
+                        </span>
+                      </div>
+                    }
+                  </div>
+                </div>
+
+                <!-- 展開考評表明細按鈕 -->
+                <div class="expand-section">
+                  <div class="expand-actions-row">
+
+
+                    <button
+                      mat-button
+                      color="primary"
+                      [disabled]="
+                        recalculatingEvaluateeUid() === card.snapshot.userId
+                      "
+                      (click)="recalculateCareerArchetypeForEvaluatee(card)"
+                    >
+                      @if (
+                        recalculatingEvaluateeUid() === card.snapshot.userId
+                      ) {
+                        <mat-spinner diameter="14" />
+                      } @else {
+                        <mat-icon>auto_fix_high</mat-icon>
+                      }
+                      僅重算此人職業原型
+                    </button>
+
+                    <span class="recalc-time">
+                      最近一次重算：
+                      @if (card.snapshot.computedAt) {
+                        {{
+                          card.snapshot.computedAt
+                            | firestoreTimestamp: 'yyyy-MM-dd HH:mm:ss'
+                        }}
+                      } @else {
+                        尚未重算
+                      }
+                    </span>
+                  </div>
+                </div>
+
+                <!-- 考評表明細（展開後） -->
+                @if (card.isExpanded) {
+                  <mat-divider class="form-divider" />
+
+                  @if (!card.formsLoaded) {
+                    <div class="forms-loading">
+                      <mat-spinner diameter="24"></mat-spinner>
+                      <span>載入考評表中…</span>
+                    </div>
+                  } @else if (!card.forms || card.forms.length === 0) {
+                    <p class="no-forms">此受評者本週期無考評表記錄</p>
+                  } @else {
+                    <div class="forms-list">
+                      @for (form of card.forms; track form.id) {
+                        <div class="form-detail-card">
+                          <div class="form-header">
+                            <span class="evaluator-label"
+                              >評核者：{{ form.evaluatorUid }}</span
+                            >
+
+                            <!-- 異常標記 -->
+                            @if (
+                              form.anomalyFlags.reciprocalHighScore ||
+                              form.anomalyFlags.outlierEvaluator
+                            ) {
+                              <span
+                                class="form-anomaly-badge"
+                                [matTooltip]="
+                                  '此評核表已被標記為異常（互惠高分對/離群評核者）'
+                                "
+                              >
+                                <mat-icon color="warn" class="small-icon"
+                                  >warning</mat-icon
+                                >
+                                異常
+                              </span>
+                            }
+                          </div>
+
+                          <!-- 10 題分數摘要 -->
+                          <div class="form-scores">
+                            @for (q of questionKeys; track q) {
+                              <span class="q-score"
+                                >{{ q }}: {{ form.scores[q] }}</span
+                              >
+                            }
+                          </div>
+
+                          <!-- 整體評語 -->
+                          <div class="form-comment">
+                            <span class="comment-label">整體評語：</span>
+                            <span class="comment-text">{{
+                              form.overallComment
+                            }}</span>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  }
+                }
+                  </td></tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>

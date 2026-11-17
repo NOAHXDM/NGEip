@@ -9,7 +9,6 @@ import {
   Component,
   ElementRef,
   Input,
-  OnDestroy,
   OnInit,
   ViewChild,
   computed,
@@ -185,8 +184,6 @@ const ATTRIBUTE_KEYS: AttributeKey[] = [
                 <div
                   #insightsScrollPanel
                   class="insights-scroll-panel"
-                  (mouseenter)="onInsightsHover(true)"
-                  (mouseleave)="onInsightsHover(false)"
                 >
                   @if (currentComments().length > 0) {
                     <div class="section-heading">整體評語</div>
@@ -651,7 +648,7 @@ const ATTRIBUTE_KEYS: AttributeKey[] = [
     `,
   ],
 })
-export class UserAttributeReportEmbedComponent implements OnInit, OnDestroy {
+export class UserAttributeReportEmbedComponent implements OnInit {
   @Input({ required: true }) userId!: string;
 
   readonly adminEventPermissions = {
@@ -668,8 +665,6 @@ export class UserAttributeReportEmbedComponent implements OnInit, OnDestroy {
   isLoading = signal(true);
   selectedCycleId = signal<string | null>(null);
   showRawScores = signal(false);
-  private isInsightsHovered = false;
-  private insightsAutoScrollTimer: ReturnType<typeof setInterval> | null = null;
   private insightsPanelElement: HTMLDivElement | null = null;
 
   @ViewChild('insightsScrollPanel')
@@ -789,22 +784,11 @@ export class UserAttributeReportEmbedComponent implements OnInit, OnDestroy {
       });
   }
 
-  ngOnDestroy(): void {
-    if (this.insightsAutoScrollTimer) {
-      clearInterval(this.insightsAutoScrollTimer);
-      this.insightsAutoScrollTimer = null;
-    }
-  }
-
   onCycleChange(cycleId: string): void {
     this.selectedCycleId.set(cycleId);
     if (this.insightsPanelElement) {
       this.insightsPanelElement.scrollTop = 0;
     }
-  }
-
-  onInsightsHover(isHovered: boolean): void {
-    this.isInsightsHovered = isHovered;
   }
 
   getCycleLabel(cycleId: string): string {

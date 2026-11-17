@@ -1,3 +1,5 @@
+import { MatSelectModule } from '@angular/material/select';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { AsyncPipe } from '@angular/common';
 import { Component, inject, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -26,6 +28,8 @@ import { LineThroughDirective } from '../directives/line-through.directive';
   standalone: true,
   imports: [
     AsyncPipe,
+    MatSelectModule,
+    MatFormFieldModule,
     FirestoreTimestampPipe,
     MatButtonModule,
     MatChipsModule,
@@ -44,6 +48,8 @@ export class UserListComponent {
     'jobTitle',
     'jobRank',
     'remainingLeaveHours',
+    'birthday',
+    'exitDate',
     'actions',
   ];
   userService = inject(UserService);

@@ -6,7 +6,7 @@
   @if (user.photoUrl) {
     <img [src]="user.photoUrl" alt="" />
   } @else {
-    <span class="avatar">{{ user.name[0] }}</span>
+    <span class="avatar">{{ (user.name || "").slice(0, 1) || "人" }}</span>
   }
   <span
     ><strong>{{ user.name }}</strong

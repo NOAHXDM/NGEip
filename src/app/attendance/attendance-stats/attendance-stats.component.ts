@@ -1,16 +1,9 @@
-import { Component, inject, signal, ViewChild } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { AsyncPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import {
-  MatChipListbox,
-  MatChipSelectionChange,
-  MatChipsModule,
-} from '@angular/material/chips';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatTableModule } from '@angular/material/table';
 import { Timestamp } from '@angular/fire/firestore';
 
 import { format } from 'date-fns';
@@ -20,7 +13,6 @@ import {
   map,
   Observable,
   of,
-  Subscription,
   switchMap,
   take,
   tap,
@@ -49,10 +41,7 @@ import { FirestoreTimestampPipe } from '../../pipes/firestore-timestamp.pipe';
     MatButtonModule,
     MatSelectModule,
     MatFormFieldModule,
-    MatCardModule,
-    MatChipsModule,
     MatSnackBarModule,
-    MatTableModule,
     AsyncPipe,
     UserNamePipe,
     FirestoreTimestampPipe,
@@ -68,10 +57,8 @@ export class AttendanceStatsComponent {
   displayedColumns: string[];
   list$?: Observable<UserAttendanceStatsModel[]>;
   listLastUpdated?: Timestamp;
-  @ViewChild(MatChipListbox) chipList?: MatChipListbox;
   quickPickOptions$: Observable<string[]>;
   quickPickOption?: string | null;
-  chipListInitialized?: Subscription;
   settlementDisabled = signal(false);
   readonly isAdmin$: Observable<boolean>;
   readonly userNamePipe = inject(UserNamePipe);

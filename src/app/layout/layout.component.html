@@ -38,7 +38,7 @@
         @if (user.photoUrl) {
           <img class="avatar" [src]="user.photoUrl" alt="" />
         } @else {
-          <span class="avatar">{{ user.name.slice(0, 1) || "人" }}</span>
+          <span class="avatar">{{ (user.name || "").slice(0, 1) || "人" }}</span>
         }
         <span class="profile-name">{{ user.name }}</span>
       </button>

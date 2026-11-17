@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { startOfDay } from 'date-fns';
 import { AsyncPipe } from '@angular/common';
 import {
   FormControl,
@@ -136,9 +137,10 @@ export class AttendanceFilterComponent {
         !!(
           v.start &&
           v.end &&
-          v.start <= v.end &&
-          v.start >= this.data.min &&
-          v.end <= this.data.max
+          // 日期選擇器以日為單位，邊界不得保留父元件建立時的時分秒。
+          startOfDay(v.start) <= startOfDay(v.end) &&
+          startOfDay(v.start) >= startOfDay(this.data.min) &&
+          startOfDay(v.end) <= startOfDay(this.data.max)
         ))
     );
   }

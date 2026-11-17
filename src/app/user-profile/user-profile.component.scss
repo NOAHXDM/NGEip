@@ -197,26 +197,20 @@
   }
 }
 
-.profile-page {
-  max-width: 896px;
-  padding: 24px !important;
-  background: white;
-  border-radius: 24px;
+.profile-page { width: 100%; }
+.profile-tabs { max-width: 896px; margin-inline: auto; }
+.profile-content { padding: 24px 0; }
+.basic-profile-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
 }
-.profile-content {
-  padding: 24px 0;
-}
-.subsidy-limit-container {
-  max-height: none;
-  overflow: visible;
-}
-.avatar-circle {
-  border: 0;
-  color: var(--app-primary);
-  background: var(--app-tonal);
-}
+.avatar-layout, .profile-name, .avatar-action { grid-column: 1 / -1; margin: 0; }
+.avatar-layout { justify-content: flex-start; }
+.profile-name { font-size: 24px; }
+.avatar-circle { width: 88px; height: 88px; border: 0; color: var(--app-primary); background: var(--app-tonal); }
+.profile-save { justify-self: start; min-width: 112px; grid-column: 1 / -1; }
+.subsidy-limit-container { max-height: none; overflow: visible; }
 @media (max-width: 767px) {
-  .profile-page {
-    padding: 16px !important;
-  }
+  .basic-profile-form { grid-template-columns: minmax(0, 1fr); }
 }

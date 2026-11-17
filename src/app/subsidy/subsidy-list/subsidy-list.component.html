@@ -129,7 +129,12 @@
         <mat-tab label="所有申請">
           @if (allApplicationsList$ | async; as dataSource) {
             <div class="table-container mat-elevation-z2">
-              <table mat-table [dataSource]="dataSource" matSort class="w-100">
+              <app-mobile-table-sort
+                [source]="dataSource"
+                [sort]="tableSort"
+                [options]="sortOptions"
+              />
+              <table mat-table [dataSource]="dataSource" matSort #tableSort="matSort" class="w-100">
                 <!-- 狀態 -->
                 <ng-container matColumnDef="status">
                   <th mat-header-cell *matHeaderCellDef>狀態</th>
@@ -288,7 +293,12 @@
         <mat-tab label="我的申請">
           @if (myApplicationsList$ | async; as dataSource) {
             <div class="table-container mat-elevation-z2">
-              <table mat-table [dataSource]="dataSource" matSort class="w-100">
+              <app-mobile-table-sort
+                [source]="dataSource"
+                [sort]="tableSort"
+                [options]="sortOptions"
+              />
+              <table mat-table [dataSource]="dataSource" matSort #tableSort="matSort" class="w-100">
                 <!-- 狀態 -->
                 <ng-container matColumnDef="status">
                   <th mat-header-cell *matHeaderCellDef>狀態</th>
@@ -434,10 +444,15 @@
           <mat-tab label="待審核">
             @if (pendingApplicationsList$ | async; as dataSource) {
               <div class="table-container mat-elevation-z2">
+                <app-mobile-table-sort
+                  [source]="dataSource"
+                  [sort]="tableSort"
+                  [options]="sortOptions"
+                />
                 <table
                   mat-table
                   [dataSource]="dataSource"
-                  matSort
+                  matSort #tableSort="matSort"
                   class="w-100"
                 >
                   <!-- 重用相同的欄位定義 -->
@@ -582,10 +597,15 @@
           <mat-tab label="筆電分期未領完">
             @if (outstandingLaptopApplicationsList$ | async; as dataSource) {
               <div class="table-container mat-elevation-z2">
+                <app-mobile-table-sort
+                  [source]="dataSource"
+                  [sort]="tableSort"
+                  [options]="sortOptions"
+                />
                 <table
                   mat-table
                   [dataSource]="dataSource"
-                  matSort
+                  matSort #tableSort="matSort"
                   class="w-100"
                 >
                   <ng-container matColumnDef="status">

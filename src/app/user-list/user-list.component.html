@@ -2,29 +2,29 @@
   <h1>同仁</h1>
   <p>查看團隊成員與聯絡資訊</p>
 </header>
-<label class="sort-control"
-  >排序
-  <select
-    aria-label="排序欄位"
-    [value]="sort?.active || 'name'"
-    (change)="changeSort($any($event.target).value, sort?.direction || 'asc')"
-  >
-    <option value="name">姓名</option>
-    <option value="startDate">到職日期</option>
-    <option value="jobTitle">職稱</option>
-    <option value="jobRank">職級</option>
-    <option value="remainingLeaveHours">剩餘特休</option>
-    <option value="birthday">生日</option>
-    <option value="exitDate">離職日期</option></select
-  ><select
-    aria-label="排序方向"
-    [value]="sort?.direction || 'asc'"
-    (change)="changeSort(sort?.active || 'name', $any($event.target).value)"
-  >
-    <option value="asc">升冪</option>
-    <option value="desc">降冪</option>
-  </select></label
->
+<div class="sort-control" aria-label="同仁排序">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>排序欄位</mat-label>
+    <mat-select [value]="sort?.active || 'name'"
+      (selectionChange)="changeSort($event.value, sort?.direction || 'asc')">
+      <mat-option value="name">姓名</mat-option>
+      <mat-option value="startDate">到職日期</mat-option>
+      <mat-option value="jobTitle">職稱</mat-option>
+      <mat-option value="jobRank">職級</mat-option>
+      <mat-option value="remainingLeaveHours">剩餘特休</mat-option>
+      <mat-option value="birthday">生日</mat-option>
+      <mat-option value="exitDate">離職日期</mat-option>
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>排序方向</mat-label>
+    <mat-select [value]="sort?.direction || 'asc'"
+      (selectionChange)="changeSort(sort?.active || 'name', $event.value)">
+      <mat-option value="asc">升冪</mat-option>
+      <mat-option value="desc">降冪</mat-option>
+    </mat-select>
+  </mat-form-field>
+</div>
 <div class="table-container mat-elevation-z8">
   <mat-table [dataSource]="dataSource" matSort matSortActive="name" matSortDirection="asc" matSortDisableClear>
     <ng-container matColumnDef="name" sticky>

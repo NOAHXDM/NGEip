@@ -13,8 +13,8 @@ describe('AttendanceFilterComponent draft', () => {
       requesters: ['原申請人'],
       sort: 'date-desc',
       allowCustom: true,
-      min: new Date(2026, 9, 1),
-      max: new Date(2026, 11, 31),
+      min: new Date(2026, 9, 1, 12, 30),
+      max: new Date(2026, 11, 31, 12, 30),
     };
     const close = jasmine.createSpy();
     TestBed.configureTestingModule({
@@ -49,6 +49,14 @@ describe('AttendanceFilterComponent draft', () => {
       start: new Date(2026, 10, 1),
       end: new Date(2026, 10, 10),
     });
+    component.form.patchValue({
+      start: new Date(2026, 9, 1),
+      end: new Date(2026, 11, 31),
+    });
+    expect(component.valid).toBeTrue();
+    component.form.patchValue({ end: new Date(2027, 0, 1) });
+    expect(component.valid).toBeFalse();
+    component.form.patchValue({ end: new Date(2026, 11, 31) });
     component.apply();
     expect(close).toHaveBeenCalledOnceWith(component.form.getRawValue());
   });

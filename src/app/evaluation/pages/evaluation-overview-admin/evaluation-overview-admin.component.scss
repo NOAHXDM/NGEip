@@ -1,0 +1,29 @@
+@use '../../../admin-summary-table' as summary;
+@include summary.styles;
+:host { display: block; }
+.page-container { display: flex; flex-direction: column; gap: 24px; }
+.app-page-heading { margin-bottom: 0; }
+mat-card { background: transparent; box-shadow: none; border: 0; }
+mat-card-content { padding: 0 !important; }
+.controls-row, .ranking-row, .expand-actions-row, .form-header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.cycle-selector { width: 300px; max-width: 100%; }
+.progress-section { padding: 16px; margin-top: 24px; background: var(--app-tonal); color: var(--app-primary); border-radius: 16px; }
+.progress-label { margin-bottom: 12px; }
+.sort-field-selector { width: 180px; }
+.card-body { display: flex; flex-direction: column; gap: 16px; }
+.attributes-grid, .form-scores { display: flex; gap: 12px; flex-wrap: wrap; }
+.attr-item { display: flex; flex-direction: column; padding: 12px; background: var(--app-background); border-radius: 12px; }
+.attr-key, .score-label, .recalc-time, .flag-note { color: var(--app-secondary); font-size: 14px; }
+.flag-note { display: block; }
+.score-value, .rank-badge { color: var(--app-primary); font-weight: 600; }
+.attr-score.below-passing { color: var(--app-error); }
+.expand-actions-row { margin-block: 24px; }
+.form-detail-card { background: var(--app-background); padding: 16px; border-radius: 16px; margin-top: 16px; }
+.form-comment { margin-top: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.form-scores { margin-top: 12px; }
+.form-anomaly-badge { color: var(--app-error); }
+.small-icon { font-size: 16px; width: 16px; height: 16px; }
+.forms-loading, .loading-state, .empty-state { padding: 24px; }
+@media (max-width: 767px) { .ranking-row { align-items: flex-start; flex-direction: column; } }
+
+.ranking-toggle { background: var(--app-tonal); }

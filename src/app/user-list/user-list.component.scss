@@ -18,13 +18,9 @@
   align-items: center;
   margin-bottom: 24px;
 }
-select {
-  padding: 12px 24px;
-  border: 1px solid var(--app-outline);
-  border-radius: 12px;
-  color: var(--app-text);
-  background: white;
-}
+.sort-control mat-form-field { width: 200px; max-width: 100%; }
+mat-table { min-width: 1000px; }
+@media (max-width: 767px) { mat-table { min-width: 0; } }
 @media (max-width: 767px) {
   mat-header-row {
     display: none;

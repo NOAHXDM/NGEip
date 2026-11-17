@@ -251,3 +251,13 @@ button {
 app-layout .mat-mdc-card {
   background-color: var(--app-surface);
 }
+
+// v10 個人資料：頁籤與輸入面板保留與核定稿相同的層次。
+app-user-profile .profile-tabs .mdc-tab {
+  background: white;
+  border-radius: 999px;
+  margin-right: 8px;
+  min-width: auto;
+}
+app-user-profile .profile-tabs .mdc-tab--active { background: var(--app-tonal); }
+app-user-profile .basic-profile-form .mat-mdc-text-field-wrapper { background: white; }

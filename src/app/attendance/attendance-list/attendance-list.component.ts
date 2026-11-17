@@ -2,29 +2,15 @@ import { AsyncPipe } from '@angular/common';
 import {
   OnInit,
   Component,
-  ViewChild,
-  ElementRef,
   inject,
 } from '@angular/core';
-import { ReactiveFormsModule, FormGroup, FormControl } from '@angular/forms';
-import { MatBadgeModule } from '@angular/material/badge';
+import { FormGroup, FormControl } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { MatCardModule } from '@angular/material/card';
-import {
-  MatChipListbox,
-  MatChipSelectionChange,
-  MatChipsModule,
-} from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableModule, MatTableDataSource } from '@angular/material/table';
-import {
-  MatDatepickerModule,
-  MatDateRangeInput,
-} from '@angular/material/datepicker';
+import { MatTableDataSource } from '@angular/material/table';
 import {
   combineLatest,
   catchError,
@@ -36,8 +22,6 @@ import {
   take,
 } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { provideNativeDateAdapter } from '@angular/material/core';
 import { add, sub, startOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subMonths } from 'date-fns';
 
 import {
@@ -47,11 +31,9 @@ import {
 import { AttendanceComponent } from '../attendance.component';
 import { AttendanceTypePipe } from '../../pipes/attendance-type.pipe';
 import { FirestoreTimestampPipe } from '../../pipes/firestore-timestamp.pipe';
-import { ReasonPriorityPipe } from '../../pipes/reason-priority.pipe';
 import { UserNamePipe } from '../../pipes/user-name.pipe';
 import { AttendanceStatusChangeComponent } from '../attendance-status-change/attendance-status-change.component';
 import { AttendanceHistoryComponent } from '../attendance-history/attendance-history.component';
-import { AttendanceFilterRequesterComponent } from '../attendance-filter-requester/attendance-filter-requester.component';
 import { ClientPreferencesService } from '../../services/client-preferences.service';
 import {
   License,
@@ -72,26 +54,18 @@ import {
   standalone: true,
   imports: [
     AsyncPipe,
-    MatBadgeModule,
     MatButtonModule,
-    MatCardModule,
-    MatChipsModule,
     MatDialogModule,
     MatIconModule,
     MatMenuModule,
     MatSnackBarModule,
-    MatSortModule,
-    MatTableModule,
     AttendanceTypePipe,
     FirestoreTimestampPipe,
     UserNamePipe,
-    MatFormFieldModule,
-    MatDatepickerModule,
-    ReactiveFormsModule,
   ],
   templateUrl: './attendance-list.component.html',
   styleUrl: './attendance-list.component.scss',
-  providers: [UserNamePipe, provideNativeDateAdapter()],
+  providers: [UserNamePipe],
 })
 export class AttendanceListComponent implements OnInit {
   readonly userNamePipe = inject(UserNamePipe);
@@ -103,33 +77,13 @@ export class AttendanceListComponent implements OnInit {
   filterRequesterSet: Set<string>;
   _attendanceList?: MatTableDataSource<any>;
   attendanceList$?: Observable<MatTableDataSource<any>>;
-  displayedColumns: string[] = [
-    'status',
-    'userId',
-    'type',
-    'startDateTime',
-    'endDateTime',
-    'hours',
-    'reason',
-    'reasonPriority',
-    'proxyUserId',
-    'callout',
-    'history',
-  ];
-
-  @ViewChild('cardHeader', { static: false, read: ElementRef })
-  cardHeader!: ElementRef;
-  @ViewChild(MatSort) sort?: MatSort;
-  @ViewChild(MatChipListbox) chipList?: MatChipListbox;
   logsSearchOption: string;
-  @ViewChild('dateRangeInput') dateRangeInput!: MatDateRangeInput<Date>;
   minDate: Date = sub(new Date(), { months: 2 });
   maxDate: Date = add(new Date(), { months: 2 });
   dateRangeForm = new FormGroup({
     start: new FormControl<Date | null>(null),
     end: new FormControl<Date | null>(null),
   });
-  @ViewChild('picker') picker: any;
   customDateRange = '4';
 
   constructor(
@@ -170,22 +124,6 @@ export class AttendanceListComponent implements OnInit {
           this._attendanceList!.filter = JSON.stringify(filterValues);
         },
       });
-  }
-
-  pickerOnClosed() {
-    if (!this.dateRangeInput.value?.end || !this.dateRangeInput.value.start) {
-      return;
-    }
-    const endDate = this.dateRangeInput.value.end;
-    const startDate = this.dateRangeInput.value.start;
-
-    this.attendanceList$ = this.attendanceService
-      .getTimeFilter(startDate, endDate)
-      .pipe(
-        map((data) => {
-          return this.transformToDataSource(data);
-        }),
-      );
   }
 
   sortOrder = 'date-desc';
@@ -326,7 +264,6 @@ export class AttendanceListComponent implements OnInit {
 
   transformToDataSource(data: any[]): MatTableDataSource<any> {
     this._attendanceList = new MatTableDataSource(data);
-    this._attendanceList.sort = this.sort!;
     this._attendanceList.filterPredicate = (
       data: AttendanceLog,
       filter: string,

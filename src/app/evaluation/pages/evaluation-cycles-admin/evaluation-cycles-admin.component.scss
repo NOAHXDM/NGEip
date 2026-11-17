@@ -1,0 +1,6 @@
+@use '../../../admin-summary-table' as summary;
+@include summary.styles;
+:host { display: block; }
+.page-actions { margin-bottom: 24px; }
+.page-note { padding: 16px; color: var(--app-primary); background: var(--app-tonal); border-radius: 16px; }
+small { display: block; color: var(--app-secondary); margin-top: 4px; }

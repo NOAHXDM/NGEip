@@ -129,7 +129,12 @@
 
       @if (mealRecordsList$ | async; as dataSource) {
         <div class="table-container mat-elevation-z2">
-          <table mat-table [dataSource]="dataSource" matSort class="w-100">
+          <app-mobile-table-sort
+            [source]="dataSource"
+            [sort]="tableSort"
+            [options]="sortOptions"
+          />
+          <table mat-table [dataSource]="dataSource" matSort #tableSort="matSort" class="w-100">
             <!-- 日期 -->
             <ng-container matColumnDef="date">
               <th mat-header-cell *matHeaderCellDef mat-sort-header>日期</th>

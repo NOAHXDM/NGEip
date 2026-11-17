@@ -1,0 +1,30 @@
+<header class="app-page-heading">
+  <div><h1>考核週期管理</h1><p>管理考核期間、指派與發布</p></div>
+</header>
+<div class="page-actions"><button mat-flat-button (click)="openCreateDialog()"><mat-icon>add</mat-icon>新增考核週期</button></div>
+@if (cycles$ | async; as cycles) {
+  <div class="summary-surface">
+    <table class="summary-table">
+      <thead><tr><th>週期</th><th>狀態</th><th>期間</th><th>完成率</th><th>操作</th></tr></thead>
+      <tbody>
+        @for (cycle of cycles; track cycle.id) {
+          <tr>
+            <td data-label="週期"><strong>{{ cycle.name }}</strong><small>{{ cycle.year }} · {{ cycle.type }}</small></td>
+            <td data-label="狀態"><span class="app-status" [class.approved]="cycle.status === 'active'">{{ getStatusLabel(cycle.status) }}</span></td>
+            <td data-label="期間">{{ cycle.startDate.toDate() | date: 'yyyy/MM/dd' }} — {{ cycle.deadline.toDate() | date: 'yyyy/MM/dd' }}</td>
+            <td data-label="完成率">{{ cycle.completedAssignments }} / {{ cycle.totalAssignments }}（{{ getCompletionRate(cycle) }}%）</td>
+            <td data-label="操作">
+              <button mat-button [matMenuTriggerFor]="cycleMenu" [disabled]="closingCycleId() === cycle.id" [attr.aria-label]="cycle.name + '的週期操作'">{{ closingCycleId() === cycle.id ? '處理中…' : '週期操作' }}<mat-icon iconPositionEnd>expand_more</mat-icon></button>
+              <mat-menu #cycleMenu>
+                <button mat-menu-item (click)="openAssignmentDialog(cycle)"><mat-icon>group</mat-icon>指派管理</button>
+                <button mat-menu-item [disabled]="cycle.status === 'closed'" (click)="openUpdateDeadlineDialog(cycle)"><mat-icon>edit_calendar</mat-icon>修改截止日</button>
+                <button mat-menu-item [disabled]="cycle.status === 'closed' || closingCycleId() === cycle.id" (click)="closeAndPublish(cycle)"><mat-icon>publish</mat-icon>結束並發布</button>
+              </mat-menu>
+            </td>
+          </tr>
+        } @empty { <tr><td colspan="5" class="empty-cell">目前尚無考核週期，請新增考核週期。</td></tr> }
+      </tbody>
+    </table>
+  </div>
+  <p class="page-note">請從各週期的操作選單管理指派、截止日期與發布。</p>
+} @else { <div role="status"><mat-progress-bar mode="indeterminate" /><p>載入中…</p></div> }

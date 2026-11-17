@@ -1,8 +1,9 @@
-<div class="container profile-page py-2">
+<div class="profile-page">
   <header class="app-page-heading">
-    <h1>{{ myProfileMode ? "個人資料" : "同仁資料" }}</h1>
+    <div><h1>{{ myProfileMode ? "個人資料" : "同仁資料" }}</h1>
+    <p>管理個人資訊與通知偏好</p></div>
   </header>
-  <mat-tab-group class="profile-tabs" dynamicHeight>
+  <mat-tab-group class="profile-tabs" [mat-stretch-tabs]="false" mat-align-tabs="start" dynamicHeight>
     <mat-tab label="基本資料">
       <ng-container *ngTemplateOutlet="normalContent"></ng-container>
     </mat-tab>
@@ -36,7 +37,7 @@
 
 <ng-template #normalContent>
   <form
-    class="profile-content d-flex flex-column gap-3"
+    class="profile-content basic-profile-form"
     [formGroup]="profileForm"
     (ngSubmit)="normalFieldsUpdate()"
     novalidate
@@ -71,7 +72,9 @@
         (change)="onAvatarSelected($event)"
       />
     </div>
-    <h3 class="pt-3 text-center">{{ title }}</h3>
+    <h2 class="profile-name">{{ profileForm.get("name")?.value || "未填寫姓名" }}</h2>
+    <div class="avatar-action"><button type="button" mat-flat-button
+      [disabled]="avatarUploading()" (click)="avatarInput.click()">更換頭像</button></div>
 
     <!-- Name -->
     <mat-form-field appearance="outline">
@@ -143,7 +146,7 @@
         <mat-error>請輸入 5–32 位英文字母、數字或底線</mat-error>
       }
     </mat-form-field>
-    <button type="submit" mat-flat-button [disabled]="profileForm.invalid">
+    <button class="profile-save" type="submit" mat-flat-button [disabled]="profileForm.invalid">
       更新
     </button>
   </form>
