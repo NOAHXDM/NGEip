@@ -14,7 +14,12 @@
 
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -86,11 +91,12 @@ type RandomCandidateUser = User & { uid: string };
 // =====================================================================
 
 /** 指派狀態 → 中文顯示文字 */
-const ASSIGNMENT_STATUS_LABEL: Record<EvaluationAssignment['status'], string> = {
-  pending: '待完成',
-  completed: '已完成',
-  overdue: '逾期',
-};
+const ASSIGNMENT_STATUS_LABEL: Record<EvaluationAssignment['status'], string> =
+  {
+    pending: '待完成',
+    completed: '已完成',
+    overdue: '逾期',
+  };
 
 // =====================================================================
 // 元件
@@ -122,7 +128,6 @@ const ASSIGNMENT_STATUS_LABEL: Record<EvaluationAssignment['status'], string> = 
     <h2 mat-dialog-title>指派管理 — {{ data.cycleName }}</h2>
 
     <mat-dialog-content>
-
       <!-- 截止日已過警告 -->
       @if (isDeadlinePassed()) {
         <div class="deadline-warning">
@@ -160,7 +165,9 @@ const ASSIGNMENT_STATUS_LABEL: Record<EvaluationAssignment['status'], string> = 
                 @for (user of users(); track user.uid) {
                   <mat-option
                     [value]="user.uid"
-                    [disabled]="user.uid === addForm.controls.evaluateeUid.value"
+                    [disabled]="
+                      user.uid === addForm.controls.evaluateeUid.value
+                    "
                   >
                     {{ user.name }}
                   </mat-option>
@@ -196,7 +203,13 @@ const ASSIGNMENT_STATUS_LABEL: Record<EvaluationAssignment['status'], string> = 
           <form [formGroup]="randomOptionsForm" class="random-actions-form">
             <mat-form-field appearance="outline" class="random-option-field">
               <mat-label>受評採樣人數</mat-label>
-              <input matInput type="number" min="1" step="1" formControlName="targetEvaluatorCount" />
+              <input
+                matInput
+                type="number"
+                min="1"
+                step="1"
+                formControlName="targetEvaluatorCount"
+              />
               @if (randomOptionsForm.controls.targetEvaluatorCount.invalid) {
                 <mat-error>請輸入 1 以上整數</mat-error>
               }
@@ -204,7 +217,14 @@ const ASSIGNMENT_STATUS_LABEL: Record<EvaluationAssignment['status'], string> = 
 
             <mat-form-field appearance="outline" class="random-option-field">
               <mat-label>同職稱最大數</mat-label>
-              <input matInput type="number" min="0" step="1" formControlName="sameJobTitleMax" placeholder="自動" />
+              <input
+                matInput
+                type="number"
+                min="0"
+                step="1"
+                formControlName="sameJobTitleMax"
+                placeholder="自動"
+              />
               @if (randomOptionsForm.controls.sameJobTitleMax.invalid) {
                 <mat-error>請輸入 0 以上整數</mat-error>
               }
@@ -235,7 +255,9 @@ const ASSIGNMENT_STATUS_LABEL: Record<EvaluationAssignment['status'], string> = 
                 mat-raised-button
                 color="primary"
                 type="button"
-                [disabled]="isSavingPreview() || !hasWritablePreviewAssignments()"
+                [disabled]="
+                  isSavingPreview() || !hasWritablePreviewAssignments()
+                "
                 (click)="saveRandomPreview()"
               >
                 @if (isSavingPreview()) {
@@ -254,7 +276,9 @@ const ASSIGNMENT_STATUS_LABEL: Record<EvaluationAssignment['status'], string> = 
                         <span class="role-hint">受評：</span>
                         <span class="user-name">{{ row.evaluateeName }}</span>
                         <span class="target-count">
-                          目標 {{ row.targetEvaluatorCount }} 人，目前 {{ row.evaluatorUids.length }} 人，同職稱最多 {{ row.sameJobTitleMax }} 人
+                          目標 {{ row.targetEvaluatorCount }} 人，目前
+                          {{ row.evaluatorUids.length }} 人，同職稱最多
+                          {{ row.sameJobTitleMax }} 人
                         </span>
                       </div>
                       <button
@@ -271,7 +295,11 @@ const ASSIGNMENT_STATUS_LABEL: Record<EvaluationAssignment['status'], string> = 
                     @if (row.lockedEvaluatorNames.length > 0) {
                       <div class="locked-line">
                         <mat-icon>lock</mat-icon>
-                        <span>已完成鎖定：{{ row.lockedEvaluatorNames.join('、') }}</span>
+                        <span
+                          >已完成鎖定：{{
+                            row.lockedEvaluatorNames.join('、')
+                          }}</span
+                        >
                       </div>
                     }
 
@@ -280,14 +308,20 @@ const ASSIGNMENT_STATUS_LABEL: Record<EvaluationAssignment['status'], string> = 
                       <mat-select
                         multiple
                         [value]="row.editableEvaluatorUids"
-                        (selectionChange)="updatePreviewEvaluators(row, $event.value)"
+                        (selectionChange)="
+                          updatePreviewEvaluators(row, $event.value)
+                        "
                       >
                         @for (user of randomCandidateUsers(); track user.uid) {
                           <mat-option
                             [value]="user.uid"
-                            [disabled]="user.uid === row.evaluateeUid || row.lockedEvaluatorUids.includes(user.uid)"
+                            [disabled]="
+                              user.uid === row.evaluateeUid ||
+                              row.lockedEvaluatorUids.includes(user.uid)
+                            "
                           >
-                            {{ user.name }}{{ user.jobTitle ? ' / ' + user.jobTitle : '' }}
+                            {{ user.name
+                            }}{{ user.jobTitle ? ' / ' + user.jobTitle : '' }}
                           </mat-option>
                         }
                       </mat-select>
@@ -323,7 +357,6 @@ const ASSIGNMENT_STATUS_LABEL: Record<EvaluationAssignment['status'], string> = 
           <div class="assignment-list">
             @for (row of rows(); track row.id) {
               <div class="assignment-row">
-
                 <!-- 受評者 → 評核者 -->
                 <div class="assignment-names">
                   <span class="role-hint">受評：</span>
@@ -335,7 +368,10 @@ const ASSIGNMENT_STATUS_LABEL: Record<EvaluationAssignment['status'], string> = 
 
                 <!-- 狀態 + 刪除 -->
                 <div class="assignment-meta">
-                  <span class="status-chip" [class]="'status-chip--' + row.status">
+                  <span
+                    class="status-chip"
+                    [class]="'status-chip--' + row.status"
+                  >
                     {{ getStatusLabel(row.status) }}
                   </span>
                   @if (row.canDelete) {
@@ -350,240 +386,314 @@ const ASSIGNMENT_STATUS_LABEL: Record<EvaluationAssignment['status'], string> = 
                     </button>
                   }
                 </div>
-
               </div>
             }
           </div>
         }
       </section>
-
     </mat-dialog-content>
 
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>關閉</button>
     </mat-dialog-actions>
   `,
-  styles: [`
-    mat-dialog-content {
-      min-width: 720px;
-    }
+  styles: [
+    `
+      :host {
+        display: block;
+        color: var(--app-text);
+      }
+      .page-container {
+        width: 100%;
+      }
+      .page-title {
+        font-size: 36px;
+        font-weight: 700;
+      }
+      @media (max-width: 767px) {
+        .page-title {
+          font-size: 30px;
+        }
+      }
 
-    /* 截止日警告 */
-    .deadline-warning {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 12px;
-      background: #fff3e0;
-      color: #e65100;
-      border-radius: 8px;
-      margin-bottom: 16px;
-      font-size: 0.9rem;
-    }
-
-    /* 區段標題 */
-    .section-title {
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: #444;
-      margin: 12px 0 10px;
-    }
-
-    /* 新增指派 */
-    .add-section { margin-bottom: 12px; }
-    .add-form {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: flex-start;
-    }
-    .form-field { flex: 1; min-width: 180px; }
-
-    .random-section {
-      margin: 10px 0 12px;
-      padding-top: 2px;
-      border-top: 1px solid #eeeeee;
-    }
-    .random-actions-form {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: flex-start;
-    }
-    .random-option-field {
-      flex: 0 0 180px;
-      width: 180px;
-      min-width: 180px;
-      max-width: 180px;
-    }
-    .random-actions-form button {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      min-height: 56px;
-      flex: 0 0 auto;
-    }
-    .preview-message {
-      color: #757575;
-      font-size: 0.82rem;
-      margin-top: 4px;
-    }
-
-    .preview-section {
-      margin: 14px 0 12px;
-      padding: 10px 12px;
-      border: 1px solid #d7e3f5;
-      border-radius: 8px;
-      background: #f7fbff;
-    }
-    .preview-header {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-    .preview-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-height: 360px;
-      overflow: auto;
-      padding-right: 4px;
-    }
-    .preview-row {
-      padding: 10px;
-      border: 1px solid #e3edf8;
-      border-radius: 8px;
-      background: #fff;
-    }
-    .preview-title {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-bottom: 8px;
-    }
-    .preview-title-main {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-      min-width: 0;
-    }
-    .target-count {
-      color: #607d8b;
-      font-size: 0.78rem;
-    }
-    .locked-line {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      color: #607d8b;
-      font-size: 0.8rem;
-      margin-bottom: 8px;
-    }
-    .locked-line mat-icon {
-      width: 16px;
-      height: 16px;
-      font-size: 16px;
-    }
-    .preview-select {
-      width: 100%;
-    }
-    .preview-warning {
-      margin: 0;
-      color: #b26a00;
-      font-size: 0.8rem;
-      line-height: 1.5;
-    }
-
-    /* 按鈕載入條定位 */
-    button { position: relative; overflow: hidden; }
-    .btn-loader {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 3px;
-    }
-
-    .section-divider { margin: 8px 0 4px; }
-    .list-section { margin-top: 8px; }
-
-    /* 指派列表 */
-    .assignment-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .assignment-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: #fafafa;
-      border: 1px solid #e0e0e0;
-    }
-    .assignment-names {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
-    .role-hint { font-size: 0.78rem; color: #9e9e9e; }
-    .user-name { font-weight: 500; font-size: 0.9rem; }
-    .arrow {
-      font-size: 16px;
-      width: 16px;
-      height: 16px;
-      color: #bdbdbd;
-      margin: 0 4px;
-    }
-
-    /* 狀態 + 刪除 */
-    .assignment-meta {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-    .status-chip {
-      padding: 2px 9px;
-      border-radius: 10px;
-      font-size: 0.74rem;
-      font-weight: 500;
-    }
-    .status-chip--pending   { background: #e3f2fd; color: #1565c0; }
-    .status-chip--completed { background: #e8f5e9; color: #2e7d32; }
-    .status-chip--overdue   { background: #fce4ec; color: #b71c1c; }
-
-    /* 空 / 載入 */
-    .empty-list {
-      color: #bdbdbd;
-      font-style: italic;
-      text-align: center;
-      padding: 20px 0;
-    }
-    .loading-placeholder {
-      padding: 16px 0;
-      text-align: center;
-      color: #757575;
-    }
-    .loading-placeholder p { margin-top: 10px; }
-
-    @media (max-width: 760px) {
       mat-dialog-content {
-        min-width: 0;
+        min-width: 720px;
+      }
+
+      /* 截止日警告 */
+      .deadline-warning {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        background: #fff3e0;
+        color: #e65100;
+        border-radius: 8px;
+        margin-bottom: 16px;
+        font-size: 0.9rem;
+      }
+
+      /* 區段標題 */
+      .section-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #444;
+        margin: 12px 0 10px;
+      }
+
+      /* 新增指派 */
+      .add-section {
+        margin-bottom: 12px;
+      }
+      .add-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: flex-start;
+      }
+      .form-field {
+        flex: 1;
+        min-width: 180px;
+      }
+
+      .random-section {
+        margin: 10px 0 12px;
+        padding-top: 2px;
+        border-top: 1px solid #eeeeee;
+      }
+      .random-actions-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: flex-start;
       }
       .random-option-field {
-        flex: 1 1 180px;
+        flex: 0 0 180px;
+        width: 180px;
+        min-width: 180px;
+        max-width: 180px;
+      }
+      .random-actions-form button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 56px;
+        flex: 0 0 auto;
+      }
+      .preview-message {
+        color: #757575;
+        font-size: 0.82rem;
+        margin-top: 4px;
+      }
+
+      .preview-section {
+        margin: 14px 0 12px;
+        padding: 10px 12px;
+        border: 1px solid #d7e3f5;
+        border-radius: 8px;
+        background: #f7fbff;
+      }
+      .preview-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+      .preview-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-height: 360px;
+        overflow: auto;
+        padding-right: 4px;
+      }
+      .preview-row {
+        padding: 10px;
+        border: 1px solid #e3edf8;
+        border-radius: 8px;
+        background: #fff;
+      }
+      .preview-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+      }
+      .preview-title-main {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        min-width: 0;
+      }
+      .target-count {
+        color: #607d8b;
+        font-size: 0.78rem;
+      }
+      .locked-line {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        color: #607d8b;
+        font-size: 0.8rem;
+        margin-bottom: 8px;
+      }
+      .locked-line mat-icon {
+        width: 16px;
+        height: 16px;
+        font-size: 16px;
+      }
+      .preview-select {
+        width: 100%;
+      }
+      .preview-warning {
+        margin: 0;
+        color: #b26a00;
+        font-size: 0.8rem;
+        line-height: 1.5;
+      }
+
+      /* 按鈕載入條定位 */
+      button {
+        position: relative;
+        overflow: hidden;
+      }
+      .btn-loader {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+      }
+
+      .section-divider {
+        margin: 8px 0 4px;
+      }
+      .list-section {
+        margin-top: 8px;
+      }
+
+      /* 指派列表 */
+      .assignment-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .assignment-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: #fafafa;
+        border: 1px solid #e0e0e0;
+      }
+      .assignment-names {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .role-hint {
+        font-size: 0.78rem;
+        color: #9e9e9e;
+      }
+      .user-name {
+        font-weight: 500;
+        font-size: 0.9rem;
+      }
+      .arrow {
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+        color: #bdbdbd;
+        margin: 0 4px;
+      }
+
+      /* 狀態 + 刪除 */
+      .assignment-meta {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .status-chip {
+        padding: 2px 9px;
+        border-radius: 10px;
+        font-size: 0.74rem;
+        font-weight: 500;
+      }
+      .status-chip--pending {
+        background: #e3f2fd;
+        color: #1565c0;
+      }
+      .status-chip--completed {
+        background: #e8f5e9;
+        color: #2e7d32;
+      }
+      .status-chip--overdue {
+        background: #fce4ec;
+        color: #b71c1c;
+      }
+
+      /* 空 / 載入 */
+      .empty-list {
+        color: #bdbdbd;
+        font-style: italic;
+        text-align: center;
+        padding: 20px 0;
+      }
+      .loading-placeholder {
+        padding: 16px 0;
+        text-align: center;
+        color: #757575;
+      }
+      .loading-placeholder p {
+        margin-top: 10px;
+      }
+
+      @media (max-width: 760px) {
+        mat-dialog-content {
+          min-width: 0;
+        }
+        .random-option-field {
+          flex: 1 1 180px;
+          max-width: none;
+        }
+      }
+      .page-container {
+        padding: 0;
         max-width: none;
       }
-    }
-  `],
+      .page-title {
+        color: var(--app-text);
+        font-size: 36px;
+        font-weight: 700;
+      }
+      .chart-card,
+      .assignment-card {
+        border-radius: 24px;
+        box-shadow: none;
+        background: white;
+        border: 1px solid var(--app-divider);
+      }
+      @media (max-width: 767px) {
+        .page-title {
+          font-size: 30px;
+        }
+        .page-header {
+          flex-wrap: wrap;
+          gap: 16px;
+        }
+        .card-actions {
+          flex-wrap: wrap;
+        }
+      }
+    `,
+  ],
 })
 export class AssignmentManagementDialogComponent {
   /** 對話框輸入資料 */
@@ -595,7 +705,9 @@ export class AssignmentManagementDialogComponent {
   // ── 狀態訊號 ──
 
   /** 是否已過截止日 */
-  readonly isDeadlinePassed = computed(() => this.data.deadline.toDate() < new Date());
+  readonly isDeadlinePassed = computed(
+    () => this.data.deadline.toDate() < new Date(),
+  );
 
   /** 新增中旗標 */
   readonly isAdding = signal(false);
@@ -618,9 +730,10 @@ export class AssignmentManagementDialogComponent {
     if (!preview) return false;
 
     return preview.rows.some((row) =>
-      row.evaluatorUids.some((evaluatorUid) =>
-        evaluatorUid !== row.evaluateeUid &&
-        !row.lockedEvaluatorUids.includes(evaluatorUid),
+      row.evaluatorUids.some(
+        (evaluatorUid) =>
+          evaluatorUid !== row.evaluateeUid &&
+          !row.lockedEvaluatorUids.includes(evaluatorUid),
       ),
     );
   });
@@ -633,16 +746,19 @@ export class AssignmentManagementDialogComponent {
    * 未發出前初始值為空陣列。
    */
   readonly users = toSignal(
-    (collectionData(collection(this.firestore, 'users'), { idField: 'uid' }) as unknown as import('rxjs').Observable<User[]>).pipe(
-      map(users => users.filter(u => !u.exitDate)),
-    ),
+    (
+      collectionData(collection(this.firestore, 'users'), {
+        idField: 'uid',
+      }) as unknown as import('rxjs').Observable<User[]>
+    ).pipe(map((users) => users.filter((u) => !u.exitDate))),
     { initialValue: [] as User[] },
   );
 
   /** 隨機快選候選人：在職且非管理員 */
   readonly randomCandidateUsers = computed((): RandomCandidateUser[] =>
-    (this.users() as User[]).filter((user): user is RandomCandidateUser =>
-      Boolean(user.uid) && !user.exitDate && user.role !== 'admin',
+    (this.users() as User[]).filter(
+      (user): user is RandomCandidateUser =>
+        Boolean(user.uid) && !user.exitDate && user.role !== 'admin',
     ),
   );
 
@@ -686,8 +802,12 @@ export class AssignmentManagementDialogComponent {
     return preview.rows.map((row) => ({
       ...row,
       evaluateeName: userMap.get(row.evaluateeUid) ?? row.evaluateeUid,
-      editableEvaluatorUids: row.evaluatorUids.filter((uid) => !row.lockedEvaluatorUids.includes(uid)),
-      lockedEvaluatorNames: row.lockedEvaluatorUids.map((uid) => userMap.get(uid) ?? uid),
+      editableEvaluatorUids: row.evaluatorUids.filter(
+        (uid) => !row.lockedEvaluatorUids.includes(uid),
+      ),
+      lockedEvaluatorNames: row.lockedEvaluatorUids.map(
+        (uid) => userMap.get(uid) ?? uid,
+      ),
       warningsText: row.warnings.join('；'),
     }));
   });
@@ -708,7 +828,11 @@ export class AssignmentManagementDialogComponent {
   readonly randomOptionsForm = new FormGroup({
     targetEvaluatorCount: new FormControl<number>(10, {
       nonNullable: true,
-      validators: [Validators.required, Validators.min(1), this.integerValidator],
+      validators: [
+        Validators.required,
+        Validators.min(1),
+        this.integerValidator,
+      ],
     }),
     sameJobTitleMax: new FormControl<number | null>(null, {
       validators: [Validators.min(0), this.integerValidator],
@@ -750,7 +874,9 @@ export class AssignmentManagementDialogComponent {
       }
 
       this.randomPreview.set(preview);
-      this.previewMessage.set(`已產生 ${preview.rows.length} 位受評者的預覽清單，確認儲存後才會寫入。`);
+      this.previewMessage.set(
+        `已產生 ${preview.rows.length} 位受評者的預覽清單，確認儲存後才會寫入。`,
+      );
     } catch (err) {
       console.error('產生隨機快選失敗：', err);
       this.previewMessage.set('產生隨機快選失敗，請重新整理後再試。');
@@ -758,28 +884,34 @@ export class AssignmentManagementDialogComponent {
   }
 
   /** 更新單一受評者的預覽評核者 */
-  updatePreviewEvaluators(row: RandomAssignmentPreviewRow, editableEvaluatorUids: string[]): void {
+  updatePreviewEvaluators(
+    row: RandomAssignmentPreviewRow,
+    editableEvaluatorUids: string[],
+  ): void {
     const preview = this.randomPreview();
     if (!preview) return;
 
-    const sanitizedEditable = editableEvaluatorUids.filter((uid) =>
-      uid !== row.evaluateeUid && !row.lockedEvaluatorUids.includes(uid),
+    const sanitizedEditable = editableEvaluatorUids.filter(
+      (uid) =>
+        uid !== row.evaluateeUid && !row.lockedEvaluatorUids.includes(uid),
     );
     const nextRows = preview.rows.map((previewRow) => {
       if (previewRow.evaluateeUid !== row.evaluateeUid) return previewRow;
       return {
         ...previewRow,
-        evaluatorUids: Array.from(new Set([
-          ...previewRow.lockedEvaluatorUids,
-          ...sanitizedEditable,
-        ])),
+        evaluatorUids: Array.from(
+          new Set([...previewRow.lockedEvaluatorUids, ...sanitizedEditable]),
+        ),
       };
     });
 
     this.randomPreview.set({
       ...preview,
       rows: nextRows,
-      evaluatorLoads: this.calculatePreviewLoads(nextRows, Object.keys(preview.evaluatorLoads)),
+      evaluatorLoads: this.calculatePreviewLoads(
+        nextRows,
+        Object.keys(preview.evaluatorLoads),
+      ),
     });
   }
 
@@ -788,13 +920,20 @@ export class AssignmentManagementDialogComponent {
     const preview = this.randomPreview();
     if (!preview) return;
 
-    const nextRows = preview.rows.filter((previewRow) => previewRow.evaluateeUid !== row.evaluateeUid);
+    const nextRows = preview.rows.filter(
+      (previewRow) => previewRow.evaluateeUid !== row.evaluateeUid,
+    );
     this.randomPreview.set({
       ...preview,
       rows: nextRows,
-      evaluatorLoads: this.calculatePreviewLoads(nextRows, Object.keys(preview.evaluatorLoads)),
+      evaluatorLoads: this.calculatePreviewLoads(
+        nextRows,
+        Object.keys(preview.evaluatorLoads),
+      ),
     });
-    this.previewMessage.set(`已從本次預覽移除 ${this.getUserName(row.evaluateeUid)}。`);
+    this.previewMessage.set(
+      `已從本次預覽移除 ${this.getUserName(row.evaluateeUid)}。`,
+    );
   }
 
   /** 儲存隨機快選預覽 */
@@ -804,7 +943,8 @@ export class AssignmentManagementDialogComponent {
 
     this.isSavingPreview.set(true);
     try {
-      const createdCount = await this.assignmentService.saveRandomAssignmentPreview(preview);
+      const createdCount =
+        await this.assignmentService.saveRandomAssignmentPreview(preview);
       this.randomPreview.set(null);
       this.previewMessage.set(
         createdCount === 0
@@ -813,7 +953,9 @@ export class AssignmentManagementDialogComponent {
       );
     } catch (err) {
       console.error('儲存隨機快選失敗：', err);
-      this.previewMessage.set('儲存隨機快選失敗，可能只有部分指派已寫入，請重新整理後確認指派狀態。');
+      this.previewMessage.set(
+        '儲存隨機快選失敗，可能只有部分指派已寫入，請重新整理後確認指派狀態。',
+      );
     } finally {
       this.isSavingPreview.set(false);
     }
@@ -838,7 +980,10 @@ export class AssignmentManagementDialogComponent {
           evaluatorUid,
           evaluateeUid,
         }));
-      await this.assignmentService.createAssignments(this.data.cycleId, assignments);
+      await this.assignmentService.createAssignments(
+        this.data.cycleId,
+        assignments,
+      );
       // 成功後重置表單
       this.addForm.reset({ evaluateeUid: '', evaluatorUids: [] });
     } catch (err) {
@@ -883,7 +1028,8 @@ export class AssignmentManagementDialogComponent {
   }
 
   private getRandomAssignmentOptions(): RandomAssignmentOptions {
-    const { targetEvaluatorCount, sameJobTitleMax } = this.randomOptionsForm.getRawValue();
+    const { targetEvaluatorCount, sameJobTitleMax } =
+      this.randomOptionsForm.getRawValue();
     return {
       targetEvaluatorCount,
       sameJobTitleMax,
@@ -895,7 +1041,9 @@ export class AssignmentManagementDialogComponent {
     return user?.name ?? uid;
   }
 
-  private integerValidator(control: import('@angular/forms').AbstractControl): { integer: true } | null {
+  private integerValidator(
+    control: import('@angular/forms').AbstractControl,
+  ): { integer: true } | null {
     const value = control.value;
     if (value === null || value === undefined || value === '') return null;
     return Number.isInteger(Number(value)) ? null : { integer: true };

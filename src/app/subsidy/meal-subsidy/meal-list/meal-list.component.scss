@@ -1,3 +1,4 @@
+@use "../../../responsive-table" as responsive;
 .table-container {
   overflow-x: auto;
   margin-top: 16px;
@@ -92,3 +93,5 @@ mat-form-field {
     left: 16px;
   }
 }
+
+@include responsive.styles;

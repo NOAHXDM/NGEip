@@ -1,0 +1,124 @@
+:host {
+  display: block;
+  min-height: calc(100dvh - 120px);
+}
+.auth-header {
+  padding: 24px 48px;
+}
+.auth-header a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+}
+.auth-layout {
+  max-width: 1312px;
+  margin: 40px auto 64px;
+  padding: 0 48px;
+  display: grid;
+  grid-template-columns: 1fr 0.92fr;
+  gap: 64px;
+  align-items: center;
+}
+.auth-art {
+  padding: 64px 48px 40px;
+  border-radius: 40px;
+  background: var(--app-tonal);
+}
+.auth-art h2 {
+  font-size: clamp(36px, 3vw, 48px);
+  line-height: 1.4;
+  font-weight: 700;
+  margin-bottom: 24px;
+}
+.auth-art p {
+  color: var(--app-secondary);
+}
+.auth-art img {
+  display: block;
+  width: 100%;
+  margin: 40px 0 24px;
+}
+.auth-art small {
+  color: var(--app-primary);
+}
+.auth-panel {
+  padding: 40px;
+  border-radius: 32px;
+  background: white;
+}
+h1 {
+  font-size: 32px;
+  font-weight: 700;
+  margin: 0 0 12px;
+}
+.intro {
+  color: var(--app-secondary);
+  margin-bottom: 32px;
+}
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+mat-form-field {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.required-note {
+  font-size: 14px;
+  color: var(--app-secondary);
+  margin: 0 0 8px;
+}
+.form-error {
+  color: var(--app-error);
+}
+.auth-switch {
+  text-align: center;
+  margin: 24px 0 40px;
+}
+.auth-footer {
+  color: var(--app-secondary);
+  font-size: 14px;
+}
+a {
+  color: var(--app-primary);
+  text-underline-offset: 4px;
+}
+@media (max-width: 900px) {
+  .auth-layout {
+    gap: 32px;
+    padding: 0 32px;
+  }
+  .auth-art {
+    padding: 32px;
+  }
+  .auth-panel {
+    padding: 32px;
+  }
+}
+@media (max-width: 767px) {
+  .auth-header {
+    padding: 16px 24px;
+  }
+  .auth-art {
+    display: none;
+  }
+  .auth-layout {
+    display: block;
+    margin: 8px auto 32px;
+    padding: 0 24px;
+    max-width: 540px;
+  }
+  .auth-panel {
+    padding: 0;
+    background: transparent;
+  }
+  h1 {
+    font-size: 30px;
+  }
+  .intro {
+    margin-bottom: 32px;
+  }
+}

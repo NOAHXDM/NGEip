@@ -1,0 +1,22 @@
+:host {
+  display: block;
+  max-width: 896px;
+  margin: auto;
+}
+.container {
+  padding: 32px;
+  background: white;
+  border-radius: 24px;
+}
+form {
+  width: 100%;
+}
+h6 {
+  font-size: 22px;
+  margin: 24px 0;
+}
+@media (max-width: 767px) {
+  .container {
+    padding: 24px 16px;
+  }
+}

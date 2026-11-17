@@ -16,11 +16,19 @@
 
 import { AsyncPipe, DatePipe, NgClass } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
-import { MatNativeDateModule, provideNativeDateAdapter } from '@angular/material/core';
+import {
+  MatNativeDateModule,
+  provideNativeDateAdapter,
+} from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import {
   MAT_DIALOG_DATA,
@@ -73,12 +81,18 @@ import { AssignmentManagementDialogComponent } from './assignment-management-dia
 
     <mat-dialog-content>
       <form [formGroup]="form" class="dialog-form">
-
         <!-- 週期名稱 -->
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>週期名稱</mat-label>
-          <input matInput formControlName="name" placeholder="例：2025 上半年度考核" />
-          @if (form.controls.name.hasError('required') && form.controls.name.touched) {
+          <input
+            matInput
+            formControlName="name"
+            placeholder="例：2025 上半年度考核"
+          />
+          @if (
+            form.controls.name.hasError('required') &&
+            form.controls.name.touched
+          ) {
             <mat-error>週期名稱為必填</mat-error>
           }
         </mat-form-field>
@@ -86,8 +100,16 @@ import { AssignmentManagementDialogComponent } from './assignment-management-dia
         <!-- 年份 -->
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>年份</mat-label>
-          <input matInput type="number" formControlName="year" placeholder="例：2025" />
-          @if (form.controls.year.hasError('required') && form.controls.year.touched) {
+          <input
+            matInput
+            type="number"
+            formControlName="year"
+            placeholder="例：2025"
+          />
+          @if (
+            form.controls.year.hasError('required') &&
+            form.controls.year.touched
+          ) {
             <mat-error>年份為必填</mat-error>
           }
         </mat-form-field>
@@ -99,7 +121,10 @@ import { AssignmentManagementDialogComponent } from './assignment-management-dia
             <mat-option value="H1">H1（上半年）</mat-option>
             <mat-option value="H2">H2（下半年）</mat-option>
           </mat-select>
-          @if (form.controls.type.hasError('required') && form.controls.type.touched) {
+          @if (
+            form.controls.type.hasError('required') &&
+            form.controls.type.touched
+          ) {
             <mat-error>請選擇類型</mat-error>
           }
         </mat-form-field>
@@ -107,10 +132,17 @@ import { AssignmentManagementDialogComponent } from './assignment-management-dia
         <!-- 開始日期 -->
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>開始日期</mat-label>
-          <input matInput [matDatepicker]="startPicker" formControlName="startDate" />
+          <input
+            matInput
+            [matDatepicker]="startPicker"
+            formControlName="startDate"
+          />
           <mat-datepicker-toggle matIconSuffix [for]="startPicker" />
           <mat-datepicker #startPicker />
-          @if (form.controls.startDate.hasError('required') && form.controls.startDate.touched) {
+          @if (
+            form.controls.startDate.hasError('required') &&
+            form.controls.startDate.touched
+          ) {
             <mat-error>開始日期為必填</mat-error>
           }
         </mat-form-field>
@@ -118,14 +150,20 @@ import { AssignmentManagementDialogComponent } from './assignment-management-dia
         <!-- 截止日期 -->
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>截止日期</mat-label>
-          <input matInput [matDatepicker]="deadlinePicker" formControlName="deadline" />
+          <input
+            matInput
+            [matDatepicker]="deadlinePicker"
+            formControlName="deadline"
+          />
           <mat-datepicker-toggle matIconSuffix [for]="deadlinePicker" />
           <mat-datepicker #deadlinePicker />
-          @if (form.controls.deadline.hasError('required') && form.controls.deadline.touched) {
+          @if (
+            form.controls.deadline.hasError('required') &&
+            form.controls.deadline.touched
+          ) {
             <mat-error>截止日期為必填</mat-error>
           }
         </mat-form-field>
-
       </form>
     </mat-dialog-content>
 
@@ -141,16 +179,65 @@ import { AssignmentManagementDialogComponent } from './assignment-management-dia
       </button>
     </mat-dialog-actions>
   `,
-  styles: [`
-    .dialog-form {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      min-width: 360px;
-      padding-top: 8px;
-    }
-    .full-width { width: 100%; }
-  `],
+  styles: [
+    `
+      :host {
+        display: block;
+        color: var(--app-text);
+      }
+      .page-container {
+        width: 100%;
+      }
+      .page-title {
+        font-size: 36px;
+        font-weight: 700;
+      }
+      @media (max-width: 767px) {
+        .page-title {
+          font-size: 30px;
+        }
+      }
+
+      .dialog-form {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+        padding-top: 8px;
+      }
+      .full-width {
+        width: 100%;
+      }
+      .page-container {
+        padding: 0;
+        max-width: none;
+      }
+      .page-title {
+        color: var(--app-text);
+        font-size: 36px;
+        font-weight: 700;
+      }
+      .chart-card,
+      .assignment-card {
+        border-radius: 24px;
+        box-shadow: none;
+        background: white;
+        border: 1px solid var(--app-divider);
+      }
+      @media (max-width: 767px) {
+        .page-title {
+          font-size: 30px;
+        }
+        .page-header {
+          flex-wrap: wrap;
+          gap: 16px;
+        }
+        .card-actions {
+          flex-wrap: wrap;
+        }
+      }
+    `,
+  ],
 })
 export class CreateCycleDialogComponent {
   private readonly dialogRef = inject(MatDialogRef<CreateCycleDialogComponent>);
@@ -239,10 +326,17 @@ interface UpdateDeadlineDialogData {
       <form [formGroup]="form" class="dialog-form">
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>新截止日期</mat-label>
-          <input matInput [matDatepicker]="deadlinePicker" formControlName="deadline" />
+          <input
+            matInput
+            [matDatepicker]="deadlinePicker"
+            formControlName="deadline"
+          />
           <mat-datepicker-toggle matIconSuffix [for]="deadlinePicker" />
           <mat-datepicker #deadlinePicker />
-          @if (form.controls.deadline.hasError('required') && form.controls.deadline.touched) {
+          @if (
+            form.controls.deadline.hasError('required') &&
+            form.controls.deadline.touched
+          ) {
             <mat-error>截止日期為必填</mat-error>
           }
         </mat-form-field>
@@ -261,18 +355,72 @@ interface UpdateDeadlineDialogData {
       </button>
     </mat-dialog-actions>
   `,
-  styles: [`
-    .cycle-name-hint {
-      color: #666;
-      font-size: 0.9em;
-      margin: 4px 0 16px;
-    }
-    .dialog-form { padding-top: 4px; min-width: 320px; }
-    .full-width { width: 100%; }
-  `],
+  styles: [
+    `
+      :host {
+        display: block;
+        color: var(--app-text);
+      }
+      .page-container {
+        width: 100%;
+      }
+      .page-title {
+        font-size: 36px;
+        font-weight: 700;
+      }
+      @media (max-width: 767px) {
+        .page-title {
+          font-size: 30px;
+        }
+      }
+
+      .cycle-name-hint {
+        color: #666;
+        font-size: 0.9em;
+        margin: 4px 0 16px;
+      }
+      .dialog-form {
+        padding-top: 4px;
+        min-width: 0;
+      }
+      .full-width {
+        width: 100%;
+      }
+      .page-container {
+        padding: 0;
+        max-width: none;
+      }
+      .page-title {
+        color: var(--app-text);
+        font-size: 36px;
+        font-weight: 700;
+      }
+      .chart-card,
+      .assignment-card {
+        border-radius: 24px;
+        box-shadow: none;
+        background: white;
+        border: 1px solid var(--app-divider);
+      }
+      @media (max-width: 767px) {
+        .page-title {
+          font-size: 30px;
+        }
+        .page-header {
+          flex-wrap: wrap;
+          gap: 16px;
+        }
+        .card-actions {
+          flex-wrap: wrap;
+        }
+      }
+    `,
+  ],
 })
 export class UpdateDeadlineDialogComponent {
-  private readonly dialogRef = inject(MatDialogRef<UpdateDeadlineDialogComponent>);
+  private readonly dialogRef = inject(
+    MatDialogRef<UpdateDeadlineDialogComponent>,
+  );
   private readonly cycleService = inject(EvaluationCycleService);
   readonly data: UpdateDeadlineDialogData = inject(MAT_DIALOG_DATA);
 
@@ -344,11 +492,10 @@ const STATUS_LABEL: Record<CycleStatus, string> = {
   ],
   template: `
     <div class="page-container">
-
       <!-- 頁面標題列 -->
       <div class="page-header">
         <h1 class="page-title">考核週期管理</h1>
-        <button mat-raised-button color="primary" (click)="openCreateDialog()">
+        <button mat-flat-button color="primary" (click)="openCreateDialog()">
           <mat-icon>add</mat-icon>
           新增週期
         </button>
@@ -356,7 +503,6 @@ const STATUS_LABEL: Record<CycleStatus, string> = {
 
       <!-- 週期清單（Async Pipe 處理載入/空狀態） -->
       @if (cycles$ | async; as cycles) {
-
         @if (cycles.length === 0) {
           <!-- 空狀態提示 -->
           <div class="empty-state">
@@ -368,10 +514,11 @@ const STATUS_LABEL: Record<CycleStatus, string> = {
           <div class="cycles-grid">
             @for (cycle of cycles; track cycle.id) {
               <mat-card class="cycle-card">
-
                 <mat-card-header>
                   <mat-card-title>{{ cycle.name }}</mat-card-title>
-                  <mat-card-subtitle>{{ cycle.year }} · {{ cycle.type }}</mat-card-subtitle>
+                  <mat-card-subtitle
+                    >{{ cycle.year }} · {{ cycle.type }}</mat-card-subtitle
+                  >
                   <!-- 狀態標籤 -->
                   <span
                     class="status-badge"
@@ -385,7 +532,11 @@ const STATUS_LABEL: Record<CycleStatus, string> = {
                   <!-- 截止日期資訊 -->
                   <div class="info-row">
                     <mat-icon class="info-icon">schedule</mat-icon>
-                    <span>截止日期：{{ cycle.deadline.toDate() | date:'yyyy/MM/dd' }}</span>
+                    <span
+                      >截止日期：{{
+                        cycle.deadline.toDate() | date: 'yyyy/MM/dd'
+                      }}</span
+                    >
                   </div>
 
                   <!-- 完成率進度條 -->
@@ -393,8 +544,10 @@ const STATUS_LABEL: Record<CycleStatus, string> = {
                     <div class="progress-label">
                       <span>完成進度</span>
                       <span>
-                        {{ cycle.completedAssignments }} / {{ cycle.totalAssignments }}
-                        （{{ getCompletionRate(cycle) }}%）
+                        {{ cycle.completedAssignments }} /
+                        {{ cycle.totalAssignments }} （{{
+                          getCompletionRate(cycle)
+                        }}%）
                       </span>
                     </div>
                     <mat-progress-bar
@@ -425,19 +578,21 @@ const STATUS_LABEL: Record<CycleStatus, string> = {
                   <button
                     mat-raised-button
                     color="warn"
-                    [disabled]="cycle.status === 'closed' || closingCycleId() === cycle.id"
+                    [disabled]="
+                      cycle.status === 'closed' || closingCycleId() === cycle.id
+                    "
                     (click)="closeAndPublish(cycle)"
                   >
                     <mat-icon>publish</mat-icon>
-                    {{ closingCycleId() === cycle.id ? '處理中…' : '結束並發布' }}
+                    {{
+                      closingCycleId() === cycle.id ? '處理中…' : '結束並發布'
+                    }}
                   </button>
                 </mat-card-actions>
-
               </mat-card>
             }
           </div>
         }
-
       } @else {
         <!-- 資料載入中 -->
         <div class="loading-state">
@@ -445,116 +600,170 @@ const STATUS_LABEL: Record<CycleStatus, string> = {
           <p>載入中…</p>
         </div>
       }
-
     </div>
   `,
-  styles: [`
-    .page-container {
-      padding: 24px;
-      max-width: 1200px;
-      margin: 0 auto;
-    }
+  styles: [
+    `
+      :host {
+        display: block;
+        color: var(--app-text);
+      }
+      .page-container {
+        width: 100%;
+      }
+      .page-title {
+        font-size: 36px;
+        font-weight: 700;
+      }
+      @media (max-width: 767px) {
+        .page-title {
+          font-size: 30px;
+        }
+      }
 
-    /* 標題列 */
-    .page-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 24px;
-    }
-    .page-title {
-      margin: 0;
-      font-size: 1.5rem;
-      font-weight: 600;
-    }
+      .page-container {
+        padding: 24px;
+        max-width: 1200px;
+        margin: 0 auto;
+      }
 
-    /* 卡片格線 */
-    .cycles-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-      gap: 20px;
-    }
+      /* 標題列 */
+      .page-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 24px;
+      }
+      .page-title {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 600;
+      }
 
-    /* 週期卡片 */
-    .cycle-card { position: relative; }
+      /* 卡片格線 */
+      .cycles-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+        gap: 20px;
+      }
 
-    mat-card-header { position: relative; }
+      /* 週期卡片 */
+      .cycle-card {
+        position: relative;
+      }
 
-    /* 狀態標籤（右上角浮動） */
-    .status-badge {
-      position: absolute;
-      top: 0;
-      right: 0;
-      padding: 3px 10px;
-      border-radius: 12px;
-      font-size: 0.75rem;
-      font-weight: 500;
-      white-space: nowrap;
-    }
-    .status-badge--active {
-      background-color: #e8f5e9;
-      color: #2e7d32;
-    }
-    .status-badge--expired_pending {
-      background-color: #fff3e0;
-      color: #e65100;
-    }
-    .status-badge--closed {
-      background-color: #f5f5f5;
-      color: #757575;
-    }
+      mat-card-header {
+        position: relative;
+      }
 
-    /* 資訊列 */
-    .info-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 12px;
-      color: #555;
-      font-size: 0.9rem;
-    }
-    .info-icon {
-      font-size: 18px;
-      width: 18px;
-      height: 18px;
-    }
+      /* 狀態標籤（右上角浮動） */
+      .status-badge {
+        position: absolute;
+        top: 0;
+        right: 0;
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .status-badge--active {
+        background-color: #e8f5e9;
+        color: #2e7d32;
+      }
+      .status-badge--expired_pending {
+        background-color: #fff3e0;
+        color: #e65100;
+      }
+      .status-badge--closed {
+        background-color: #f5f5f5;
+        color: #757575;
+      }
 
-    /* 完成率 */
-    .progress-section { margin-top: 16px; }
-    .progress-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.82rem;
-      color: #666;
-      margin-bottom: 6px;
-    }
+      /* 資訊列 */
+      .info-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 12px;
+        color: #555;
+        font-size: 0.9rem;
+      }
+      .info-icon {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+      }
 
-    /* 空狀態 */
-    .empty-state {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 64px 24px;
-      color: #9e9e9e;
-      text-align: center;
-    }
-    .empty-icon {
-      font-size: 64px;
-      width: 64px;
-      height: 64px;
-      margin-bottom: 16px;
-      opacity: 0.35;
-    }
+      /* 完成率 */
+      .progress-section {
+        margin-top: 16px;
+      }
+      .progress-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.82rem;
+        color: #666;
+        margin-bottom: 6px;
+      }
 
-    /* 載入中 */
-    .loading-state {
-      padding: 32px 0;
-      text-align: center;
-      color: #666;
-    }
-    .loading-state p { margin-top: 12px; }
-  `],
+      /* 空狀態 */
+      .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 64px 24px;
+        color: #9e9e9e;
+        text-align: center;
+      }
+      .empty-icon {
+        font-size: 64px;
+        width: 64px;
+        height: 64px;
+        margin-bottom: 16px;
+        opacity: 0.35;
+      }
+
+      /* 載入中 */
+      .loading-state {
+        padding: 32px 0;
+        text-align: center;
+        color: #666;
+      }
+      .loading-state p {
+        margin-top: 12px;
+      }
+      .page-container {
+        padding: 0;
+        max-width: none;
+      }
+      .page-title {
+        color: var(--app-text);
+        font-size: 36px;
+        font-weight: 700;
+      }
+      .chart-card,
+      .assignment-card {
+        border-radius: 24px;
+        box-shadow: none;
+        background: white;
+        border: 1px solid var(--app-divider);
+      }
+      @media (max-width: 767px) {
+        .page-title {
+          font-size: 30px;
+        }
+        .page-header {
+          flex-wrap: wrap;
+          gap: 16px;
+        }
+        .card-actions {
+          flex-wrap: wrap;
+        }
+      }
+    `,
+  ],
 })
 export class EvaluationCyclesAdminComponent {
   private readonly cycleService = inject(EvaluationCycleService);
@@ -577,7 +786,9 @@ export class EvaluationCyclesAdminComponent {
    */
   getCompletionRate(cycle: EvaluationCycle): number {
     if (!cycle.totalAssignments) return 0;
-    return Math.round((cycle.completedAssignments / cycle.totalAssignments) * 100);
+    return Math.round(
+      (cycle.completedAssignments / cycle.totalAssignments) * 100,
+    );
   }
 
   /** 開啟新增週期對話框 */

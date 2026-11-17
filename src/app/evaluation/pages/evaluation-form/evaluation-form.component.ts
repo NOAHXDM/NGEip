@@ -18,13 +18,7 @@
  *  - 提交成功 → MatSnackBar 通知 + 導回任務清單
  */
 
-import {
-  Component,
-  OnInit,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -54,8 +48,16 @@ import { User } from '../../../services/user.service';
 // ── 預設值 ────────────────────────────────────────────────────────────────────
 
 const DEFAULT_SCORES: EvaluationFormScores = {
-  q1: 5, q2: 5, q3: 5, q4: 5, q5: 5,
-  q6: 5, q7: 5, q8: 5, q9: 5, q10: 5,
+  q1: 5,
+  q2: 5,
+  q3: 5,
+  q4: 5,
+  q5: 5,
+  q6: 5,
+  q7: 5,
+  q8: 5,
+  q9: 5,
+  q10: 5,
 };
 
 const EMPTY_FEEDBACKS: EvaluationFormFeedbacks = {};
@@ -83,7 +85,6 @@ const OVERALL_COMMENT_MAX = 500;
   ],
   template: `
     <div class="page-container">
-
       <!-- ── 載入中 ──────────────────────────────────────────── -->
       @if (isLoading()) {
         <div class="loading-state">
@@ -108,7 +109,12 @@ const OVERALL_COMMENT_MAX = 500;
       @else {
         <!-- 頁面標題列 -->
         <div class="page-header">
-          <button mat-icon-button (click)="goBack()" class="back-btn" aria-label="返回">
+          <button
+            mat-icon-button
+            (click)="goBack()"
+            class="back-btn"
+            aria-label="返回"
+          >
             <mat-icon>arrow_back</mat-icon>
           </button>
           <div class="header-info">
@@ -123,12 +129,15 @@ const OVERALL_COMMENT_MAX = 500;
             </h1>
             @if (cycle()) {
               <p class="cycle-label">
-                {{ cycle()!.name }}・
-                截止日：{{ cycle()!.deadline.toDate() | date:'yyyy/MM/dd' }}
+                {{ cycle()!.name }}・ 截止日：{{
+                  cycle()!.deadline.toDate() | date: 'yyyy/MM/dd'
+                }}
               </p>
             }
             <p class="evaluatee-label">
-              被考評對象：<span class="evaluatee-name">{{ evaluateeName() }}</span>
+              被考評對象：<span class="evaluatee-name">{{
+                evaluateeName()
+              }}</span>
               <span class="evaluatee-rank">{{ evaluateeJobRank() }}</span>
               <span class="evaluatee-title">{{ evaluateeJobTitle() }}</span>
             </p>
@@ -136,7 +145,9 @@ const OVERALL_COMMENT_MAX = 500;
           <!-- 狀態 chip -->
           @if (isSubmitted()) {
             <mat-chip class="status-chip status-chip--completed">
-              <mat-icon matChipTrailingIcon>{{ isReadonly() ? 'task_alt' : 'edit' }}</mat-icon>
+              <mat-icon matChipTrailingIcon>{{
+                isReadonly() ? 'task_alt' : 'edit'
+              }}</mat-icon>
               {{ isReadonly() ? '已填寫' : '已填寫（可編輯）' }}
             </mat-chip>
           } @else if (isDeadlinePassed()) {
@@ -162,7 +173,10 @@ const OVERALL_COMMENT_MAX = 500;
               <mat-card-title>已提交的考評內容</mat-card-title>
               @if (existingForm()?.submittedAt) {
                 <mat-card-subtitle>
-                  提交時間：{{ existingForm()!.submittedAt.toDate() | date:'yyyy/MM/dd HH:mm' }}
+                  提交時間：{{
+                    existingForm()!.submittedAt.toDate()
+                      | date: 'yyyy/MM/dd HH:mm'
+                  }}
                 </mat-card-subtitle>
               }
             </mat-card-header>
@@ -191,7 +205,6 @@ const OVERALL_COMMENT_MAX = 500;
         @else {
           <mat-card class="form-card">
             <mat-card-content>
-
               <!-- 10 道考評題目 -->
               <app-evaluation-form-questions
                 [scores]="scores()"
@@ -208,7 +221,12 @@ const OVERALL_COMMENT_MAX = 500;
                   整體評語
                   <span class="required-mark">*</span>
                 </h3>
-                <p class="section-hint">請針對此人的整體表現提供綜合性評語（{{ commentMin }}–{{ commentMax }} 字）</p>
+                <p class="section-hint">
+                  請針對此人的整體表現提供綜合性評語（{{ commentMin }}–{{
+                    commentMax
+                  }}
+                  字）
+                </p>
 
                 <mat-form-field appearance="outline" class="full-width">
                   <mat-label>整體評語（必填）</mat-label>
@@ -217,16 +235,24 @@ const OVERALL_COMMENT_MAX = 500;
                     #commentRef
                     [value]="overallComment()"
                     [disabled]="isDeadlinePassed()"
-                    [placeholder]="'請輸入對此人整體工作表現的評估，包括優點、改進空間及具體事例…（' + commentMin + '–' + commentMax + ' 字）'"
+                    [placeholder]="
+                      '請輸入對此人整體工作表現的評估，包括優點、改進空間及具體事例…（' +
+                      commentMin +
+                      '–' +
+                      commentMax +
+                      ' 字）'
+                    "
                     (input)="overallComment.set(commentRef.value)"
                     rows="6"
                   ></textarea>
 
                   <!-- 字數計數 -->
                   <mat-hint align="end">
-                    <span [class.counter--warn]="commentLength() < commentMin"
-                          [class.counter--error]="commentLength() > commentMax">
-                      {{ remainingChars() }}/{{ commentMax }}
+                    <span
+                      [class.counter--warn]="commentLength() < commentMin"
+                      [class.counter--error]="commentLength() > commentMax"
+                    >
+                      已填 {{ commentLength() }} / {{ commentMax }} 字
                     </span>
                   </mat-hint>
 
@@ -234,24 +260,30 @@ const OVERALL_COMMENT_MAX = 500;
                   @if (commentLength() > 0 && commentLength() < commentMin) {
                     <mat-hint class="validation-hint validation-hint--warn">
                       <mat-icon class="hint-icon">info</mat-icon>
-                      至少需要 {{ commentMin }} 字（目前 {{ commentLength() }} 字，還需 {{ commentMin - commentLength() }} 字）
+                      至少需要 {{ commentMin }} 字（目前
+                      {{ commentLength() }} 字，還需
+                      {{ commentMin - commentLength() }} 字）
                     </mat-hint>
                   }
                   @if (commentLength() > commentMax) {
                     <mat-hint class="validation-hint validation-hint--error">
                       <mat-icon class="hint-icon">error</mat-icon>
-                      超出上限 {{ commentLength() - commentMax }} 字，請刪減至 {{ commentMax }} 字以內
+                      超出上限 {{ commentLength() - commentMax }} 字，請刪減至
+                      {{ commentMax }} 字以內
                     </mat-hint>
                   }
                 </mat-form-field>
               </div>
-
             </mat-card-content>
 
             <!-- 提交按鈕列 -->
             @if (!isDeadlinePassed()) {
               <mat-card-actions align="end" class="form-actions">
-                <button mat-stroked-button (click)="goBack()" [disabled]="isSubmitting()">
+                <button
+                  mat-stroked-button
+                  (click)="goBack()"
+                  [disabled]="isSubmitting()"
+                >
                   取消
                 </button>
                 <button
@@ -262,249 +294,317 @@ const OVERALL_COMMENT_MAX = 500;
                   class="submit-btn"
                 >
                   @if (isSubmitting()) {
-                    <mat-spinner diameter="18" class="btn-spinner"></mat-spinner>
+                    <mat-spinner
+                      diameter="18"
+                      class="btn-spinner"
+                    ></mat-spinner>
                     {{ isEditSubmittedMode() ? '更新中…' : '提交中…' }}
                   } @else {
                     <ng-container>
                       <mat-icon>send</mat-icon>
-                      {{ isEditSubmittedMode() ? '更新考評表單' : '提交考評表單' }}
+                      {{
+                        isEditSubmittedMode() ? '更新考評表單' : '提交考評表單'
+                      }}
                     </ng-container>
                   }
                 </button>
               </mat-card-actions>
             }
-
           </mat-card>
         }
       }
-
     </div>
   `,
-  styles: [`
-    /* ── 頁面容器 ────────────────────────────────────────────── */
-    .page-container {
-      padding: 24px;
-      max-width: 860px;
-      margin: 0 auto;
-    }
+  styles: [
+    `
+      :host {
+        display: block;
+        color: var(--app-text);
+      }
+      .page-container {
+        width: 100%;
+      }
+      .page-title {
+        font-size: 36px;
+        font-weight: 700;
+      }
+      @media (max-width: 767px) {
+        .page-title {
+          font-size: 30px;
+        }
+      }
 
-    /* ── 載入 / 錯誤狀態 ──────────────────────────────────────── */
-    .loading-state,
-    .error-state {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 80px 24px;
-      gap: 16px;
-      color: #666;
-      text-align: center;
-    }
-    .error-icon {
-      font-size: 56px;
-      width: 56px;
-      height: 56px;
-      color: #d32f2f;
-    }
-    .error-message {
-      font-size: 1rem;
-      color: #d32f2f;
-      margin: 0;
-    }
+      /* ── 頁面容器 ────────────────────────────────────────────── */
+      .page-container {
+        padding: 24px;
+        max-width: 860px;
+        margin: 0 auto;
+      }
 
-    /* ── 頁面標題列 ──────────────────────────────────────────── */
-    .page-header {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-    .back-btn {
-      flex-shrink: 0;
-      margin-top: 2px;
-    }
-    .header-info {
-      flex: 1;
-    }
-    .page-title {
-      margin: 0 0 4px;
-      font-size: 1.4rem;
-      font-weight: 600;
-      color: #212121;
-    }
-    .cycle-label {
-      margin: 0;
-      font-size: 0.85rem;
-      color: #757575;
-    }
-    .evaluatee-label {
-      margin: 6px 0 0;
-      font-size: 0.86rem;
-      color: #616161;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .evaluatee-name {
-      font-weight: 600;
-      color: #212121;
-    }
-    .evaluatee-rank {
-      padding: 1px 8px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      color: #1e88e5;
-      background: #e3f2fd;
-      border: 1px solid #bbdefb;
-    }
-    .evaluatee-title {
-      font-size: 0.82rem;
-      color: #455a64;
-    }
+      /* ── 載入 / 錯誤狀態 ──────────────────────────────────────── */
+      .loading-state,
+      .error-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 80px 24px;
+        gap: 16px;
+        color: #666;
+        text-align: center;
+      }
+      .error-icon {
+        font-size: 56px;
+        width: 56px;
+        height: 56px;
+        color: #d32f2f;
+      }
+      .error-message {
+        font-size: 1rem;
+        color: #d32f2f;
+        margin: 0;
+      }
 
-    /* ── 狀態 chip ───────────────────────────────────────────── */
-    .status-chip {
-      pointer-events: none;
-      align-self: center;
-      font-weight: 500;
-    }
-    .status-chip--completed {
-      background: #e8f5e9 !important;
-      color: #2e7d32 !important;
-    }
-    .status-chip--overdue {
-      background: #fff3e0 !important;
-      color: #e65100 !important;
-    }
+      /* ── 頁面標題列 ──────────────────────────────────────────── */
+      .page-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      .back-btn {
+        flex-shrink: 0;
+        margin-top: 2px;
+      }
+      .header-info {
+        flex: 1;
+      }
+      .page-title {
+        margin: 0 0 4px;
+        font-size: 1.4rem;
+        font-weight: 600;
+        color: #212121;
+      }
+      .cycle-label {
+        margin: 0;
+        font-size: 0.85rem;
+        color: #757575;
+      }
+      .evaluatee-label {
+        margin: 6px 0 0;
+        font-size: 0.86rem;
+        color: #616161;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .evaluatee-name {
+        font-weight: 600;
+        color: #212121;
+      }
+      .evaluatee-rank {
+        padding: 1px 8px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        color: #1e88e5;
+        background: #e3f2fd;
+        border: 1px solid #bbdefb;
+      }
+      .evaluatee-title {
+        font-size: 0.82rem;
+        color: #455a64;
+      }
 
-    /* ── 截止日期警示橫幅 ──────────────────────────────────────── */
-    .deadline-banner {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 12px 18px;
-      background: #fff3e0;
-      border: 1px solid #ffe0b2;
-      border-radius: 8px;
-      color: #e65100;
-      font-weight: 500;
-      margin-bottom: 20px;
-    }
+      /* ── 狀態 chip ───────────────────────────────────────────── */
+      .status-chip {
+        pointer-events: none;
+        align-self: center;
+        font-weight: 500;
+      }
+      .status-chip--completed {
+        background: #e8f5e9 !important;
+        color: #2e7d32 !important;
+      }
+      .status-chip--overdue {
+        background: #fff3e0 !important;
+        color: #e65100 !important;
+      }
 
-    /* ── 表單卡片 ────────────────────────────────────────────── */
-    .form-card {
-      margin-bottom: 24px;
-    }
-    .readonly-card {
-      border-left: 4px solid #43a047;
-    }
+      /* ── 截止日期警示橫幅 ──────────────────────────────────────── */
+      .deadline-banner {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 18px;
+        background: #fff3e0;
+        border: 1px solid #ffe0b2;
+        border-radius: 8px;
+        color: #e65100;
+        font-weight: 500;
+        margin-bottom: 20px;
+      }
 
-    /* ── 整體評語區塊 ──────────────────────────────────────────── */
-    .overall-comment-section {
-      margin-top: 32px;
-      padding-top: 24px;
-      border-top: 1px solid #e0e0e0;
-    }
-    .section-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 1rem;
-      font-weight: 600;
-      color: #333;
-      margin: 0 0 6px;
-    }
-    .required-mark {
-      color: #d32f2f;
-    }
-    .section-hint {
-      font-size: 0.82rem;
-      color: #757575;
-      margin: 0 0 14px;
-    }
-    .full-width { width: 100%; }
+      /* ── 表單卡片 ────────────────────────────────────────────── */
+      .form-card {
+        margin-bottom: 24px;
+        background: transparent;
+        box-shadow: none;
+      }
+      .form-card mat-card-content {
+        padding: 0;
+      }
+      .readonly-card {
+        border-left: 1px solid #43a047;
+      }
 
-    /* ── 字數計數 ────────────────────────────────────────────── */
-    .counter--warn  { color: #f57c00; font-weight: 600; }
-    .counter--error { color: #d32f2f; font-weight: 600; }
+      /* ── 整體評語區塊 ──────────────────────────────────────────── */
+      .overall-comment-section {
+        margin-top: 32px;
+        padding-top: 24px;
+        border-top: 1px solid #e0e0e0;
+      }
+      .section-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 1rem;
+        font-weight: 600;
+        color: #333;
+        margin: 0 0 6px;
+      }
+      .required-mark {
+        color: #d32f2f;
+      }
+      .section-hint {
+        font-size: 0.82rem;
+        color: #757575;
+        margin: 0 0 14px;
+      }
+      .full-width {
+        width: 100%;
+      }
 
-    .validation-hint {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      margin-top: 4px;
-      font-size: 0.78rem;
-    }
-    .validation-hint--warn  { color: #f57c00 !important; }
-    .validation-hint--error { color: #d32f2f !important; }
-    .hint-icon {
-      font-size: 14px;
-      width: 14px;
-      height: 14px;
-    }
+      /* ── 字數計數 ────────────────────────────────────────────── */
+      .counter--warn {
+        color: #f57c00;
+        font-weight: 600;
+      }
+      .counter--error {
+        color: #d32f2f;
+        font-weight: 600;
+      }
 
-    /* ── 唯讀整體評語 ──────────────────────────────────────────── */
-    .overall-comment-readonly {
-      margin-top: 28px;
-      padding-top: 20px;
-      border-top: 1px solid #e0e0e0;
-    }
-    .readonly-comment-text {
-      background: #f9f9f9;
-      border-radius: 6px;
-      padding: 14px 16px;
-      font-size: 0.95rem;
-      line-height: 1.7;
-      color: #333;
-      white-space: pre-wrap;
-      margin: 0;
-    }
+      .validation-hint {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 4px;
+        font-size: 0.78rem;
+      }
+      .validation-hint--warn {
+        color: #f57c00 !important;
+      }
+      .validation-hint--error {
+        color: #d32f2f !important;
+      }
+      .hint-icon {
+        font-size: 14px;
+        width: 14px;
+        height: 14px;
+      }
 
-    /* ── 提交按鈕列 ──────────────────────────────────────────── */
-    .form-actions {
-      padding: 12px 16px !important;
-      gap: 10px;
-      border-top: 1px solid #f0f0f0;
-    }
-    .submit-btn {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .btn-spinner {
-      display: inline-block;
-    }
-  `],
+      /* ── 唯讀整體評語 ──────────────────────────────────────────── */
+      .overall-comment-readonly {
+        margin-top: 28px;
+        padding-top: 20px;
+        border-top: 1px solid #e0e0e0;
+      }
+      .readonly-comment-text {
+        background: #f9f9f9;
+        border-radius: 6px;
+        padding: 14px 16px;
+        font-size: 0.95rem;
+        line-height: 1.7;
+        color: #333;
+        white-space: pre-wrap;
+        margin: 0;
+      }
+
+      /* ── 提交按鈕列 ──────────────────────────────────────────── */
+      .form-actions {
+        padding: 12px 16px !important;
+        gap: 10px;
+        border-top: 1px solid #f0f0f0;
+      }
+      .submit-btn {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .btn-spinner {
+        display: inline-block;
+      }
+      .page-container {
+        padding: 0;
+        max-width: none;
+      }
+      .page-title {
+        color: var(--app-text);
+        font-size: 36px;
+        font-weight: 700;
+      }
+      .chart-card,
+      .assignment-card {
+        border-radius: 24px;
+        box-shadow: none;
+        background: white;
+        border: 1px solid var(--app-divider);
+      }
+      @media (max-width: 767px) {
+        .page-title {
+          font-size: 30px;
+        }
+        .page-header {
+          flex-wrap: wrap;
+          gap: 16px;
+        }
+        .card-actions {
+          flex-wrap: wrap;
+        }
+      }
+    `,
+  ],
 })
 export class EvaluationFormComponent implements OnInit {
   // ── 相依注入 ─────────────────────────────────────────────────────────────
 
-  private readonly route         = inject(ActivatedRoute);
-  private readonly router        = inject(Router);
-  private readonly firestore     = inject(Firestore);
-  private readonly formService   = inject(EvaluationFormService);
-  private readonly cycleService  = inject(EvaluationCycleService);
-  private readonly snackBar      = inject(MatSnackBar);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly firestore = inject(Firestore);
+  private readonly formService = inject(EvaluationFormService);
+  private readonly cycleService = inject(EvaluationCycleService);
+  private readonly snackBar = inject(MatSnackBar);
 
   // ── 路由參數 ─────────────────────────────────────────────────────────────
 
-  private readonly assignmentId: string = this.route.snapshot.params['assignmentId'];
+  private readonly assignmentId: string =
+    this.route.snapshot.params['assignmentId'];
 
   // ── 靜態預設值（template 直接讀取） ──────────────────────────────────────
 
-  readonly defaultScores  = DEFAULT_SCORES;
+  readonly defaultScores = DEFAULT_SCORES;
   readonly emptyFeedbacks = EMPTY_FEEDBACKS;
-  readonly commentMin     = OVERALL_COMMENT_MIN;
-  readonly commentMax     = OVERALL_COMMENT_MAX;
+  readonly commentMin = OVERALL_COMMENT_MIN;
+  readonly commentMax = OVERALL_COMMENT_MAX;
 
   // ── 頁面狀態 ──────────────────────────────────────────────────────────────
 
-  readonly isLoading    = signal(true);
+  readonly isLoading = signal(true);
   readonly errorMessage = signal<string | null>(null);
 
   // 載入後的資料
-  readonly assignment   = signal<EvaluationAssignment | null>(null);
-  readonly cycle        = signal<EvaluationCycle | null>(null);
+  readonly assignment = signal<EvaluationAssignment | null>(null);
+  readonly cycle = signal<EvaluationCycle | null>(null);
   readonly existingForm = signal<EvaluationForm | null>(null);
   readonly evaluateeName = signal('未知用戶');
   readonly evaluateeJobRank = signal('職等未設定');
@@ -512,15 +612,17 @@ export class EvaluationFormComponent implements OnInit {
 
   // ── 表單狀態（Signal） ────────────────────────────────────────────────────
 
-  readonly scores        = signal<EvaluationFormScores>({ ...DEFAULT_SCORES });
-  readonly feedbacks     = signal<EvaluationFormFeedbacks>({});
+  readonly scores = signal<EvaluationFormScores>({ ...DEFAULT_SCORES });
+  readonly feedbacks = signal<EvaluationFormFeedbacks>({});
   readonly overallComment = signal('');
-  readonly isSubmitting  = signal(false);
+  readonly isSubmitting = signal(false);
 
   // ── 計算屬性 ─────────────────────────────────────────────────────────────
 
   /** 指派是否已完成 */
-  readonly isSubmitted = computed(() => this.assignment()?.status === 'completed');
+  readonly isSubmitted = computed(
+    () => this.assignment()?.status === 'completed',
+  );
 
   /** 已完成且截止前：可編輯已提交表單 */
   readonly isEditSubmittedMode = computed(
@@ -528,7 +630,9 @@ export class EvaluationFormComponent implements OnInit {
   );
 
   /** 已完成且截止後：唯讀展示 */
-  readonly isReadonly = computed(() => this.isSubmitted() && this.isDeadlinePassed());
+  readonly isReadonly = computed(
+    () => this.isSubmitted() && this.isDeadlinePassed(),
+  );
 
   /** 截止日期是否已過 */
   readonly isDeadlinePassed = computed(() => {
@@ -540,13 +644,17 @@ export class EvaluationFormComponent implements OnInit {
   readonly commentLength = computed(() => this.overallComment().trim().length);
 
   /** 剩餘可用字數（500 - 已輸入） */
-  readonly remainingChars = computed(() => this.commentMax - this.commentLength());
+  readonly remainingChars = computed(
+    () => this.commentMax - this.commentLength(),
+  );
 
   /**
    * 整體評語是否合法（20–500 字）
    */
   readonly isCommentValid = computed(
-    () => this.commentLength() >= this.commentMin && this.commentLength() <= this.commentMax,
+    () =>
+      this.commentLength() >= this.commentMin &&
+      this.commentLength() <= this.commentMax,
   );
 
   /**
@@ -556,7 +664,16 @@ export class EvaluationFormComponent implements OnInit {
     const s = this.scores();
     const f = this.feedbacks();
     const keys: (keyof EvaluationFormScores)[] = [
-      'q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q10',
+      'q1',
+      'q2',
+      'q3',
+      'q4',
+      'q5',
+      'q6',
+      'q7',
+      'q8',
+      'q9',
+      'q10',
     ];
     return keys.every((k) => {
       const score = s[k];
@@ -624,7 +741,10 @@ export class EvaluationFormComponent implements OnInit {
       // 4. 若已完成，載入已提交的表單內容（截止前可編輯、截止後唯讀）
       if (assignment.status === 'completed') {
         const form = await firstValueFrom(
-          this.formService.getMyForm(assignment.cycleId, assignment.evaluateeUid),
+          this.formService.getMyForm(
+            assignment.cycleId,
+            assignment.evaluateeUid,
+          ),
         );
         this.existingForm.set(form);
 
@@ -653,8 +773,8 @@ export class EvaluationFormComponent implements OnInit {
     this.isSubmitting.set(true);
     try {
       const draft: EvaluationFormDraft = {
-        scores:         this.scores(),
-        feedbacks:      this.feedbacks(),
+        scores: this.scores(),
+        feedbacks: this.feedbacks(),
         overallComment: this.overallComment().trim(),
       };
 
@@ -665,10 +785,16 @@ export class EvaluationFormComponent implements OnInit {
         draft,
       );
 
-      this.snackBar.open(this.isEditSubmittedMode() ? '考評表單已更新！' : '考評表單已成功提交！', '關閉', {
-        duration: 4000,
-        panelClass: ['snack-success'],
-      });
+      this.snackBar.open(
+        this.isEditSubmittedMode()
+          ? '考評表單已更新！'
+          : '考評表單已成功提交！',
+        '關閉',
+        {
+          duration: 4000,
+          panelClass: ['snack-success'],
+        },
+      );
 
       this.router.navigate(['/evaluation/tasks']);
     } catch (err) {
@@ -690,4 +816,3 @@ export class EvaluationFormComponent implements OnInit {
     this.router.navigate(['/evaluation/tasks']);
   }
 }
-

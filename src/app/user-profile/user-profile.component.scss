@@ -196,3 +196,27 @@
     }
   }
 }
+
+.profile-page {
+  max-width: 896px;
+  padding: 24px !important;
+  background: white;
+  border-radius: 24px;
+}
+.profile-content {
+  padding: 24px 0;
+}
+.subsidy-limit-container {
+  max-height: none;
+  overflow: visible;
+}
+.avatar-circle {
+  border: 0;
+  color: var(--app-primary);
+  background: var(--app-tonal);
+}
+@media (max-width: 767px) {
+  .profile-page {
+    padding: 16px !important;
+  }
+}

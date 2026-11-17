@@ -1,3 +1,6 @@
+import { AttendanceTypePipe } from '../../pipes/attendance-type.pipe';
+import { FirestoreTimestampPipe } from '../../pipes/firestore-timestamp.pipe';
+import { UserNamePipe } from '../../pipes/user-name.pipe';
 import { Component, Inject, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import {
@@ -25,6 +28,9 @@ import { AttachmentListComponent } from '../../attachments/attachment-list.compo
   standalone: true,
   imports: [
     MatButton,
+    AttendanceTypePipe,
+    FirestoreTimestampPipe,
+    UserNamePipe,
     MatDialogActions,
     MatDialogClose,
     MatDialogContent,
@@ -37,6 +43,11 @@ import { AttachmentListComponent } from '../../attachments/attachment-list.compo
   styleUrl: './attendance-status-change.component.scss',
 })
 export class AttendanceStatusChangeComponent {
+  readonly labels = {
+    pending: '待審核',
+    approved: '已核准',
+    rejected: '已拒絕',
+  };
   readonly warningVisible = signal(false);
   readonly statusIconMap = new Map<string, StatusIcon>();
   sourceStatusIcon: StatusIcon;
@@ -50,7 +61,7 @@ export class AttendanceStatusChangeComponent {
     protected data: {
       attendance: AttendanceLog;
       newStatus: 'pending' | 'approved' | 'rejected';
-    }
+    },
   ) {
     this.statusIconMap.set('pending', {
       color: 'gray',
@@ -66,7 +77,7 @@ export class AttendanceStatusChangeComponent {
     this.warningVisible.set(
       this.data.attendance.type == AttendanceType.AnnualLeave &&
         ((originalStatus == 'pending' && newStatus == 'approved') ||
-          (originalStatus == 'approved' && newStatus == 'pending'))
+          (originalStatus == 'approved' && newStatus == 'pending')),
     );
   }
 
@@ -78,9 +89,9 @@ export class AttendanceStatusChangeComponent {
           this.attendanceService.updateStatus(
             this.data.attendance,
             this.data.newStatus,
-            user.uid!
-          )
-        )
+            user.uid!,
+          ),
+        ),
       )
       .subscribe({
         next: () => this.dialogRef.close('Update status successfully'),

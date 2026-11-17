@@ -1,49 +1,71 @@
-<div class="container d-flex justify-content-center align-items-center h-75">
-  <form
-    class="d-flex flex-column gap-3"
-    [formGroup]="loginForm"
-    novalidate
-    (ngSubmit)="login()"
-  >
-    <h3>登入</h3>
-    <mat-form-field appearance="outline">
-      <mat-label>電子郵件</mat-label>
-      <input type="email" matInput formControlName="email" />
-      <mat-icon matSuffix>mail</mat-icon>
-      <mat-hint>請輸入電子郵件</mat-hint>
-    </mat-form-field>
-    <mat-form-field appearance="outline">
-      <mat-label>密碼</mat-label>
-      <input
-        [type]="passwordVisible() ? 'text' : 'password'"
-        matInput
-        formControlName="password"
-      />
+<header class="auth-header">
+  <a routerLink="/" aria-label="返回出勤與申請"
+    ><img src="/icons8-lightweight-48.png" width="40" height="40" alt=""
+  /></a>
+</header>
+<main class="auth-layout">
+  <aside class="auth-art" aria-hidden="true">
+    <h2>工作日常，<br />從容展開。</h2>
+    <p>出勤、同仁與團隊資訊，清楚掌握。</p>
+    <img src="/illustrations/login.svg" alt="" /><small
+      >企業資訊入口 · Azure &amp; Blue</small
+    >
+  </aside>
+  <section class="auth-panel" aria-labelledby="auth-title">
+    <h1 id="auth-title">歡迎回來</h1>
+    <p class="intro">登入企業資訊入口，接續今天的工作。</p>
+    <form
+      [formGroup]="loginForm"
+      novalidate
+      (ngSubmit)="login()"
+      [attr.aria-busy]="inProgress"
+    >
+      <mat-form-field appearance="outline"
+        ><mat-label>電子郵件</mat-label>
+        <input
+          type="email"
+          matInput
+          formControlName="email"
+          autocomplete="email"
+        />
+        <mat-error>請輸入有效的電子郵件</mat-error></mat-form-field
+      >
+      <mat-form-field appearance="outline"
+        ><mat-label>密碼</mat-label>
+        <input
+          [type]="passwordVisible() ? 'text' : 'password'"
+          matInput
+          formControlName="password"
+          autocomplete="current-password"
+        />
+        <button
+          type="button"
+          mat-icon-button
+          matSuffix
+          (click)="passwordVisibleToggle($event)"
+          [attr.aria-label]="passwordVisible() ? '隱藏密碼' : '顯示密碼'"
+          [attr.aria-pressed]="passwordVisible()"
+        >
+          <mat-icon>{{
+            passwordVisible() ? "visibility_off" : "visibility"
+          }}</mat-icon></button
+        ><mat-error>請輸入有效的密碼</mat-error></mat-form-field
+      >
+      <p class="required-note">所有欄位皆為必填</p>
+      @if (errorMessage) {
+        <p class="form-error" role="alert">{{ errorMessage }}</p>
+      }
       <button
-        type="button"
-        mat-icon-button
-        matSuffix
-        (click)="passwordVisibleToggle($event)"
-        [attr.aria-label]="'隱藏密碼'"
-        [attr.aria-pressed]="!passwordVisible()"
+        type="submit"
+        mat-flat-button
+        [disabled]="loginForm.invalid || inProgress"
       >
-        <mat-icon>{{
-          passwordVisible() ? "visibility" : "visibility_off"
-        }}</mat-icon>
+        {{ inProgress ? "處理中…" : "登入" }}
       </button>
-      <mat-hint>請輸入密碼</mat-hint>
-    </mat-form-field>
-    <button type="submit" mat-flat-button [disabled]="loginForm.invalid">
-      登入
-    </button>
-    <mat-divider></mat-divider>
-    <p>
-      還沒有帳號？
-      <a
-        class="link-offset-2 link-underline link-underline-opacity-0"
-        [routerLink]="['/Register']"
-        >立即註冊</a
-      >
+    </form>
+    <p class="auth-switch">
+      <span>還沒有帳號？</span> <a routerLink="/Register">立即註冊</a>
     </p>
-  </form>
-</div>
+    <p class="auth-footer">企業資訊入口</p>
+  </section>
+</main>

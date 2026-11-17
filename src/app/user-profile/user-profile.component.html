@@ -1,4 +1,7 @@
 <div class="container profile-page py-2">
+  <header class="app-page-heading">
+    <h1>{{ myProfileMode ? "個人資料" : "同仁資料" }}</h1>
+  </header>
   <mat-tab-group class="profile-tabs" dynamicHeight>
     <mat-tab label="基本資料">
       <ng-container *ngTemplateOutlet="normalContent"></ng-container>
@@ -18,7 +21,9 @@
     </mat-tab>
     @if (!myProfileMode && (isAdmin$ | async)) {
       <mat-tab label="職場屬性報告">
-        <ng-container *ngTemplateOutlet="evaluationReportContent"></ng-container>
+        <ng-container
+          *ngTemplateOutlet="evaluationReportContent"
+        ></ng-container>
       </mat-tab>
     }
     @if (myProfileMode) {
@@ -38,20 +43,26 @@
   >
     <!-- Photo -->
     <div class="avatar-layout">
-      <div
+      <button
+        type="button"
+        aria-label="變更個人頭像"
         class="avatar-circle"
         (click)="avatarUploading() ? null : avatarInput.click()"
       >
         @if (avatarUploading()) {
-        <div>上傳中…</div>
-        }@else if (profileForm.get("photoUrl")?.value) {
-        <img [src]="profileForm.get('photoUrl')?.value" class="avatar-circle" />
-        }@else {
-        <div>
-          {{ profileForm.get("name")?.value?.at(0) }}
-        </div>
+          <div>上傳中…</div>
+        } @else if (profileForm.get("photoUrl")?.value) {
+          <img
+            [src]="profileForm.get('photoUrl')?.value"
+            class="avatar-circle"
+            alt="個人頭像"
+          />
+        } @else {
+          <div>
+            {{ profileForm.get("name")?.value?.at(0) }}
+          </div>
         }
-      </div>
+      </button>
       <input
         #avatarInput
         type="file"
@@ -82,7 +93,7 @@
       <mat-label>遠距工作資格</mat-label>
       <mat-select formControlName="remoteWorkEligibility">
         @for (value of remoteWorkEligibilityOptions; track value) {
-        <mat-option [value]="value">{{ value }}</mat-option>
+          <mat-option [value]="value">{{ value }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
@@ -91,7 +102,7 @@
       <mat-label>遠距工作推薦人</mat-label>
       <mat-select formControlName="remoteWorkRecommender" multiple>
         @for (user of userList$ | async; track user.uid) {
-        <mat-option [value]="user.uid">{{ user.name }}</mat-option>
+          <mat-option [value]="user.uid">{{ user.name }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
@@ -118,7 +129,7 @@
     <!-- Telegram Username -->
     <mat-form-field appearance="outline">
       <mat-label>Telegram 使用者名稱</mat-label>
-      <span matTextPrefix>@&nbsp;</span>
+      <span matTextPrefix>&#64;&nbsp;</span>
       <input
         type="text"
         matInput
@@ -128,7 +139,7 @@
       />
       <mat-icon matSuffix>send</mat-icon>
       <mat-hint>填寫後，值班同事可從 Ops Duty 直接聯繫您</mat-hint>
-      @if (profileForm.get('telegramUsername')?.hasError('pattern')) {
+      @if (profileForm.get("telegramUsername")?.hasError("pattern")) {
         <mat-error>請輸入 5–32 位英文字母、數字或底線</mat-error>
       }
     </mat-form-field>
@@ -151,7 +162,7 @@
           並從主畫面圖示開啟本網站後再試（需 iOS 16.4 以上）。
         </p>
       </div>
-    } @else if (notificationPermission() === 'granted' && notificationOptIn()) {
+    } @else if (notificationPermission() === "granted" && notificationOptIn()) {
       <div class="text-center">
         <mat-icon color="primary">notifications_active</mat-icon>
         <p>此裝置已啟用推播通知</p>
@@ -161,7 +172,7 @@
           </button>
         </div>
       </div>
-    } @else if (notificationPermission() === 'denied') {
+    } @else if (notificationPermission() === "denied") {
       <div class="text-center text-muted">
         <mat-icon>notifications_off</mat-icon>
         <p>瀏覽器已封鎖通知權限。</p>
@@ -173,7 +184,7 @@
     } @else {
       <div class="text-center">
         <mat-icon>notifications</mat-icon>
-        @if (notificationPermission() === 'granted') {
+        @if (notificationPermission() === "granted") {
           <p>瀏覽器已允許通知，但此裝置目前已停用通知。</p>
           <p class="small text-muted">
             點下方按鈕即可重新啟用，不會再跳出瀏覽器授權視窗。
@@ -181,11 +192,7 @@
         } @else {
           <p>開啟後，即使沒有開啟本網站，也能收到重要通知與提醒。</p>
         }
-        <button
-          type="button"
-          mat-flat-button
-          (click)="enableNotifications()"
-        >
+        <button type="button" mat-flat-button (click)="enableNotifications()">
           啟用通知
         </button>
       </div>
@@ -253,7 +260,7 @@
       <mat-label>角色</mat-label>
       <mat-select formControlName="role">
         @for (role of roleOptions; track role) {
-        <mat-option [value]="role">{{ role }}</mat-option>
+          <mat-option [value]="role">{{ role }}</mat-option>
         }
       </mat-select>
     </mat-form-field>
@@ -310,11 +317,11 @@
       剩餘 {{ remainingLeaveHours() }} 小時
     </button>
 
-    @if(isAdmin$ | async) {
-    <button type="button" mat-fab extended (click)="settlement()">
-      <mat-icon>favorite</mat-icon>
-      結算
-    </button>
+    @if (isAdmin$ | async) {
+      <button type="button" mat-fab extended (click)="settlement()">
+        <mat-icon>favorite</mat-icon>
+        結算
+      </button>
     }
 
     <section class="table-container mat-elevation-z8">
@@ -349,32 +356,32 @@
       </mat-table>
     </section>
 
-    @if(isAdmin$ | async) {
-    <form
-      class="d-flex flex-column gap-3"
-      [formGroup]="remainingLeaveHoursForm"
-      (ngSubmit)="leaveTransaction()"
-      novalidate
-    >
-      <h6 class="text-center">新增/扣除</h6>
-      <!-- 時數 -->
-      <mat-form-field appearance="outline">
-        <mat-label>時數</mat-label>
-        <input matInput type="number" step="0.5" formControlName="hours" />
-      </mat-form-field>
-      <!-- 原因 -->
-      <mat-form-field appearance="outline">
-        <mat-label>原因</mat-label>
-        <textarea matInput formControlName="reason"></textarea>
-      </mat-form-field>
-      <button
-        type="submit"
-        mat-flat-button
-        [disabled]="remainingLeaveHoursForm.invalid"
+    @if (isAdmin$ | async) {
+      <form
+        class="d-flex flex-column gap-3"
+        [formGroup]="remainingLeaveHoursForm"
+        (ngSubmit)="leaveTransaction()"
+        novalidate
       >
-        提交
-      </button>
-    </form>
+        <h6 class="text-center">新增/扣除</h6>
+        <!-- 時數 -->
+        <mat-form-field appearance="outline">
+          <mat-label>時數</mat-label>
+          <input matInput type="number" step="0.5" formControlName="hours" />
+        </mat-form-field>
+        <!-- 原因 -->
+        <mat-form-field appearance="outline">
+          <mat-label>原因</mat-label>
+          <textarea matInput formControlName="reason"></textarea>
+        </mat-form-field>
+        <button
+          type="submit"
+          mat-flat-button
+          [disabled]="remainingLeaveHoursForm.invalid"
+        >
+          提交
+        </button>
+      </form>
     }
   </div>
 </ng-template>
@@ -401,18 +408,20 @@
       <div class="period-info mb-4">
         <h5 class="text-center mb-2">補助期間（週年紀念日）</h5>
         <div class="text-center text-muted">
-          {{ status.period.periodStart | date: 'yyyy/MM/dd' }} -
-          {{ status.period.periodEnd | date: 'yyyy/MM/dd' }}
+          {{ status.period.periodStart | date: "yyyy/MM/dd" }} -
+          {{ status.period.periodEnd | date: "yyyy/MM/dd" }}
         </div>
         <div class="text-center mt-2">
           <mat-chip-set>
             <mat-chip [highlighted]="status.probationPassed">
-              {{ status.probationPassed ? '✓' : '✗' }} 試用期
+              {{ status.probationPassed ? "✓" : "✗" }} 試用期
             </mat-chip>
             <mat-chip [highlighted]="status.oneYearCompleted">
-              {{ status.oneYearCompleted ? '✓' : '✗' }} 1 年
+              {{ status.oneYearCompleted ? "✓" : "✗" }} 1 年
             </mat-chip>
-            <mat-chip>年資：{{ status.yearsOfService | number: '1.1-1' }} 年</mat-chip>
+            <mat-chip
+              >年資：{{ status.yearsOfService | number: "1.1-1" }} 年</mat-chip
+            >
           </mat-chip-set>
         </div>
       </div>
@@ -426,13 +435,17 @@
               <h6 class="mb-0">
                 {{ subsidy.displayName }}
                 @if (!subsidy.eligible) {
-                  <mat-chip class="ms-2" color="warn">{{ subsidy.ineligibleReason }}</mat-chip>
+                  <mat-chip class="ms-2" color="warn">{{
+                    subsidy.ineligibleReason
+                  }}</mat-chip>
                 }
               </h6>
-              <span class="badge"
-                    [class.bg-success]="subsidy.eligible"
-                    [class.bg-secondary]="!subsidy.eligible">
-                {{ subsidy.eligible ? '符合資格' : '不符合資格' }}
+              <span
+                class="badge"
+                [class.bg-success]="subsidy.eligible"
+                [class.bg-secondary]="!subsidy.eligible"
+              >
+                {{ subsidy.eligible ? "符合資格" : "不符合資格" }}
               </span>
             </div>
 
@@ -449,8 +462,15 @@
               <!-- 筆電補助：顯示領取進度 -->
               <div class="laptop-info mb-2">
                 <div class="d-flex justify-content-between text-sm mb-1">
-                  <span>已領取：{{ subsidy.usedAmount | number: '1.0-0' }}</span>
-                  <span>核准：{{ subsidy.laptopInstallmentInfo.approvedAmount | number: '1.0-0' }}</span>
+                  <span
+                    >已領取：{{ subsidy.usedAmount | number: "1.0-0" }}</span
+                  >
+                  <span
+                    >核准：{{
+                      subsidy.laptopInstallmentInfo.approvedAmount
+                        | number: "1.0-0"
+                    }}</span
+                  >
                 </div>
                 <div class="text-muted small">
                   進度：{{ subsidy.laptopInstallmentInfo.receivedCount }}/36 期
@@ -460,90 +480,181 @@
               <!-- 筆電補助進度條 -->
               <mat-progress-bar
                 mode="determinate"
-                [value]="getProgressPercentage(subsidy.laptopInstallmentInfo.receivedCount, 36)"
-                [color]="getProgressColor(getProgressPercentage(subsidy.laptopInstallmentInfo.receivedCount, 36))"
+                [value]="
+                  getProgressPercentage(
+                    subsidy.laptopInstallmentInfo.receivedCount,
+                    36
+                  )
+                "
+                [color]="
+                  getProgressColor(
+                    getProgressPercentage(
+                      subsidy.laptopInstallmentInfo.receivedCount,
+                      36
+                    )
+                  )
+                "
               ></mat-progress-bar>
 
               <!-- 領取率 -->
               <div class="text-end text-muted small mt-1">
-                完成度：{{ getProgressPercentage(subsidy.laptopInstallmentInfo.receivedCount, 36) | number: '1.0-0' }}%
+                完成度：{{
+                  getProgressPercentage(
+                    subsidy.laptopInstallmentInfo.receivedCount,
+                    36
+                  ) | number: "1.0-0"
+                }}%
               </div>
             } @else if (subsidy.type === subsidyType.Laptop) {
               <!-- 筆電補助：沒有正在領取的申請 -->
-              <div class="text-muted small">
-                沒有進行中的筆電補助
-              </div>
+              <div class="text-muted small">沒有進行中的筆電補助</div>
             } @else if (subsidy.type === subsidyType.HealthCheck) {
               <!-- 健檢補助：水桶模型，已使用為近兩年紀錄 -->
               <div class="amount-info mb-2">
                 <div class="d-flex justify-content-between text-sm">
-                  <span>已使用：{{ subsidy.usedAmount | number: '1.0-0' }}</span>
-                  <span>可用餘額：{{ subsidy.availableAmount | number: '1.0-0' }}</span>
-                  <span>累計上限：{{ subsidy.totalLimit | number: '1.0-0' }}</span>
+                  <span
+                    >已使用：{{ subsidy.usedAmount | number: "1.0-0" }}</span
+                  >
+                  <span
+                    >可用餘額：{{
+                      subsidy.availableAmount | number: "1.0-0"
+                    }}</span
+                  >
+                  <span
+                    >累計上限：{{ subsidy.totalLimit | number: "1.0-0" }}</span
+                  >
                 </div>
               </div>
 
               <!-- 進度條：已使用 / (已使用 + 可用) -->
               <mat-progress-bar
                 mode="determinate"
-                [value]="getProgressPercentage(subsidy.usedAmount, subsidy.usedAmount + subsidy.availableAmount)"
-                [color]="getProgressColor(getProgressPercentage(subsidy.usedAmount, subsidy.usedAmount + subsidy.availableAmount))"
+                [value]="
+                  getProgressPercentage(
+                    subsidy.usedAmount,
+                    subsidy.usedAmount + subsidy.availableAmount
+                  )
+                "
+                [color]="
+                  getProgressColor(
+                    getProgressPercentage(
+                      subsidy.usedAmount,
+                      subsidy.usedAmount + subsidy.availableAmount
+                    )
+                  )
+                "
               ></mat-progress-bar>
 
               <!-- 使用率 -->
               <div class="text-end text-muted small mt-1">
-                已使用 {{ getProgressPercentage(subsidy.usedAmount, subsidy.usedAmount + subsidy.availableAmount) | number: '1.0-0' }}%（每滿一年 +{{ subsidy.annualLimit | number: '1.0-0' }}，上限 {{ subsidy.totalLimit | number: '1.0-0' }}）
+                已使用
+                {{
+                  getProgressPercentage(
+                    subsidy.usedAmount,
+                    subsidy.usedAmount + subsidy.availableAmount
+                  ) | number: "1.0-0"
+                }}%（每滿一年 +{{ subsidy.annualLimit | number: "1.0-0" }}，上限
+                {{ subsidy.totalLimit | number: "1.0-0" }}）
               </div>
             } @else if (subsidy.type === subsidyType.Training) {
               <!-- Training + AI Tool：唯一共用池卡片與雙色使用量 -->
               <div class="amount-info mb-2">
                 <div class="d-flex justify-content-between text-sm">
-                  <span>已使用：{{ subsidy.usedAmount | number: '1.0-0' }}</span>
-                  <span>可用：{{ subsidy.availableAmount | number: '1.0-0' }}</span>
-                  <span>總額：{{ subsidy.totalLimit | number: '1.0-0' }}</span>
+                  <span
+                    >已使用：{{ subsidy.usedAmount | number: "1.0-0" }}</span
+                  >
+                  <span
+                    >可用：{{ subsidy.availableAmount | number: "1.0-0" }}</span
+                  >
+                  <span>總額：{{ subsidy.totalLimit | number: "1.0-0" }}</span>
                 </div>
               </div>
 
               <!-- 堆疊進度條 -->
               <div class="stacked-progress-bar">
-                <div class="segment training-segment"
-                     [style.width.%]="getProgressPercentage(subsidy.trainingOnlyUsedAmount || 0, subsidy.totalLimit)">
-                </div>
-                <div class="segment aitool-segment"
-                     [style.width.%]="getProgressPercentage(subsidy.aiToolUsedAmount || 0, subsidy.totalLimit)">
-                </div>
+                <div
+                  class="segment training-segment"
+                  [style.width.%]="
+                    getProgressPercentage(
+                      subsidy.trainingOnlyUsedAmount || 0,
+                      subsidy.totalLimit
+                    )
+                  "
+                ></div>
+                <div
+                  class="segment aitool-segment"
+                  [style.width.%]="
+                    getProgressPercentage(
+                      subsidy.aiToolUsedAmount || 0,
+                      subsidy.totalLimit
+                    )
+                  "
+                ></div>
               </div>
 
               <!-- 圖例與使用率 -->
-              <div class="d-flex justify-content-between align-items-center text-muted small mt-1">
+              <div
+                class="d-flex justify-content-between align-items-center text-muted small mt-1"
+              >
                 <div class="d-flex align-items-center gap-2">
                   <span class="legend-dot training-color"></span>
-                  <span>Training {{ subsidy.trainingOnlyUsedAmount || 0 | number: '1.0-0' }}</span>
+                  <span
+                    >Training
+                    {{
+                      subsidy.trainingOnlyUsedAmount || 0 | number: "1.0-0"
+                    }}</span
+                  >
                   <span class="legend-dot aitool-color"></span>
-                  <span>AI Tool {{ subsidy.aiToolUsedAmount || 0 | number: '1.0-0' }}</span>
+                  <span
+                    >AI Tool
+                    {{ subsidy.aiToolUsedAmount || 0 | number: "1.0-0" }}</span
+                  >
                 </div>
-                <span>使用率：{{ getProgressPercentage(subsidy.usedAmount, subsidy.totalLimit) | number: '1.0-0' }}%</span>
+                <span
+                  >使用率：{{
+                    getProgressPercentage(
+                      subsidy.usedAmount,
+                      subsidy.totalLimit
+                    ) | number: "1.0-0"
+                  }}%</span
+                >
               </div>
             } @else {
               <!-- 其他補助：顯示一般額度資訊 -->
               <div class="amount-info mb-2">
                 <div class="d-flex justify-content-between text-sm">
-                  <span>已使用：{{ subsidy.usedAmount | number: '1.0-0' }}</span>
-                  <span>可用：{{ subsidy.availableAmount | number: '1.0-0' }}</span>
-                  <span>總額：{{ subsidy.totalLimit | number: '1.0-0' }}</span>
+                  <span
+                    >已使用：{{ subsidy.usedAmount | number: "1.0-0" }}</span
+                  >
+                  <span
+                    >可用：{{ subsidy.availableAmount | number: "1.0-0" }}</span
+                  >
+                  <span>總額：{{ subsidy.totalLimit | number: "1.0-0" }}</span>
                 </div>
               </div>
 
               <!-- 進度條 -->
               <mat-progress-bar
                 mode="determinate"
-                [value]="getProgressPercentage(subsidy.usedAmount, subsidy.totalLimit)"
-                [color]="getProgressColor(getProgressPercentage(subsidy.usedAmount, subsidy.totalLimit))"
+                [value]="
+                  getProgressPercentage(subsidy.usedAmount, subsidy.totalLimit)
+                "
+                [color]="
+                  getProgressColor(
+                    getProgressPercentage(
+                      subsidy.usedAmount,
+                      subsidy.totalLimit
+                    )
+                  )
+                "
               ></mat-progress-bar>
 
               <!-- 使用率 -->
               <div class="text-end text-muted small mt-1">
-                使用率：{{ getProgressPercentage(subsidy.usedAmount, subsidy.totalLimit) | number: '1.0-0' }}%
+                使用率：{{
+                  getProgressPercentage(subsidy.usedAmount, subsidy.totalLimit)
+                    | number: "1.0-0"
+                }}%
               </div>
             }
           </div>

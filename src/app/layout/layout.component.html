@@ -1,60 +1,74 @@
-<!-- Nav -->
-<mat-toolbar>
-  <a mat-button [routerLink]="['/']">
-    <span class="brand-logo"></span>
-    Enterprise Internal Portal
-  </a>
-  <span class="menu-spacer"></span>
-
-  <!-- Desktop nav -->
-  <div class="d-none d-md-flex align-items-center">
-    <button mat-button [routerLink]="['/Users']">
-      <mat-icon>people</mat-icon>
-      使用者
-    </button>
-    @if(isAdmin$ | async) {
-    <button mat-button [matMenuTriggerFor]="systemMenu">
-      系統
-      <mat-icon>arrow_drop_down</mat-icon>
-    </button>
+<a class="skip-link" href="#main-content">跳至主要內容</a>
+<header class="app-header">
+  <nav class="desktop-nav" aria-label="主要導覽">
+    <a class="brand-link" routerLink="/" aria-label="返回出勤與申請"
+      ><img src="/icons8-lightweight-48.png" width="40" height="40" alt=""
+    /></a>
+    <div class="desktop-links">
+      <a
+        mat-button
+        routerLink="/"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page"
+        >出勤與申請</a
+      >
+      <a
+        mat-button
+        routerLink="/Users"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        >同仁</a
+      >
+      @if (isAdmin$ | async) {
+        <button mat-button [matMenuTriggerFor]="systemMenu">
+          系統 <mat-icon iconPositionEnd>expand_more</mat-icon>
+        </button>
+      }
+      <button mat-button [matMenuTriggerFor]="statisticsMenu">
+        補助 <mat-icon iconPositionEnd>expand_more</mat-icon>
+      </button>
+    </div>
+    @if (currentUser$ | async; as user) {
+      <button
+        class="profile-trigger"
+        [matMenuTriggerFor]="profileMenu"
+        [attr.aria-label]="'開啟' + user.name + '的帳號選單'"
+      >
+        @if (user.photoUrl) {
+          <img class="avatar" [src]="user.photoUrl" alt="" />
+        } @else {
+          <span class="avatar">{{ user.name.slice(0, 1) || "人" }}</span>
+        }
+        <span class="profile-name">{{ user.name }}</span>
+      </button>
     }
-    <button mat-button [matMenuTriggerFor]="statisticsMenu">
-      統計
-      <mat-icon>arrow_drop_down</mat-icon>
-    </button>
-  </div>
-
-  <!-- Avatar -->
-  <span
-    class="avator"
-    [style.margin.px]="'0 10'"
-    [style.backgroundImage]="'url(https://placehold.co/36x36)'"
-    [matMenuTriggerFor]="profileMenu"
+  </nav>
+</header>
+<main id="main-content" class="app-content" tabindex="-1">
+  <router-outlet />
+</main>
+<nav class="bottom-nav" aria-label="手機主要導覽">
+  <a
+    routerLink="/"
+    routerLinkActive="active"
+    [routerLinkActiveOptions]="{ exact: true }"
+    ariaCurrentWhenActive="page"
+    ><mat-icon>calendar_month</mat-icon><span>出勤</span></a
   >
-    @if((currentUser$ | async)?.photoUrl) {
-    <img
-      [src]="(currentUser$ | async)?.photoUrl"
-      alt="使用者頭像"
-      class="avator"
-    />
-    }
-  </span>
-
-  <!-- Mobile hamburger -->
-  <button mat-icon-button class="d-md-none" [matMenuTriggerFor]="mobileMenu">
-    <mat-icon>menu</mat-icon>
+  <a routerLink="/Users" routerLinkActive="active" ariaCurrentWhenActive="page"
+    ><mat-icon>people_outline</mat-icon><span>同仁</span></a
+  >
+  <button
+    [class.active]="moreActive"
+    [attr.aria-label]="moreActive ? '更多功能，目前頁面位於此區' : '更多'"
+    [matMenuTriggerFor]="mobileMenu"
+    #moreTrigger="matMenuTrigger"
+    [attr.aria-expanded]="moreTrigger.menuOpen"
+  >
+    <mat-icon>more_horiz</mat-icon><span>更多</span>
   </button>
-</mat-toolbar>
-
-<!-- Main content -->
-<div class="container-fluid pt-2">
-  <router-outlet></router-outlet>
-</div>
-
-@if (currentUser$ | async) {
-  <app-ops-duty-panel />
-}
-
+</nav>
 <!-- System menu (Admin only) -->
 <mat-menu #systemMenu>
   <button mat-menu-item [routerLink]="['/SystemConfig']">
@@ -113,22 +127,22 @@
 <mat-menu #mobileMenu>
   <button mat-menu-item [routerLink]="['/Users']">
     <mat-icon>people</mat-icon>
-    <span>使用者</span>
+    <span>同仁</span>
   </button>
-  @if(isAdmin$ | async) {
-  <button mat-menu-item [routerLink]="['/SystemConfig']">
-    <mat-icon>settings</mat-icon>
-    <span>系統設定</span>
-  </button>
-  <button mat-menu-item [routerLink]="['/evaluation/admin/cycles']">
-    <mat-icon>manage_history</mat-icon>
-    <span>考評週期管理</span>
-  </button>
-  <button mat-menu-item [routerLink]="['/evaluation/admin/overview']">
-    <mat-icon>dashboard</mat-icon>
-    <span>考評總覽</span>
-  </button>
-  <mat-divider></mat-divider>
+  @if (isAdmin$ | async) {
+    <button mat-menu-item [routerLink]="['/SystemConfig']">
+      <mat-icon>settings</mat-icon>
+      <span>系統設定</span>
+    </button>
+    <button mat-menu-item [routerLink]="['/evaluation/admin/cycles']">
+      <mat-icon>manage_history</mat-icon>
+      <span>考評週期管理</span>
+    </button>
+    <button mat-menu-item [routerLink]="['/evaluation/admin/overview']">
+      <mat-icon>dashboard</mat-icon>
+      <span>考評總覽</span>
+    </button>
+    <mat-divider></mat-divider>
   }
   <button mat-menu-item [routerLink]="['/Subsidy/List']">
     <mat-icon>request_quote</mat-icon>

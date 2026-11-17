@@ -5,7 +5,17 @@
  * 接受 userId 作為 Input，直接查詢該使用者的快照資料。
  */
 
-import { Component, ElementRef, Input, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Input,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatCardModule } from '@angular/material/card';
 import { MatSelectModule } from '@angular/material/select';
@@ -33,7 +43,10 @@ import { UserJourneyTimelineComponent } from '../../../journey-timeline/componen
 
 // ── 職等及格說明 ──────────────────────────────────────────────────────────────
 
-const JOB_RANK_DESCRIPTIONS: Record<string, { title: string; description: string }> = {
+const JOB_RANK_DESCRIPTIONS: Record<
+  string,
+  { title: string; description: string }
+> = {
   J: {
     title: '初階（J）達標說明',
     description:
@@ -65,7 +78,14 @@ const ATTRIBUTE_DISPLAY: Record<AttributeKey, string> = {
   INN: '創新力',
 };
 
-const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'];
+const ATTRIBUTE_KEYS: AttributeKey[] = [
+  'EXE',
+  'INS',
+  'ADP',
+  'COL',
+  'STB',
+  'INN',
+];
 
 @Component({
   selector: 'app-user-attribute-report-embed',
@@ -78,14 +98,12 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
     MatProgressSpinnerModule,
     MatDividerModule,
     MatSlideToggleModule,
-    RadarChartComponent,
     TrendLineChartComponent,
     CareerArchetypeBadgeComponent,
     UserJourneyTimelineComponent,
   ],
   template: `
     <div class="embed-container">
-
       @if (isLoading()) {
         <div class="loading-state">
           <mat-spinner diameter="40"></mat-spinner>
@@ -96,19 +114,21 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
           <mat-card-content>
             <div class="empty-state">
               <mat-icon class="empty-icon">bar_chart</mat-icon>
-              <p class="empty-title">尚無考核歷史資料，屬性報告將在第一次考核結束後顯示。</p>
+              <p class="empty-title">
+                尚無考核歷史資料，屬性報告將在第一次考核結束後顯示。
+              </p>
             </div>
           </mat-card-content>
         </mat-card>
       } @else {
-
         <!-- 週期選擇器 -->
         <div class="cycle-selector-section">
           <mat-form-field appearance="outline" class="cycle-selector">
             <mat-label>選擇考核週期</mat-label>
             <mat-select
               [value]="selectedCycleId()"
-              (selectionChange)="onCycleChange($event.value)">
+              (selectionChange)="onCycleChange($event.value)"
+            >
               @for (snapshot of allSnapshots(); track snapshot.cycleId) {
                 <mat-option [value]="snapshot.cycleId">
                   {{ getCycleLabel(snapshot.cycleId) }}
@@ -124,7 +144,6 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
         </div>
 
         @if (currentSnapshot()) {
-
           @if (currentSnapshot()!.status === 'preview') {
             <div class="status-banner preview-banner">
               <mat-icon>warning</mat-icon>
@@ -136,7 +155,10 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
             <div class="status-banner warning-banner">
               <mat-icon>info</mat-icon>
               <span>
-                評核人數不足（{{ currentSnapshot()!.validEvaluatorCount }} 人），結果僅供參考
+                評核人數不足（{{
+                  currentSnapshot()!.validEvaluatorCount
+                }}
+                人），結果僅供參考
               </span>
             </div>
           }
@@ -148,21 +170,31 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
             </mat-card-header>
             <mat-card-content>
               <div class="comment-stats">
-                <span class="stat-chip">整體評語 {{ currentComments().length }} 則</span>
-                <span class="stat-chip">具體回饋 {{ feedbackInsightCount() }} 則</span>
+                <span class="stat-chip"
+                  >整體評語 {{ currentComments().length }} 則</span
+                >
+                <span class="stat-chip"
+                  >具體回饋 {{ feedbackInsightCount() }} 則</span
+                >
               </div>
 
-              @if (currentComments().length > 0 || currentFeedbackInsights().length > 0) {
+              @if (
+                currentComments().length > 0 ||
+                currentFeedbackInsights().length > 0
+              ) {
                 <div
                   #insightsScrollPanel
                   class="insights-scroll-panel"
                   (mouseenter)="onInsightsHover(true)"
-                  (mouseleave)="onInsightsHover(false)">
+                  (mouseleave)="onInsightsHover(false)"
+                >
                   @if (currentComments().length > 0) {
                     <div class="section-heading">整體評語</div>
                     @for (comment of currentComments(); track $index) {
                       <div class="insight-item">
-                        <div class="feedback-meta">整體評語 {{ $index + 1 }}</div>
+                        <div class="feedback-meta">
+                          整體評語 {{ $index + 1 }}
+                        </div>
                         <div class="feedback-text">{{ comment }}</div>
                       </div>
                     }
@@ -170,16 +202,25 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
 
                   @if (currentFeedbackInsights().length > 0) {
                     <div class="section-heading">具體回饋</div>
-                    @for (insight of currentFeedbackInsights(); track insight.questionKey + insight.feedback + $index) {
+                    @for (
+                      insight of currentFeedbackInsights();
+                      track insight.questionKey + insight.feedback + $index
+                    ) {
                       <div class="insight-item">
-                        <div class="feedback-meta">{{ insight.questionLabel }}・{{ insight.attributeLabel }}</div>
+                        <div class="feedback-meta">
+                          {{ insight.questionLabel }}・{{
+                            insight.attributeLabel
+                          }}
+                        </div>
                         <div class="feedback-text">{{ insight.feedback }}</div>
                       </div>
                     }
                   }
                 </div>
               } @else {
-                <p class="feedback-empty">本期尚無可顯示的整體評語與具體回饋。</p>
+                <p class="feedback-empty">
+                  本期尚無可顯示的整體評語與具體回饋。
+                </p>
               }
             </mat-card-content>
           </mat-card>
@@ -188,34 +229,50 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
           <div class="score-mode-toggle">
             <mat-slide-toggle
               [checked]="showRawScores()"
-              (change)="showRawScores.set($event.checked)">
-              {{ showRawScores() ? '顯示加總平均分數（原始）' : '顯示 Z-score 校正分數' }}
+              (change)="showRawScores.set($event.checked)"
+            >
+              {{
+                showRawScores()
+                  ? '顯示加總平均分數（原始）'
+                  : '顯示 Z-score 校正分數'
+              }}
             </mat-slide-toggle>
             @if (showRawScores() && !hasRawData()) {
-              <span class="no-raw-hint">⚠ 此週期尚無加總平均分數資料，請聯繫管理者進行結算</span>
+              <span class="no-raw-hint"
+                >⚠ 此週期尚無加總平均分數資料，請聯繫管理者進行結算</span
+              >
             }
           </div>
 
           <!-- 基本資訊卡 -->
           <mat-card class="info-card">
             <mat-card-header>
-              <mat-card-title>本期概覽{{ showRawScores() ? '（加總平均）' : '（Z-score 校正）' }}</mat-card-title>
+              <mat-card-title
+                >本期概覽{{
+                  showRawScores() ? '（加總平均）' : '（Z-score 校正）'
+                }}</mat-card-title
+              >
             </mat-card-header>
             <mat-card-content>
               <div class="info-grid">
                 <div class="info-item">
                   <span class="info-label">職業原型</span>
                   <app-career-archetype-badge
-                    [archetypes]="currentSnapshot()!.careerArchetypes" />
+                    [archetypes]="currentSnapshot()!.careerArchetypes"
+                  />
                 </div>
                 <div class="info-item">
                   <span class="info-label">綜合總分</span>
-                  <span class="total-score">{{ safeScore(displayTotalScore()) }}</span>
+                  <span class="total-score">{{
+                    safeScore(displayTotalScore())
+                  }}</span>
                   <span class="total-score-max">/ 60</span>
                 </div>
                 <div class="info-item">
                   <span class="info-label">有效評核人數</span>
-                  <span class="evaluator-count">{{ currentSnapshot()!.validEvaluatorCount }} 人</span>
+                  <span class="evaluator-count"
+                    >{{ currentSnapshot()!.validEvaluatorCount }} 人</span
+                  >
                 </div>
               </div>
             </mat-card-content>
@@ -224,22 +281,33 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
           <!-- 雷達圖 -->
           <mat-card class="chart-card radar-card">
             <mat-card-header>
-              <mat-card-title>六大職場屬性雷達圖{{ showRawScores() ? '（加總平均）' : '' }}</mat-card-title>
-              <mat-card-subtitle>及格線（橘色虛線）= 6 分；紅色圓點 = 低於及格</mat-card-subtitle>
+              <mat-card-title
+                >六大職場屬性{{
+                  showRawScores() ? '（加總平均）' : ''
+                }}</mat-card-title
+              >
+              <mat-card-subtitle>分數範圍 0–10；6 分為及格線</mat-card-subtitle>
             </mat-card-header>
             <mat-card-content class="radar-content">
-              <app-radar-chart
-                [axes]="currentRadarAxes()"
-                [maxValue]="10"
-                [size]="300"
-                [showWarning]="true" />
               <div class="attribute-details">
                 @for (key of attributeKeys; track key) {
                   <div class="attribute-row">
                     <span class="attr-key">{{ key }}</span>
                     <span class="attr-label">{{ getAttributeLabel(key) }}</span>
-                    <span class="attr-score"
-                      [class.below-passing]="safeNum(displayAttributes()[key]) < 6">
+                    <meter
+                      min="0"
+                      max="10"
+                      low="6"
+                      optimum="10"
+                      [value]="safeNum(displayAttributes()[key])"
+                      [attr.aria-label]="getAttributeLabel(key)"
+                    ></meter
+                    ><span
+                      class="attr-score"
+                      [class.below-passing]="
+                        safeNum(displayAttributes()[key]) < 6
+                      "
+                    >
                       {{ safeScore(displayAttributes()[key]) }}
                     </span>
                   </div>
@@ -264,14 +332,17 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
               }
             </mat-card-content>
           </mat-card>
-
         }
 
         <!-- 跨週期趨勢折線圖 -->
         @if (trendData().length > 0) {
           <mat-card class="chart-card trend-card">
             <mat-card-header>
-              <mat-card-title>歷史成長趨勢{{ showRawScores() ? '（加總平均）' : '' }}</mat-card-title>
+              <mat-card-title
+                >歷史成長趨勢{{
+                  showRawScores() ? '（加總平均）' : ''
+                }}</mat-card-title
+              >
               <mat-card-subtitle>各週期六大屬性分數變化</mat-card-subtitle>
             </mat-card-header>
             <mat-card-content>
@@ -279,7 +350,8 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
                 [data]="trendData()"
                 [width]="520"
                 [height]="260"
-                [selectedCycleLabel]="selectedCycleId() ?? ''" />
+                [selectedCycleLabel]="selectedCycleId() ?? ''"
+              />
             </mat-card-content>
           </mat-card>
         }
@@ -287,287 +359,297 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
 
       <app-user-journey-timeline
         [userId]="userId"
-        [eventPermissions]="adminEventPermissions" />
+        [eventPermissions]="adminEventPermissions"
+      />
     </div>
   `,
-  styles: [`
-    :host {
-      display: block;
-    }
-
-    .embed-container {
-      padding: 16px 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .loading-state {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      padding: 32px;
-      color: #666;
-    }
-
-    .empty-state-card {
-      margin: 16px 0;
-    }
-
-    .empty-state {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 24px;
-      gap: 8px;
-      color: #666;
-    }
-
-    .empty-icon {
-      font-size: 40px;
-      height: 40px;
-      width: 40px;
-      color: #ccc;
-    }
-
-    .empty-title {
-      font-size: 16px;
-      font-weight: 500;
-      margin: 0;
-      text-align: center;
-    }
-
-    .cycle-selector-section {
-      display: flex;
-      align-items: center;
-    }
-
-    .cycle-selector {
-      min-width: 220px;
-    }
-
-    .status-banner {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 16px;
-      border-radius: 6px;
-      font-size: 14px;
-
-      mat-icon {
-        font-size: 18px;
-        height: 18px;
-        width: 18px;
+  styles: [
+    `
+      :host {
+        display: block;
       }
-    }
 
-    .preview-banner {
-      background-color: #FFF8E1;
-      color: #E65100;
-      border: 1px solid #FFE0B2;
-    }
+      .embed-container {
+        padding: 16px 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
 
-    .warning-banner {
-      background-color: #FFF3E0;
-      color: #BF360C;
-      border: 1px solid #FFCCBC;
-    }
+      .loading-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 32px;
+        color: #666;
+      }
 
-    .info-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 24px;
-      padding-top: 8px;
-    }
+      .empty-state-card {
+        margin: 16px 0;
+      }
 
-    .info-item {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
+      .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 24px;
+        gap: 8px;
+        color: #666;
+      }
 
-    .info-label {
-      font-size: 12px;
-      color: #666;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
+      .empty-icon {
+        font-size: 40px;
+        height: 40px;
+        width: 40px;
+        color: #ccc;
+      }
 
-    .total-score {
-      font-size: 26px;
-      font-weight: 700;
-      color: #1A73E8;
-    }
+      .empty-title {
+        font-size: 16px;
+        font-weight: 500;
+        margin: 0;
+        text-align: center;
+      }
 
-    .total-score-max {
-      font-size: 13px;
-      color: #999;
-    }
+      .cycle-selector-section {
+        display: flex;
+        align-items: center;
+      }
 
-    .evaluator-count {
-      font-size: 16px;
-      font-weight: 500;
-      color: #333;
-    }
+      .cycle-selector {
+        min-width: 220px;
+      }
 
-    .chart-card mat-card-content {
-      padding-top: 8px;
-    }
+      .status-banner {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-radius: 6px;
+        font-size: 14px;
 
-    .radar-content {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 24px;
-      align-items: flex-start;
-    }
+        mat-icon {
+          font-size: 18px;
+          height: 18px;
+          width: 18px;
+        }
+      }
 
-    .attribute-details {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      min-width: 180px;
-    }
+      .preview-banner {
+        background-color: #fff8e1;
+        color: #e65100;
+        border: 1px solid #ffe0b2;
+      }
 
-    .attribute-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+      .warning-banner {
+        background-color: #fff3e0;
+        color: #bf360c;
+        border: 1px solid #ffccbc;
+      }
 
-    .attr-key {
-      font-weight: 700;
-      font-size: 13px;
-      color: #555;
-      min-width: 36px;
-    }
+      .info-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        padding-top: 8px;
+      }
 
-    .attr-label {
-      font-size: 13px;
-      color: #666;
-      flex: 1;
-    }
+      .info-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
 
-    .attr-score {
-      font-size: 14px;
-      font-weight: 500;
-      color: #333;
-      min-width: 40px;
-      text-align: right;
-    }
+      .info-label {
+        font-size: 12px;
+        color: #666;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
 
-    .attr-score.below-passing {
-      color: #EA4335;
-    }
+      .total-score {
+        font-size: 26px;
+        font-weight: 700;
+        color: #1a73e8;
+      }
 
-    .rank-description {
-      padding: 4px 0;
-    }
+      .total-score-max {
+        font-size: 13px;
+        color: #999;
+      }
 
-    .rank-title {
-      font-size: 16px;
-      font-weight: 600;
-      color: #333;
-      margin: 0 0 8px;
-    }
+      .evaluator-count {
+        font-size: 16px;
+        font-weight: 500;
+        color: #333;
+      }
 
-    .rank-desc {
-      font-size: 14px;
-      color: #555;
-      line-height: 1.7;
-      margin: 0;
-    }
+      .chart-card mat-card-content {
+        padding-top: 8px;
+      }
 
-    .rank-not-set {
-      font-size: 14px;
-      color: #999;
-      font-style: italic;
-    }
+      .radar-content {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        align-items: flex-start;
+      }
 
-    .comment-analysis-card mat-card-content {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+      .attribute-details {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        width: 100%;
+        min-width: 0;
+      }
 
-    .comment-stats {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+      meter {
+        width: 100%;
+        min-width: 48px;
+        accent-color: var(--app-primary);
+      }
+      .attribute-row {
+        display: grid;
+        grid-template-columns: 36px 64px minmax(40px, 1fr) 48px;
+        align-items: center;
+        gap: 8px;
+      }
 
-    .stat-chip {
-      font-size: 12px;
-      color: #355070;
-      background: #eef2f7;
-      border-radius: 999px;
-      padding: 4px 10px;
-    }
+      .attr-key {
+        font-weight: 700;
+        font-size: 13px;
+        color: #555;
+        min-width: 36px;
+      }
 
-    .insights-scroll-panel {
-      max-height: 260px;
-      overflow-y: auto;
-      padding-right: 4px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      scrollbar-width: thin;
-    }
+      .attr-label {
+        font-size: 13px;
+        color: #666;
+        flex: 1;
+      }
 
-    .section-heading {
-      position: sticky;
-      top: 0;
-      z-index: 1;
-      width: fit-content;
-      font-size: 12px;
-      color: #1a4f63;
-      background: #dff1f6;
-      border-radius: 999px;
-      padding: 2px 8px;
-    }
+      .attr-score {
+        font-size: 14px;
+        font-weight: 500;
+        color: #333;
+        min-width: 40px;
+        text-align: right;
+      }
 
-    .insight-item {
-      padding: 8px 10px;
-      border-left: 3px solid #9ccfd8;
-      background: #f7fbfc;
-      border-radius: 4px;
-    }
+      .attr-score.below-passing {
+        color: #ea4335;
+      }
 
-    .feedback-meta {
-      font-size: 12px;
-      color: #54707d;
-      margin-bottom: 2px;
-    }
+      .rank-description {
+        padding: 4px 0;
+      }
 
-    .feedback-text {
-      font-size: 13px;
-      line-height: 1.5;
-      color: #1f2937;
-      white-space: pre-wrap;
-    }
+      .rank-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #333;
+        margin: 0 0 8px;
+      }
 
-    .feedback-empty {
-      margin: 0;
-      font-size: 13px;
-      color: #8b728e;
-    }
+      .rank-desc {
+        font-size: 14px;
+        color: #555;
+        line-height: 1.7;
+        margin: 0;
+      }
 
-    .score-mode-toggle {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
+      .rank-not-set {
+        font-size: 14px;
+        color: #999;
+        font-style: italic;
+      }
 
-    .no-raw-hint {
-      font-size: 12px;
-      color: #E65100;
-    }
+      .comment-analysis-card mat-card-content {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
 
-    .trend-card mat-card-content {
-      overflow-x: auto;
-    }
-  `],
+      .comment-stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .stat-chip {
+        font-size: 12px;
+        color: #355070;
+        background: #eef2f7;
+        border-radius: 999px;
+        padding: 4px 10px;
+      }
+
+      .insights-scroll-panel {
+        max-height: 260px;
+        overflow-y: auto;
+        padding-right: 4px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        scrollbar-width: thin;
+      }
+
+      .section-heading {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        width: fit-content;
+        font-size: 12px;
+        color: #1a4f63;
+        background: #dff1f6;
+        border-radius: 999px;
+        padding: 2px 8px;
+      }
+
+      .insight-item {
+        padding: 8px 10px;
+        border-left: 3px solid #9ccfd8;
+        background: #f7fbfc;
+        border-radius: 4px;
+      }
+
+      .feedback-meta {
+        font-size: 12px;
+        color: #54707d;
+        margin-bottom: 2px;
+      }
+
+      .feedback-text {
+        font-size: 13px;
+        line-height: 1.5;
+        color: #1f2937;
+        white-space: pre-wrap;
+      }
+
+      .feedback-empty {
+        margin: 0;
+        font-size: 13px;
+        color: #8b728e;
+      }
+
+      .score-mode-toggle {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .no-raw-hint {
+        font-size: 12px;
+        color: #e65100;
+      }
+
+      .trend-card mat-card-content {
+        overflow-x: auto;
+      }
+    `,
+  ],
 })
 export class UserAttributeReportEmbedComponent implements OnInit, OnDestroy {
   @Input({ required: true }) userId!: string;
@@ -593,11 +675,12 @@ export class UserAttributeReportEmbedComponent implements OnInit, OnDestroy {
   @ViewChild('insightsScrollPanel')
   set insightsScrollPanel(ref: ElementRef<HTMLDivElement> | undefined) {
     this.insightsPanelElement = ref?.nativeElement ?? null;
-    this.ensureInsightsAutoScroll();
   }
 
   allSnapshots = signal<UserAttributeSnapshot[]>([]);
-  allCycles = toSignal(this.cycleService.getCycles(), { initialValue: [] as EvaluationCycle[] });
+  allCycles = toSignal(this.cycleService.getCycles(), {
+    initialValue: [] as EvaluationCycle[],
+  });
 
   hasSnapshots = computed(() => this.allSnapshots().length > 0);
 
@@ -615,7 +698,9 @@ export class UserAttributeReportEmbedComponent implements OnInit, OnDestroy {
     return this.currentSnapshot()?.feedbackInsights ?? [];
   });
 
-  feedbackInsightCount = computed<number>(() => this.currentFeedbackInsights().length);
+  feedbackInsightCount = computed<number>(
+    () => this.currentFeedbackInsights().length,
+  );
 
   /** 是否有原始加總平均分數資料 */
   hasRawData = computed<boolean>(() => {
@@ -631,7 +716,9 @@ export class UserAttributeReportEmbedComponent implements OnInit, OnDestroy {
     if (this.showRawScores() && snapshot.rawAttributes) {
       return snapshot.rawAttributes;
     }
-    return snapshot.attributes ?? { EXE: 0, INS: 0, ADP: 0, COL: 0, STB: 0, INN: 0 };
+    return (
+      snapshot.attributes ?? { EXE: 0, INS: 0, ADP: 0, COL: 0, STB: 0, INN: 0 }
+    );
   });
 
   /** 目前顯示的總分（依 toggle 切換） */
@@ -660,9 +747,17 @@ export class UserAttributeReportEmbedComponent implements OnInit, OnDestroy {
     const useRaw = this.showRawScores();
     return [...this.allSnapshots()].reverse().map((s) => ({
       cycleLabel: s.cycleId,
-      scores: (useRaw && s.rawAttributes)
-        ? s.rawAttributes
-        : (s.attributes ?? { EXE: 0, INS: 0, ADP: 0, COL: 0, STB: 0, INN: 0 }),
+      scores:
+        useRaw && s.rawAttributes
+          ? s.rawAttributes
+          : (s.attributes ?? {
+              EXE: 0,
+              INS: 0,
+              ADP: 0,
+              COL: 0,
+              STB: 0,
+              INN: 0,
+            }),
     }));
   });
 
@@ -673,21 +768,25 @@ export class UserAttributeReportEmbedComponent implements OnInit, OnDestroy {
   });
 
   private readonly cycleNameById = computed<Record<string, string>>(() => {
-    return this.allCycles().reduce((acc, cycle) => {
-      acc[cycle.id] = cycle.name;
-      return acc;
-    }, {} as Record<string, string>);
+    return this.allCycles().reduce(
+      (acc, cycle) => {
+        acc[cycle.id] = cycle.name;
+        return acc;
+      },
+      {} as Record<string, string>,
+    );
   });
 
   ngOnInit(): void {
-    this.snapshotService.getSnapshotsByUserId(this.userId).subscribe((snapshots) => {
-      this.isLoading.set(false);
-      this.allSnapshots.set(snapshots);
-      if (snapshots.length > 0 && !this.selectedCycleId()) {
-        this.selectedCycleId.set(snapshots[0].cycleId);
-      }
-      this.ensureInsightsAutoScroll();
-    });
+    this.snapshotService
+      .getSnapshotsByUserId(this.userId)
+      .subscribe((snapshots) => {
+        this.isLoading.set(false);
+        this.allSnapshots.set(snapshots);
+        if (snapshots.length > 0 && !this.selectedCycleId()) {
+          this.selectedCycleId.set(snapshots[0].cycleId);
+        }
+      });
   }
 
   ngOnDestroy(): void {
@@ -706,30 +805,6 @@ export class UserAttributeReportEmbedComponent implements OnInit, OnDestroy {
 
   onInsightsHover(isHovered: boolean): void {
     this.isInsightsHovered = isHovered;
-  }
-
-  private ensureInsightsAutoScroll(): void {
-    if (this.insightsAutoScrollTimer) {
-      return;
-    }
-
-    this.insightsAutoScrollTimer = setInterval(() => {
-      const panel = this.insightsPanelElement;
-      if (!panel || this.isInsightsHovered) {
-        return;
-      }
-
-      const maxScrollTop = panel.scrollHeight - panel.clientHeight;
-      if (maxScrollTop <= 0) {
-        return;
-      }
-
-      if (panel.scrollTop >= maxScrollTop - 1) {
-        panel.scrollTop = 0;
-      } else {
-        panel.scrollTop += 0.4;
-      }
-    }, 40);
   }
 
   getCycleLabel(cycleId: string): string {

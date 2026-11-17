@@ -5,7 +5,10 @@
     (ngSubmit)="updateLicense()"
     novalidate
   >
-    <h3 class="pt-3 text-center">系統設定</h3>
+    <header class="app-page-heading">
+      <h1>系統設定</h1>
+      <p>維護授權與出勤規則</p>
+    </header>
     <!-- 目前在職人數由 users 集合即時計算，不儲存於 systemConfig/license -->
     <mat-form-field appearance="outline">
       <mat-label>目前在職人數</mat-label>
@@ -33,18 +36,25 @@
     >
 
     <section formArrayName="overtimePriorityReplacedByLeave">
-      <h6>加班抵銷事假</h6> 
+      <h6>加班抵銷事假</h6>
       @for (reasonPriority of reasonPriorityList; track reasonPriority.value) {
-      <p>
-        <mat-checkbox [formControlName]="$index">{{
-          reasonPriority.text
-        }}</mat-checkbox>
-      </p>
+        <p>
+          <mat-checkbox [formControlName]="$index">{{
+            reasonPriority.text
+          }}</mat-checkbox>
+        </p>
       }
     </section>
     <hr />
 
-    <button type="submit" mat-flat-button [disabled]="configForm.invalid">
+    @if (saveError) {
+      <p role="alert" class="text-danger">{{ saveError }}</p>
+    }
+    <button
+      type="submit"
+      mat-flat-button
+      [disabled]="configForm.invalid || saving"
+    >
       更新
     </button>
   </form>

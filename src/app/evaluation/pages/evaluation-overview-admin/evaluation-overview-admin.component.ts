@@ -66,7 +66,14 @@ const SORT_FIELDS: { value: SortField; label: string }[] = [
   { value: 'INN', label: 'INN 創新力' },
 ];
 
-const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'];
+const ATTRIBUTE_KEYS: AttributeKey[] = [
+  'EXE',
+  'INS',
+  'ADP',
+  'COL',
+  'STB',
+  'INN',
+];
 
 // ── 受評者卡片資料結構 ────────────────────────────────────────────────────────
 
@@ -102,7 +109,6 @@ interface EvaluateeCard {
   ],
   template: `
     <div class="page-container">
-
       <!-- 頁面標題 -->
       <div class="page-header">
         <h1 class="page-title">
@@ -119,10 +125,17 @@ interface EvaluateeCard {
               <mat-label>選擇考核週期</mat-label>
               <mat-select
                 [value]="selectedCycleId()"
-                (selectionChange)="onCycleChange($event.value)">
+                (selectionChange)="onCycleChange($event.value)"
+              >
                 @for (cycle of cycles(); track cycle.id) {
                   <mat-option [value]="cycle.id">
-                    {{ cycle.name }}（{{ cycle.status === 'closed' ? '已關閉' : cycle.status === 'expired_pending' ? '待確認' : '進行中' }}）
+                    {{ cycle.name }}（{{
+                      cycle.status === 'closed'
+                        ? '已關閉'
+                        : cycle.status === 'expired_pending'
+                          ? '待確認'
+                          : '進行中'
+                    }}）
                   </mat-option>
                 }
               </mat-select>
@@ -134,13 +147,16 @@ interface EvaluateeCard {
                 mat-raised-button
                 color="warn"
                 [disabled]="selectedCycle()!.status === 'closed' || isClosing()"
-                (click)="closeAndPublish()">
+                (click)="closeAndPublish()"
+              >
                 @if (isClosing()) {
                   <mat-spinner diameter="16" />
                 } @else {
                   <mat-icon>publish</mat-icon>
                 }
-                {{ selectedCycle()!.status === 'closed' ? '已發布' : '結束並發布' }}
+                {{
+                  selectedCycle()!.status === 'closed' ? '已發布' : '結束並發布'
+                }}
               </button>
 
               <!-- 重新計算加總平均分數 -->
@@ -148,7 +164,8 @@ interface EvaluateeCard {
                 mat-stroked-button
                 color="primary"
                 [disabled]="isRecalculating()"
-                (click)="recalculateRawScores()">
+                (click)="recalculateRawScores()"
+              >
                 @if (isRecalculating()) {
                   <mat-spinner diameter="16" />
                 } @else {
@@ -162,7 +179,8 @@ interface EvaluateeCard {
                 mat-stroked-button
                 color="primary"
                 [disabled]="isRecalculatingArchetypes()"
-                (click)="recalculateCareerArchetypes()">
+                (click)="recalculateCareerArchetypes()"
+              >
                 @if (isRecalculatingArchetypes()) {
                   <mat-spinner diameter="16" />
                 } @else {
@@ -177,12 +195,12 @@ interface EvaluateeCard {
           @if (selectedCycle()) {
             <div class="progress-section">
               <div class="progress-label">
-                完成率：{{ selectedCycle()!.completedAssignments }} / {{ selectedCycle()!.totalAssignments }} 份
-                （{{ completionRate() | number: '1.0-0' }}%）
+                完成率：{{ selectedCycle()!.completedAssignments }} /
+                {{ selectedCycle()!.totalAssignments }} 份 （{{
+                  completionRate() | number: '1.0-0'
+                }}%）
               </div>
-              <mat-progress-bar
-                mode="determinate"
-                [value]="completionRate()" />
+              <mat-progress-bar mode="determinate" [value]="completionRate()" />
             </div>
           }
         </mat-card-content>
@@ -198,13 +216,11 @@ interface EvaluateeCard {
             </div>
           </mat-card-content>
         </mat-card>
-
       } @else if (isLoadingSnapshots()) {
         <div class="loading-state">
           <mat-spinner diameter="40"></mat-spinner>
           <p>載入考評資料中…</p>
         </div>
-
       } @else if (evaluateeCards().length === 0) {
         <!-- 無快照空狀態 -->
         <mat-card class="empty-state-card">
@@ -215,42 +231,53 @@ interface EvaluateeCard {
             </div>
           </mat-card-content>
         </mat-card>
-
       } @else {
-
         <!-- 排名視圖控制項 -->
         <mat-card class="ranking-control-card">
           <mat-card-content>
             <div class="ranking-row">
               <mat-slide-toggle
                 [checked]="rankingViewEnabled()"
-                (change)="rankingViewEnabled.set($event.checked)">
+                (change)="rankingViewEnabled.set($event.checked)"
+              >
                 開啟排名視圖
               </mat-slide-toggle>
 
               <mat-slide-toggle
                 [checked]="showRawScores()"
-                (change)="showRawScores.set($event.checked)">
+                (change)="showRawScores.set($event.checked)"
+              >
                 {{ showRawScores() ? '加總平均分數' : 'Z-score 校正分數' }}
               </mat-slide-toggle>
 
               @if (rankingViewEnabled()) {
-                <mat-form-field appearance="outline" class="sort-field-selector">
+                <mat-form-field
+                  appearance="outline"
+                  class="sort-field-selector"
+                >
                   <mat-label>排序欄位</mat-label>
                   <mat-select
                     [value]="sortField()"
-                    (selectionChange)="sortField.set($event.value)">
+                    (selectionChange)="sortField.set($event.value)"
+                  >
                     @for (field of sortFields; track field.value) {
-                      <mat-option [value]="field.value">{{ field.label }}</mat-option>
+                      <mat-option [value]="field.value">{{
+                        field.label
+                      }}</mat-option>
                     }
                   </mat-select>
                 </mat-form-field>
 
                 <button
                   mat-icon-button
-                  [matTooltip]="sortOrder() === 'desc' ? '目前：由高到低' : '目前：由低到高'"
-                  (click)="toggleSortOrder()">
-                  <mat-icon>{{ sortOrder() === 'desc' ? 'arrow_downward' : 'arrow_upward' }}</mat-icon>
+                  [matTooltip]="
+                    sortOrder() === 'desc' ? '目前：由高到低' : '目前：由低到高'
+                  "
+                  (click)="toggleSortOrder()"
+                >
+                  <mat-icon>{{
+                    sortOrder() === 'desc' ? 'arrow_downward' : 'arrow_upward'
+                  }}</mat-icon>
                 </button>
               }
             </div>
@@ -259,27 +286,32 @@ interface EvaluateeCard {
 
         <!-- 受評者卡片清單 -->
         <div class="evaluatee-list">
-          @for (card of sortedCards(); track card.snapshot.userId; let i = $index) {
-            <mat-card
-              class="evaluatee-card"
-              [class.anomaly]="hasAnomaly(card)">
-
+          @for (
+            card of sortedCards();
+            track card.snapshot.userId;
+            let i = $index
+          ) {
+            <mat-card class="evaluatee-card" [class.anomaly]="hasAnomaly(card)">
               <mat-card-header>
                 <div class="card-header-row">
-
                   <!-- 排名（排名視圖開啟時） -->
                   @if (rankingViewEnabled()) {
                     <span class="rank-badge">#{{ i + 1 }}</span>
                   }
 
-                  <mat-card-title class="evaluatee-name">{{ card.evaluateeName }}</mat-card-title>
+                  <mat-card-title class="evaluatee-name">{{
+                    card.evaluateeName
+                  }}</mat-card-title>
 
                   <!-- 異常標記 -->
                   @if (hasAnomaly(card)) {
                     <mat-icon
                       class="anomaly-icon"
                       color="warn"
-                      [matTooltip]="'此考評結果包含異常標記（互惠高分對/離群評核者）'">
+                      [matTooltip]="
+                        '此考評結果包含異常標記（互惠高分對/離群評核者）'
+                      "
+                    >
                       warning
                     </mat-icon>
                   }
@@ -288,21 +320,26 @@ interface EvaluateeCard {
 
                   <!-- 評核人數 -->
                   <span class="evaluator-count-badge">
-                  {{ card.snapshot.validEvaluatorCount }} 位評核
+                    {{ card.snapshot.validEvaluatorCount }} 位評核
                   </span>
                 </div>
               </mat-card-header>
 
               <mat-card-content>
                 <div class="card-body">
-
                   <!-- 職業原型 -->
-                  <app-career-archetype-badge [archetypes]="card.snapshot.careerArchetypes" />
+                  <app-career-archetype-badge
+                    [archetypes]="card.snapshot.careerArchetypes"
+                  />
 
                   <!-- 總分 -->
                   <div class="score-row">
-                    <span class="score-label">總分{{ showRawScores() ? '（加總平均）' : '' }}</span>
-                    <span class="score-value">{{ getDisplayTotalScore(card).toFixed(2) }}</span>
+                    <span class="score-label"
+                      >總分{{ showRawScores() ? '（加總平均）' : '' }}</span
+                    >
+                    <span class="score-value">{{
+                      getDisplayTotalScore(card).toFixed(2)
+                    }}</span>
                   </div>
 
                   <!-- 六大屬性分數 -->
@@ -310,8 +347,12 @@ interface EvaluateeCard {
                     @for (key of attributeKeys; track key) {
                       <div class="attr-item">
                         <span class="attr-key">{{ key }}</span>
-                        <span class="attr-score"
-                          [class.below-passing]="getDisplayAttrValue(card, key) < 6">
+                        <span
+                          class="attr-score"
+                          [class.below-passing]="
+                            getDisplayAttrValue(card, key) < 6
+                          "
+                        >
                           {{ getDisplayAttrValue(card, key).toFixed(2) }}
                         </span>
                       </div>
@@ -325,17 +366,27 @@ interface EvaluateeCard {
                     <button
                       mat-button
                       color="primary"
-                      (click)="toggleExpandCard(card)">
-                      <mat-icon>{{ card.isExpanded ? 'expand_less' : 'expand_more' }}</mat-icon>
-                      {{ card.isExpanded ? '收合考評表明細' : '展開考評表明細' }}
+                      (click)="toggleExpandCard(card)"
+                    >
+                      <mat-icon>{{
+                        card.isExpanded ? 'expand_less' : 'expand_more'
+                      }}</mat-icon>
+                      {{
+                        card.isExpanded ? '收合考評表明細' : '展開考評表明細'
+                      }}
                     </button>
 
                     <button
                       mat-button
                       color="primary"
-                      [disabled]="recalculatingEvaluateeUid() === card.snapshot.userId"
-                      (click)="recalculateCareerArchetypeForEvaluatee(card)">
-                      @if (recalculatingEvaluateeUid() === card.snapshot.userId) {
+                      [disabled]="
+                        recalculatingEvaluateeUid() === card.snapshot.userId
+                      "
+                      (click)="recalculateCareerArchetypeForEvaluatee(card)"
+                    >
+                      @if (
+                        recalculatingEvaluateeUid() === card.snapshot.userId
+                      ) {
                         <mat-spinner diameter="14" />
                       } @else {
                         <mat-icon>auto_fix_high</mat-icon>
@@ -346,7 +397,10 @@ interface EvaluateeCard {
                     <span class="recalc-time">
                       最近一次重算：
                       @if (card.snapshot.computedAt) {
-                        {{ card.snapshot.computedAt | firestoreTimestamp:'yyyy-MM-dd HH:mm:ss' }}
+                        {{
+                          card.snapshot.computedAt
+                            | firestoreTimestamp: 'yyyy-MM-dd HH:mm:ss'
+                        }}
                       } @else {
                         尚未重算
                       }
@@ -370,14 +424,24 @@ interface EvaluateeCard {
                       @for (form of card.forms; track form.id) {
                         <div class="form-detail-card">
                           <div class="form-header">
-                            <span class="evaluator-label">評核者：{{ form.evaluatorUid }}</span>
+                            <span class="evaluator-label"
+                              >評核者：{{ form.evaluatorUid }}</span
+                            >
 
                             <!-- 異常標記 -->
-                            @if (form.anomalyFlags.reciprocalHighScore || form.anomalyFlags.outlierEvaluator) {
+                            @if (
+                              form.anomalyFlags.reciprocalHighScore ||
+                              form.anomalyFlags.outlierEvaluator
+                            ) {
                               <span
                                 class="form-anomaly-badge"
-                                [matTooltip]="'此評核表已被標記為異常（互惠高分對/離群評核者）'">
-                                <mat-icon color="warn" class="small-icon">warning</mat-icon>
+                                [matTooltip]="
+                                  '此評核表已被標記為異常（互惠高分對/離群評核者）'
+                                "
+                              >
+                                <mat-icon color="warn" class="small-icon"
+                                  >warning</mat-icon
+                                >
                                 異常
                               </span>
                             }
@@ -386,14 +450,18 @@ interface EvaluateeCard {
                           <!-- 10 題分數摘要 -->
                           <div class="form-scores">
                             @for (q of questionKeys; track q) {
-                              <span class="q-score">{{ q }}: {{ form.scores[q] }}</span>
+                              <span class="q-score"
+                                >{{ q }}: {{ form.scores[q] }}</span
+                              >
                             }
                           </div>
 
                           <!-- 整體評語 -->
                           <div class="form-comment">
                             <span class="comment-label">整體評語：</span>
-                            <span class="comment-text">{{ form.overallComment }}</span>
+                            <span class="comment-text">{{
+                              form.overallComment
+                            }}</span>
                           </div>
                         </div>
                       }
@@ -407,323 +475,370 @@ interface EvaluateeCard {
       }
     </div>
   `,
-  styles: [`
-    :host {
-      display: block;
-    }
+  styles: [
+    `
+      :host {
+        display: block;
+        color: var(--app-text);
+      }
+      .page-container {
+        width: 100%;
+      }
+      .page-title {
+        font-size: 36px;
+        font-weight: 700;
+      }
+      @media (max-width: 767px) {
+        .page-title {
+          font-size: 30px;
+        }
+      }
 
-    .page-container {
-      max-width: 1000px;
-      margin: 0 auto;
-      padding: 24px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
+      :host {
+        display: block;
+      }
 
-    .page-header {
-      margin-bottom: 4px;
-    }
+      .page-container {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
 
-    .page-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 24px;
-      font-weight: 500;
-      margin: 0;
-    }
+      .page-header {
+        margin-bottom: 4px;
+      }
 
-    .title-icon {
-      font-size: 28px;
-      height: 28px;
-      width: 28px;
-      color: #1A73E8;
-    }
+      .page-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 24px;
+        font-weight: 500;
+        margin: 0;
+      }
 
-    .control-card mat-card-content {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
+      .title-icon {
+        font-size: 28px;
+        height: 28px;
+        width: 28px;
+        color: #1a73e8;
+      }
 
-    .controls-row {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
+      .control-card mat-card-content {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
 
-    .cycle-selector {
-      min-width: 280px;
-    }
+      .controls-row {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
 
-    .progress-section {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
+      .cycle-selector {
+        min-width: 280px;
+      }
 
-    .progress-label {
-      font-size: 13px;
-      color: #555;
-    }
+      .progress-section {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
 
-    .loading-state {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      padding: 40px;
-      color: #666;
-    }
+      .progress-label {
+        font-size: 13px;
+        color: #555;
+      }
 
-    .empty-state-card {
-      margin: 8px 0;
-    }
+      .loading-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 40px;
+        color: #666;
+      }
 
-    .empty-state {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 32px;
-      gap: 8px;
-      color: #999;
-    }
+      .empty-state-card {
+        margin: 8px 0;
+      }
 
-    .empty-icon {
-      font-size: 40px;
-      height: 40px;
-      width: 40px;
-    }
+      .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 32px;
+        gap: 8px;
+        color: #999;
+      }
 
-    .ranking-control-card mat-card-content {
-      padding: 12px 16px;
-    }
+      .empty-icon {
+        font-size: 40px;
+        height: 40px;
+        width: 40px;
+      }
 
-    .ranking-row {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
+      .ranking-control-card mat-card-content {
+        padding: 12px 16px;
+      }
 
-    .sort-field-selector {
-      min-width: 180px;
-    }
+      .ranking-row {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
 
-    .evaluatee-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
+      .sort-field-selector {
+        min-width: 180px;
+      }
 
-    .evaluatee-card {
-      transition: box-shadow 0.2s;
-    }
+      .evaluatee-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
 
-    .evaluatee-card.anomaly {
-      border-left: 3px solid #FF9800;
-    }
+      .evaluatee-card {
+        transition: box-shadow 0.2s;
+      }
 
-    .card-header-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      width: 100%;
-      flex-wrap: wrap;
-    }
+      .evaluatee-card.anomaly {
+        border: 1px solid var(--app-pending);
+      }
 
-    .rank-badge {
-      font-size: 18px;
-      font-weight: 700;
-      color: #1A73E8;
-      min-width: 36px;
-    }
+      .card-header-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        flex-wrap: wrap;
+      }
 
-    .evaluatee-name {
-      font-size: 16px;
-    }
+      .rank-badge {
+        font-size: 18px;
+        font-weight: 700;
+        color: #1a73e8;
+        min-width: 36px;
+      }
 
-    .anomaly-icon {
-      font-size: 20px;
-      height: 20px;
-      width: 20px;
-    }
+      .evaluatee-name {
+        font-size: 16px;
+      }
 
-    .spacer {
-      flex: 1;
-    }
+      .anomaly-icon {
+        font-size: 20px;
+        height: 20px;
+        width: 20px;
+      }
 
-    .evaluator-count-badge {
-      font-size: 12px;
-      color: #666;
-      background: #f5f5f5;
-      padding: 2px 8px;
-      border-radius: 12px;
-    }
+      .spacer {
+        flex: 1;
+      }
 
-    .card-body {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+      .evaluator-count-badge {
+        font-size: 12px;
+        color: #666;
+        background: #f5f5f5;
+        padding: 2px 8px;
+        border-radius: 12px;
+      }
 
-    .score-row {
-      display: flex;
-      align-items: baseline;
-      gap: 6px;
-    }
+      .card-body {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
 
-    .score-label {
-      font-size: 12px;
-      color: #666;
-    }
+      .score-row {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+      }
 
-    .score-value {
-      font-size: 22px;
-      font-weight: 700;
-      color: #1A73E8;
-    }
+      .score-label {
+        font-size: 12px;
+        color: #666;
+      }
 
-    .attributes-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+      .score-value {
+        font-size: 22px;
+        font-weight: 700;
+        color: #1a73e8;
+      }
 
-    .attr-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-width: 56px;
-      padding: 4px 8px;
-      background: #f8f9fa;
-      border-radius: 4px;
-    }
+      .attributes-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
 
-    .attr-key {
-      font-size: 11px;
-      font-weight: 700;
-      color: #555;
-    }
+      .attr-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-width: 56px;
+        padding: 4px 8px;
+        background: #f8f9fa;
+        border-radius: 4px;
+      }
 
-    .attr-score {
-      font-size: 14px;
-      font-weight: 500;
-      color: #333;
-    }
+      .attr-key {
+        font-size: 11px;
+        font-weight: 700;
+        color: #555;
+      }
 
-    .attr-score.below-passing {
-      color: #EA4335;
-    }
+      .attr-score {
+        font-size: 14px;
+        font-weight: 500;
+        color: #333;
+      }
 
-    .expand-section {
-      margin-top: 8px;
-    }
+      .attr-score.below-passing {
+        color: #ea4335;
+      }
 
-    .expand-actions-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+      .expand-section {
+        margin-top: 8px;
+      }
 
-    .recalc-time {
-      font-size: 12px;
-      color: #666;
-    }
+      .expand-actions-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
 
-    .form-divider {
-      margin: 12px 0;
-    }
+      .recalc-time {
+        font-size: 12px;
+        color: #666;
+      }
 
-    .forms-loading {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 12px;
-      color: #666;
-      font-size: 13px;
-    }
+      .form-divider {
+        margin: 12px 0;
+      }
 
-    .no-forms {
-      font-size: 13px;
-      color: #999;
-      font-style: italic;
-      padding: 8px;
-    }
+      .forms-loading {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px;
+        color: #666;
+        font-size: 13px;
+      }
 
-    .forms-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
+      .no-forms {
+        font-size: 13px;
+        color: #999;
+        font-style: italic;
+        padding: 8px;
+      }
 
-    .form-detail-card {
-      background: #f8f9fa;
-      border-radius: 6px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+      .forms-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
 
-    .form-header {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+      .form-detail-card {
+        background: #f8f9fa;
+        border-radius: 6px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
 
-    .evaluator-label {
-      font-size: 12px;
-      color: #555;
-      font-weight: 500;
-    }
+      .form-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
 
-    .form-anomaly-badge {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      font-size: 12px;
-      color: #E65100;
-      cursor: help;
-    }
+      .evaluator-label {
+        font-size: 12px;
+        color: #555;
+        font-weight: 500;
+      }
 
-    .small-icon {
-      font-size: 16px;
-      height: 16px;
-      width: 16px;
-    }
+      .form-anomaly-badge {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        font-size: 12px;
+        color: #e65100;
+        cursor: help;
+      }
 
-    .form-scores {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+      .small-icon {
+        font-size: 16px;
+        height: 16px;
+        width: 16px;
+      }
 
-    .q-score {
-      font-size: 12px;
-      background: #e8eaf6;
-      padding: 2px 6px;
-      border-radius: 3px;
-      color: #333;
-    }
+      .form-scores {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
 
-    .form-comment {
-      font-size: 13px;
-      line-height: 1.5;
-    }
+      .q-score {
+        font-size: 12px;
+        background: #e8eaf6;
+        padding: 2px 6px;
+        border-radius: 3px;
+        color: #333;
+      }
 
-    .comment-label {
-      color: #666;
-      font-weight: 500;
-    }
+      .form-comment {
+        font-size: 13px;
+        line-height: 1.5;
+      }
 
-    .comment-text {
-      color: #333;
-    }
-  `],
+      .comment-label {
+        color: #666;
+        font-weight: 500;
+      }
+
+      .comment-text {
+        color: #333;
+      }
+      .page-container {
+        padding: 0;
+        max-width: none;
+      }
+      .page-title {
+        color: var(--app-text);
+        font-size: 36px;
+        font-weight: 700;
+      }
+      .chart-card,
+      .assignment-card {
+        border-radius: 24px;
+        box-shadow: none;
+        background: white;
+        border: 1px solid var(--app-divider);
+      }
+      @media (max-width: 767px) {
+        .page-title {
+          font-size: 30px;
+        }
+        .page-header {
+          flex-wrap: wrap;
+          gap: 16px;
+        }
+        .card-actions {
+          flex-wrap: wrap;
+        }
+      }
+    `,
+  ],
 })
 export class EvaluationOverviewAdminComponent implements OnInit {
   private readonly cycleService = inject(EvaluationCycleService);
@@ -734,7 +849,18 @@ export class EvaluationOverviewAdminComponent implements OnInit {
 
   readonly sortFields = SORT_FIELDS;
   readonly attributeKeys = ATTRIBUTE_KEYS;
-  readonly questionKeys = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'q10'] as const;
+  readonly questionKeys = [
+    'q1',
+    'q2',
+    'q3',
+    'q4',
+    'q5',
+    'q6',
+    'q7',
+    'q8',
+    'q9',
+    'q10',
+  ] as const;
 
   // ── 狀態 ──────────────────────────────────────────────────────────────────
 
@@ -751,7 +877,9 @@ export class EvaluationOverviewAdminComponent implements OnInit {
 
   // ── 資料 ──────────────────────────────────────────────────────────────────
 
-  cycles = toSignal(this.cycleService.getCycles(), { initialValue: [] as EvaluationCycle[] });
+  cycles = toSignal(this.cycleService.getCycles(), {
+    initialValue: [] as EvaluationCycle[],
+  });
   private readonly _evaluateeCards = signal<EvaluateeCard[]>([]);
   evaluateeCards = this._evaluateeCards.asReadonly();
 
@@ -783,11 +911,19 @@ export class EvaluationOverviewAdminComponent implements OnInit {
       const useRaw = this.showRawScores();
 
       if (field === 'totalScore') {
-        aVal = useRaw ? (a.snapshot.rawTotalScore ?? a.snapshot.totalScore ?? 0) : (a.snapshot.totalScore ?? 0);
-        bVal = useRaw ? (b.snapshot.rawTotalScore ?? b.snapshot.totalScore ?? 0) : (b.snapshot.totalScore ?? 0);
+        aVal = useRaw
+          ? (a.snapshot.rawTotalScore ?? a.snapshot.totalScore ?? 0)
+          : (a.snapshot.totalScore ?? 0);
+        bVal = useRaw
+          ? (b.snapshot.rawTotalScore ?? b.snapshot.totalScore ?? 0)
+          : (b.snapshot.totalScore ?? 0);
       } else {
-        const aAttrs = useRaw ? (a.snapshot.rawAttributes ?? a.snapshot.attributes) : a.snapshot.attributes;
-        const bAttrs = useRaw ? (b.snapshot.rawAttributes ?? b.snapshot.attributes) : b.snapshot.attributes;
+        const aAttrs = useRaw
+          ? (a.snapshot.rawAttributes ?? a.snapshot.attributes)
+          : a.snapshot.attributes;
+        const bAttrs = useRaw
+          ? (b.snapshot.rawAttributes ?? b.snapshot.attributes)
+          : b.snapshot.attributes;
         aVal = aAttrs?.[field] ?? 0;
         bVal = bAttrs?.[field] ?? 0;
       }
@@ -862,20 +998,25 @@ export class EvaluationOverviewAdminComponent implements OnInit {
 
     const confirmed = window.confirm(
       `確定要結束並發布週期「${this.selectedCycle()?.name}」嗎？\n` +
-      `此操作將計算所有受評者的最終 Z-score 校正分數，且無法復原。`,
+        `此操作將計算所有受評者的最終 Z-score 校正分數，且無法復原。`,
     );
     if (!confirmed) return;
 
     this.isClosing.set(true);
     try {
       await this.cycleService.closeAndPublish(cycleId);
-      this.snackBar.open('週期已成功結束並發布！快照狀態已更新為 final。', '關閉', {
-        duration: 5000,
-      });
+      this.snackBar.open(
+        '週期已成功結束並發布！快照狀態已更新為 final。',
+        '關閉',
+        {
+          duration: 5000,
+        },
+      );
       // 重新載入資料
       await this.onCycleChange(cycleId);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : '發布失敗，請稍後再試';
+      const msg =
+        error instanceof Error ? error.message : '發布失敗，請稍後再試';
       this.snackBar.open(`❌ ${msg}`, '關閉', { duration: 8000 });
     } finally {
       this.isClosing.set(false);
@@ -889,7 +1030,8 @@ export class EvaluationOverviewAdminComponent implements OnInit {
   hasAnomaly(card: EvaluateeCard): boolean {
     if (!card.forms || card.forms.length === 0) return false;
     return card.forms.some(
-      (f) => f.anomalyFlags.reciprocalHighScore || f.anomalyFlags.outlierEvaluator,
+      (f) =>
+        f.anomalyFlags.reciprocalHighScore || f.anomalyFlags.outlierEvaluator,
     );
   }
 
@@ -904,7 +1046,11 @@ export class EvaluationOverviewAdminComponent implements OnInit {
   /** 依 toggle 取得卡片的單一屬性分數 */
   getDisplayAttrValue(card: EvaluateeCard, key: AttributeKey): number {
     if (this.showRawScores()) {
-      return card.snapshot.rawAttributes?.[key] ?? card.snapshot.attributes?.[key] ?? 0;
+      return (
+        card.snapshot.rawAttributes?.[key] ??
+        card.snapshot.attributes?.[key] ??
+        0
+      );
     }
     return card.snapshot.attributes?.[key] ?? 0;
   }
@@ -916,17 +1062,20 @@ export class EvaluationOverviewAdminComponent implements OnInit {
 
     const confirmed = window.confirm(
       `確定要重新結算週期「${this.selectedCycle()?.name}」的加總平均分數嗎？\n` +
-      `此操作將從考評表重新計算所有受評者的原始平均分數。`,
+        `此操作將從考評表重新計算所有受評者的原始平均分數。`,
     );
     if (!confirmed) return;
 
     this.isRecalculating.set(true);
     try {
       await this.cycleService.recalculateRawScores(cycleId);
-      this.snackBar.open('加總平均分數已重新結算完成！', '關閉', { duration: 5000 });
+      this.snackBar.open('加總平均分數已重新結算完成！', '關閉', {
+        duration: 5000,
+      });
       await this.onCycleChange(cycleId);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : '結算失敗，請稍後再試';
+      const msg =
+        error instanceof Error ? error.message : '結算失敗，請稍後再試';
       this.snackBar.open(`❌ ${msg}`, '關閉', { duration: 8000 });
     } finally {
       this.isRecalculating.set(false);
@@ -940,17 +1089,20 @@ export class EvaluationOverviewAdminComponent implements OnInit {
 
     const confirmed = window.confirm(
       `確定要重新結算週期「${this.selectedCycle()?.name}」的職業原型嗎？\n` +
-      `此操作將依據目前分數重新判定所有受評者的職業原型。`,
+        `此操作將依據目前分數重新判定所有受評者的職業原型。`,
     );
     if (!confirmed) return;
 
     this.isRecalculatingArchetypes.set(true);
     try {
       await this.cycleService.recalculateCareerArchetypes(cycleId);
-      this.snackBar.open('職業原型已重新結算完成！', '關閉', { duration: 5000 });
+      this.snackBar.open('職業原型已重新結算完成！', '關閉', {
+        duration: 5000,
+      });
       await this.onCycleChange(cycleId);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : '結算失敗，請稍後再試';
+      const msg =
+        error instanceof Error ? error.message : '結算失敗，請稍後再試';
       this.snackBar.open(`❌ ${msg}`, '關閉', { duration: 8000 });
     } finally {
       this.isRecalculatingArchetypes.set(false);
@@ -958,7 +1110,9 @@ export class EvaluationOverviewAdminComponent implements OnInit {
   }
 
   /** 觸發單一受評者的職業原型重算 */
-  async recalculateCareerArchetypeForEvaluatee(card: EvaluateeCard): Promise<void> {
+  async recalculateCareerArchetypeForEvaluatee(
+    card: EvaluateeCard,
+  ): Promise<void> {
     const cycleId = this.selectedCycleId();
     if (!cycleId) return;
 
@@ -969,15 +1123,20 @@ export class EvaluationOverviewAdminComponent implements OnInit {
 
     this.recalculatingEvaluateeUid.set(card.snapshot.userId);
     try {
-      const updated = await this.cycleService.recalculateCareerArchetypeForEvaluatee(
-        cycleId,
-        card.snapshot.userId,
-      );
+      const updated =
+        await this.cycleService.recalculateCareerArchetypeForEvaluatee(
+          cycleId,
+          card.snapshot.userId,
+        );
 
       if (updated) {
-        this.snackBar.open(`已完成「${card.evaluateeName}」職業原型重算。`, '關閉', {
-          duration: 5000,
-        });
+        this.snackBar.open(
+          `已完成「${card.evaluateeName}」職業原型重算。`,
+          '關閉',
+          {
+            duration: 5000,
+          },
+        );
       } else {
         this.snackBar.open(
           `「${card.evaluateeName}」缺少可用表單或快照，未進行更新。`,
@@ -988,7 +1147,8 @@ export class EvaluationOverviewAdminComponent implements OnInit {
 
       await this.onCycleChange(cycleId);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : '重算失敗，請稍後再試';
+      const msg =
+        error instanceof Error ? error.message : '重算失敗，請稍後再試';
       this.snackBar.open(`❌ ${msg}`, '關閉', { duration: 8000 });
     } finally {
       this.recalculatingEvaluateeUid.set(null);

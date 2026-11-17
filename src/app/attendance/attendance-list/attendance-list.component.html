@@ -1,207 +1,128 @@
-<!-- Grid 1 -->
-<mat-card appearance="outlined">
-  <mat-card-header #cardHeader class="d-flex flex-wrap justify-content-between">
-    <button type="button" mat-mini-fab (click)="openNewAttendanceDialog()">
-      <mat-icon>edit</mat-icon>
+<div class="attendance-content">
+  <div class="filter-bar">
+    <button mat-button [matMenuTriggerFor]="periodMenu">
+      {{ periodLabel }}<mat-icon iconPositionEnd>expand_more</mat-icon></button
+    ><span class="desktop-date">{{ dateSummary }}</span
+    ><button mat-button (click)="openFilterDialog()">
+      <mat-icon>tune</mat-icon>篩選
     </button>
-    <button
-      type="button"
-      [matBadge]="filterRequesterSet.size"
-      matBadgePosition="before"
-      mat-button
-      (click)="openFilterDialog()"
-    >
-      <mat-icon>filter_alt</mat-icon>
-      申請人
-    </button>
-
-    <mat-chip-listbox [value]="logsSearchOption">
-      <mat-chip-option aria-label="today" value="0">今天</mat-chip-option>
-      <mat-chip-option aria-label="this week" value="1"
-        >本週</mat-chip-option
-      >
-      <mat-chip-option aria-label="this month" value="2"
-        >本月</mat-chip-option
-      >
-      <mat-chip-option aria-label="prev month" value="3"
-        >上個月</mat-chip-option
-      >
-      @if((license$ | async)?.timeFilterRange){
-      <mat-chip-option value="4">
-        <div style="display: flex; align-items: center; width: 150px">
-          <mat-date-range-input
-            [formGroup]="dateRangeForm"
-            [rangePicker]="picker"
-            #dateRangeInput
-            [min]="minDate"
-            [max]="maxDate"
+  </div>
+  <mat-menu #periodMenu
+    ><button mat-menu-item (click)="dateRangeChange('0')">今天</button
+    ><button mat-menu-item (click)="dateRangeChange('1')">本週</button
+    ><button mat-menu-item (click)="dateRangeChange('2')">本月</button
+    ><button mat-menu-item (click)="dateRangeChange('3')">上個月</button>
+    @if ((license$ | async)?.timeFilterRange) {
+      <button mat-menu-item (click)="openFilterDialog()">自訂日期</button>
+    }
+  </mat-menu>
+  @if (attendanceList$ | async; as source) {
+    <div class="filter-summary">
+      <span
+        >{{ dateSummary }} ·
+        {{
+          filterRequesterSet.size ? "申請人：" + requesterSummary : "所有申請人"
+        }}</span
+      ><span>{{ source.filteredData.length }} 筆</span>
+    </div>
+    @if (loadError) {
+      <div class="app-empty" role="alert">
+        載入申請紀錄失敗。<button
+          mat-button
+          (click)="dateRangeChange(logsSearchOption)"
+        >
+          重新載入
+        </button>
+      </div>
+    } @else {
+      <div class="request-header" aria-hidden="true">
+        <span>狀態</span><span>申請人</span><span>類型</span
+        ><span>日期／時段</span><span>時數</span><span>原因</span><span></span>
+      </div>
+      @for (row of visibleRows(source); track row.id) {
+        <article
+          class="request-row"
+          [attr.aria-label]="(row.userId | userName) + '的申請'"
+        >
+          <span class="app-status" [class]="'app-status ' + row.status">{{
+            statusLabel(row.status)
+          }}</span>
+          <strong class="request-name">{{ row.userId | userName }}</strong
+          ><span class="request-type">{{ row.type | attendanceType }}</span>
+          <span class="request-dates"
+            >{{ row.startDateTime | firestoreTimestamp: "yyyy/MM/dd HH:mm"
+            }}<br />—
+            {{ row.endDateTime | firestoreTimestamp: "yyyy/MM/dd HH:mm" }}</span
           >
-            <input
-              matStartDate
-              placeholder="開始日期"
-              matStartDate
-              formControlName="start"
-            />
-            <input
-              matEndDate
-              placeholder="結束日期"
-              matEndDate
-              formControlName="end"
-            />
-          </mat-date-range-input>
-
-          <mat-date-range-picker #picker (closed)="pickerOnClosed()">
-          </mat-date-range-picker>
+          <span class="request-hours">{{ row.hours }} 小時</span
+          ><span class="request-reason">{{ row.reason }}</span>
+          <button
+            class="row-menu"
+            mat-icon-button
+            [matMenuTriggerFor]="statusMenu"
+            [matMenuTriggerData]="{ data: row }"
+            [attr.aria-label]="
+              '查看' + (row.userId | userName) + '的申請詳情與操作'
+            "
+          >
+            <mat-icon>more_horiz</mat-icon>
+          </button>
+        </article>
+      } @empty {
+        <div class="app-empty" role="status">
+          此範圍沒有申請紀錄。<button mat-button (click)="openFilterDialog()">
+            調整篩選
+          </button>
         </div>
-      </mat-chip-option>
       }
-    </mat-chip-listbox>
-  </mat-card-header>
-  <mat-card-content class="pt-2">
-    <section class="table-container mat-elevation-z8">
-      <mat-table [dataSource]="(attendanceList$ | async)!" matSort>
-        <!-- Status -->
-        <ng-container matColumnDef="status" sticky>
-          <mat-header-cell *matHeaderCellDef>狀態</mat-header-cell>
-          <mat-cell *matCellDef="let element">
-            <button
-              mat-icon-button
-              [matMenuTriggerFor]="statusMenu"
-              [matMenuTriggerData]="{ data: element }"
-              [title]="element.status"
-            >
-              @switch (element.status) { @case ('pending') {
-              <mat-icon [style.color]="'gray'">pending_actions</mat-icon> }
-              @case ('approved') {
-              <mat-icon [style.color]="'green'">recommend</mat-icon> } @case
-              ('rejected') { <mat-icon [style.color]="'red'">cancel</mat-icon> }
-              @default { <mat-icon>help</mat-icon> } }
-            </button>
-          </mat-cell>
-        </ng-container>
-        <!-- UserId -->
-        <ng-container matColumnDef="userId">
-          <mat-header-cell *matHeaderCellDef mat-sort-header
-            >申請人</mat-header-cell
-          >
-          <mat-cell *matCellDef="let element">{{
-            element.userId | userName
-          }}</mat-cell>
-        </ng-container>
-        <!-- Type -->
-        <ng-container matColumnDef="type">
-          <mat-header-cell *matHeaderCellDef mat-sort-header
-            >類型</mat-header-cell
-          >
-          <mat-cell *matCellDef="let element">{{
-            element.type | attendanceType
-          }}</mat-cell>
-        </ng-container>
-        <!-- Start DateTime -->
-        <ng-container matColumnDef="startDateTime">
-          <mat-header-cell *matHeaderCellDef mat-sort-header
-            >開始時間</mat-header-cell
-          >
-          <mat-cell *matCellDef="let element">
-            {{ element.startDateTime | firestoreTimestamp }}
-          </mat-cell>
-        </ng-container>
-        <!-- End DateTime -->
-        <ng-container matColumnDef="endDateTime">
-          <mat-header-cell *matHeaderCellDef mat-sort-header
-            >結束時間</mat-header-cell
-          >
-          <mat-cell *matCellDef="let element">
-            {{ element.endDateTime | firestoreTimestamp }}
-          </mat-cell>
-        </ng-container>
-        <!-- Hours -->
-        <ng-container matColumnDef="hours">
-          <mat-header-cell *matHeaderCellDef>時數</mat-header-cell>
-          <mat-cell *matCellDef="let element">{{ element.hours }}</mat-cell>
-        </ng-container>
-        <!-- Reason -->
-        <ng-container matColumnDef="reason">
-          <mat-header-cell *matHeaderCellDef>原因</mat-header-cell>
-          <mat-cell *matCellDef="let element">{{ element.reason }}</mat-cell>
-        </ng-container>
-        <!-- Reason Priority -->
-        <ng-container matColumnDef="reasonPriority">
-          <mat-header-cell *matHeaderCellDef>原因優先序</mat-header-cell>
-          <mat-cell *matCellDef="let element">
-            {{ element.reasonPriority | reasonPriority }}
-          </mat-cell>
-        </ng-container>
-        <!-- Proxy UserId -->
-        <ng-container matColumnDef="proxyUserId">
-          <mat-header-cell *matHeaderCellDef>代理人</mat-header-cell>
-          <mat-cell *matCellDef="let element">
-            {{ element.proxyUserId | userName }}
-          </mat-cell>
-        </ng-container>
-        <!-- Callout -->
-        <ng-container matColumnDef="callout">
-          <mat-header-cell *matHeaderCellDef>加班通報</mat-header-cell>
-          <mat-cell *matCellDef="let element">{{
-            element.callout | userName
-          }}</mat-cell>
-        </ng-container>
-        <!-- Action -->
-        <ng-container matColumnDef="history">
-          <mat-header-cell *matHeaderCellDef>歷史記錄</mat-header-cell>
-          <mat-cell *matCellDef="let element">
-            <button
-              mat-icon-button
-              (click)="openAttendanceHistoryDialog(element)"
-            >
-              <mat-icon>history</mat-icon>
-            </button>
-          </mat-cell>
-        </ng-container>
-
-        <mat-header-row
-          *matHeaderRowDef="displayedColumns; sticky: true"
-        ></mat-header-row>
-        <mat-row *matRowDef="let row; columns: displayedColumns"></mat-row>
-      </mat-table>
-    </section>
-  </mat-card-content>
-</mat-card>
-
+    }
+  } @else {
+    <div class="app-empty" role="status">正在載入申請紀錄…</div>
+  }
+</div>
 <!-- Attendance status menu  -->
 <mat-menu #statusMenu>
   <ng-template matMenuContent let-data="data">
-    @if (data.status == 'pending') {
-    @if (canApprove(data)) {
-    <button
-      mat-menu-item
-      (click)="openAttendanceStatusChangeDialog(data, 'approved')"
-    >
-      <mat-icon [style.color]="'green'">recommend</mat-icon>
-      <span>核准</span>
+    <div class="menu-context">
+      {{ data.userId | userName }} · {{ data.type | attendanceType }}
+    </div>
+    <button mat-menu-item (click)="openDetail(data)">
+      <mat-icon>description</mat-icon>查看詳情
     </button>
-    }
-    <button
-      mat-menu-item
-      (click)="openAttendanceStatusChangeDialog(data, 'rejected')"
-    >
-      <mat-icon [style.color]="'red'">cancel</mat-icon>
-      <span>拒絕</span>
+    <button mat-menu-item (click)="openAttendanceHistoryDialog(data)">
+      <mat-icon>history</mat-icon>歷史記錄
     </button>
-    @if (canEdit(data)) {
-    <button mat-menu-item (click)="openEditAttendanceDialog(data)">
-      <mat-icon [style.color]="'gray'">edit_square</mat-icon>
-      <span>編輯</span>
-    </button>
-    }
+    @if (data.status == "pending") {
+      @if (canApprove(data)) {
+        <button
+          mat-menu-item
+          (click)="openAttendanceStatusChangeDialog(data, 'approved')"
+        >
+          <mat-icon [style.color]="'green'">recommend</mat-icon>
+          <span>核准</span>
+        </button>
+      }
+      <button
+        mat-menu-item
+        (click)="openAttendanceStatusChangeDialog(data, 'rejected')"
+      >
+        <mat-icon [style.color]="'red'">cancel</mat-icon>
+        <span>拒絕</span>
+      </button>
+      @if (canEdit(data)) {
+        <button mat-menu-item (click)="openEditAttendanceDialog(data)">
+          <mat-icon [style.color]="'gray'">edit_square</mat-icon>
+          <span>編輯</span>
+        </button>
+      }
     } @else {
-    <button
-      mat-menu-item
-      (click)="openAttendanceStatusChangeDialog(data, 'pending')"
-    >
-      <mat-icon [style.color]="'gray'">pending_actions</mat-icon>
-      <span>待審</span>
-    </button>
+      <button
+        mat-menu-item
+        (click)="openAttendanceStatusChangeDialog(data, 'pending')"
+      >
+        <mat-icon [style.color]="'gray'">pending_actions</mat-icon>
+        <span>待審</span>
+      </button>
     }
   </ng-template>
 </mat-menu>

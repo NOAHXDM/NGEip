@@ -1,0 +1,96 @@
+@mixin styles {
+  .table-container {
+    max-height: none;
+    height: auto;
+    overflow: auto;
+    box-shadow: none;
+    border-radius: 16px;
+  }
+  .container-fluid {
+    padding: 0;
+    margin-top: 0 !important;
+  }
+  .card-header-custom {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .card-header-custom > div {
+    flex-wrap: wrap;
+  }
+  mat-card {
+    box-shadow: none;
+    border-color: var(--app-divider);
+  }
+  .mat-mdc-header-cell {
+    background: var(--app-background);
+    color: var(--app-secondary);
+  }
+  .mat-mdc-cell {
+    padding-block: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+  .filter-panel {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: auto;
+    margin: 16px;
+    box-shadow: none;
+    border: 1px solid var(--app-divider);
+    border-radius: 20px;
+  }
+  .filter-backdrop {
+    display: none;
+  }
+  @media (max-width: 767px) {
+    .table-container {
+      overflow: visible;
+    }
+    .table-container table.mat-mdc-table {
+      display: block;
+      width: 100%;
+      min-width: 0;
+    }
+    thead,
+    tr.mat-mdc-header-row {
+      display: none;
+    }
+    tr.mat-mdc-row {
+      display: block;
+      height: auto;
+      padding: 16px;
+      margin: 16px 0;
+      border: 1px solid var(--app-divider);
+      border-radius: 20px;
+      background: white;
+    }
+    td.mat-mdc-cell {
+      min-width: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 8px 0;
+      height: auto;
+      min-height: 40px;
+      white-space: normal;
+      border: 0;
+      overflow-wrap: anywhere;
+    }
+    td.mat-mdc-cell::before {
+      content: attr(data-label);
+      color: var(--app-secondary);
+      flex: 0 0 80px;
+      font-size: 14px;
+    }
+    mat-card-header {
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .filter-panel {
+      width: auto;
+      left: auto;
+      right: auto;
+    }
+  }
+}

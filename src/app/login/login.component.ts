@@ -14,7 +14,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { UserService } from '../services/user.service';
-import { take } from 'rxjs';
+import { finalize, take } from 'rxjs';
 
 @Component({
   selector: 'app-login',
@@ -32,6 +32,8 @@ import { take } from 'rxjs';
   styleUrl: './login.component.scss',
 })
 export class LoginComponent {
+  inProgress = false;
+  errorMessage = '';
   passwordVisible = signal(false);
   loginForm = new FormGroup({
     email: new FormControl('', [Validators.required, Validators.email]),
@@ -41,18 +43,31 @@ export class LoginComponent {
   constructor(
     private userService: UserService,
     private _snackBar: MatSnackBar,
-    private _router: Router
+    private _router: Router,
   ) {}
 
   login() {
+    if (this.inProgress || this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
+      return;
+    }
+    this.errorMessage = '';
+    this.inProgress = true;
     const { email, password } = this.loginForm.value;
 
     this.userService
       .login(email!, password!)
-      .pipe(take(1))
+      .pipe(
+        take(1),
+        finalize(() => {
+          this.inProgress = false;
+        }),
+      )
       .subscribe({
         next: () => this._router.navigate(['/']),
-        error: (error) => this.openSnackBar(error.message),
+        error: () => {
+          this.errorMessage = '登入失敗，請確認電子郵件與密碼，或稍後再試。';
+        },
       });
   }
 

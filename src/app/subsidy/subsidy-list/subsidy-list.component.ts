@@ -180,7 +180,11 @@ export class SubsidyListComponent {
       // 我的申請 Tab
       this.currentUser$.pipe(take(1)).subscribe((user) => {
         if (user && user.uid) {
-          this.loadMyApplications(user.uid, start || undefined, end || undefined);
+          this.loadMyApplications(
+            user.uid,
+            start || undefined,
+            end || undefined,
+          );
         }
       });
     } else if (this.selectedTabIndex === 2) {
@@ -197,17 +201,21 @@ export class SubsidyListComponent {
       observable = this.subsidyService.searchByTypeAndDate(
         this.selectedType,
         startDate,
-        endDate
+        endDate,
       );
     } else if (this.selectedType !== null) {
       // 只有類型過濾，沒有日期範圍：使用當月資料並過濾類型
       const now = new Date();
       const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-      const startOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+      const startOfNextMonth = new Date(
+        now.getFullYear(),
+        now.getMonth() + 1,
+        1,
+      );
       observable = this.subsidyService.searchByTypeAndDate(
         this.selectedType,
         startOfMonth,
-        startOfNextMonth
+        startOfNextMonth,
       );
     } else {
       // 沒有任何過濾：顯示當月所有資料
@@ -215,7 +223,7 @@ export class SubsidyListComponent {
     }
 
     this.allApplicationsList$ = observable.pipe(
-      map((data) => this.transformToDataSource(data))
+      map((data) => this.transformToDataSource(data)),
     );
   }
 
@@ -229,21 +237,25 @@ export class SubsidyListComponent {
           return applications.filter((app) => {
             const appDate = (app.applicationDate as any).toDate();
             const matchesDate = appDate >= startDate && appDate < endDate;
-            const matchesType = this.selectedType === null || app.type === this.selectedType;
+            const matchesType =
+              this.selectedType === null || app.type === this.selectedType;
             return matchesDate && matchesType;
           });
-        })
+        }),
       );
     } else if (this.selectedType !== null) {
       // 只有類型過濾
-      observable = this.subsidyService.getMyApplicationsByType(userId, this.selectedType);
+      observable = this.subsidyService.getMyApplicationsByType(
+        userId,
+        this.selectedType,
+      );
     } else {
       // 沒有任何過濾
       observable = this.subsidyService.getMyApplications(userId);
     }
 
     this.myApplicationsList$ = observable.pipe(
-      map((data) => this.transformToDataSource(data))
+      map((data) => this.transformToDataSource(data)),
     );
   }
 
@@ -257,17 +269,18 @@ export class SubsidyListComponent {
           return applications.filter((app) => {
             const appDate = (app.applicationDate as any).toDate();
             const matchesDate = appDate >= startDate && appDate < endDate;
-            const matchesType = this.selectedType === null || app.type === this.selectedType;
+            const matchesType =
+              this.selectedType === null || app.type === this.selectedType;
             return matchesDate && matchesType;
           });
-        })
+        }),
       );
     } else if (this.selectedType !== null) {
       // 只有類型過濾：先取得所有待審核申請，然後在客戶端過濾類型
       observable = this.subsidyService.getPendingApplications().pipe(
         map((applications) => {
           return applications.filter((app) => app.type === this.selectedType);
-        })
+        }),
       );
     } else {
       // 沒有任何過濾：顯示所有待審核申請
@@ -275,7 +288,7 @@ export class SubsidyListComponent {
     }
 
     this.pendingApplicationsList$ = observable.pipe(
-      map((data) => this.transformToDataSource(data))
+      map((data) => this.transformToDataSource(data)),
     );
   }
 
@@ -286,7 +299,7 @@ export class SubsidyListComponent {
   }
 
   transformToDataSource(
-    data: SubsidyApplication[]
+    data: SubsidyApplication[],
   ): MatTableDataSource<SubsidyApplication> {
     const dataSource = new MatTableDataSource(data);
     dataSource.sort = this.sort!;
@@ -325,12 +338,12 @@ export class SubsidyListComponent {
 
   openStatusChangeDialog(
     application: SubsidyApplication,
-    newStatus: 'approved' | 'rejected'
+    newStatus: 'approved' | 'rejected',
   ) {
     const dialogRef = this.dialog.open(SubsidyStatusChangeComponent, {
       data: { application, newStatus },
-      width: '65vw',
-      maxWidth: '400px',
+      width: '896px',
+      maxWidth: 'min(400px, calc(100vw - 32px))',
     });
 
     dialogRef.afterClosed().subscribe({

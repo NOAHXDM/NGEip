@@ -1,3 +1,4 @@
+@use "../../responsive-table" as responsive;
 .table-container {
   overflow-x: auto;
   margin-top: 1rem;
@@ -81,3 +82,5 @@ mat-icon {
     }
   }
 }
+
+@include responsive.styles;

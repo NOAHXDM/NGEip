@@ -1,11 +1,27 @@
-<h2 mat-dialog-title>變更狀態為 {{ data.newStatus }}</h2>
+<h2 mat-dialog-title>變更狀態為 {{ labels[data.newStatus] }}</h2>
 <mat-dialog-content class="mat-typography">
+  <p>
+    <strong>{{ data.attendance.userId | userName }}</strong> ·
+    {{ data.attendance.type | attendanceType }} ·
+    {{ data.attendance.hours }} 小時
+  </p>
+  <p>
+    {{ $any(data.attendance.startDateTime) | firestoreTimestamp }} —
+    {{ $any(data.attendance.endDateTime) | firestoreTimestamp }}
+  </p>
+  <p style="white-space: pre-wrap">{{ data.attendance.reason }}</p>
   <div class="d-flex align-items-center my-3">
-    <mat-icon [style.color]="sourceStatusIcon.color" [fontIcon]="sourceStatusIcon.name"></mat-icon>
+    <mat-icon
+      [style.color]="sourceStatusIcon.color"
+      [fontIcon]="sourceStatusIcon.name"
+    ></mat-icon>
     <mat-progress-bar mode="buffer"></mat-progress-bar>
-    <mat-icon [style.color]="targetStatusIcon.color" [fontIcon]="targetStatusIcon.name"></mat-icon>
+    <mat-icon
+      [style.color]="targetStatusIcon.color"
+      [fontIcon]="targetStatusIcon.name"
+    ></mat-icon>
   </div>
-  @if(warningVisible()) {
+  @if (warningVisible()) {
     <div class="alert alert-warning" role="alert">
       <strong>注意！</strong> 變更狀態將會增加或扣除該使用者的假時數。
     </div>

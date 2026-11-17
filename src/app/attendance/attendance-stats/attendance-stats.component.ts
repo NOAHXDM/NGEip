@@ -1,4 +1,6 @@
 import { Component, inject, signal, ViewChild } from '@angular/core';
+import { MatSelectModule } from '@angular/material/select';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { AsyncPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -12,9 +14,23 @@ import { MatTableModule } from '@angular/material/table';
 import { Timestamp } from '@angular/fire/firestore';
 
 import { format } from 'date-fns';
-import { map, Observable, of, Subscription, switchMap, take, tap } from 'rxjs';
+import {
+  catchError,
+  finalize,
+  map,
+  Observable,
+  of,
+  Subscription,
+  switchMap,
+  take,
+  tap,
+} from 'rxjs';
 
-import { AttendanceService, AttendanceType, ATTENDANCE_TYPE_LABELS } from '../../services/attendance.service';
+import {
+  AttendanceService,
+  AttendanceType,
+  ATTENDANCE_TYPE_LABELS,
+} from '../../services/attendance.service';
 import {
   UserAttendanceStatsModel,
   AttendanceStatsService,
@@ -31,6 +47,8 @@ import { FirestoreTimestampPipe } from '../../pipes/firestore-timestamp.pipe';
   standalone: true,
   imports: [
     MatButtonModule,
+    MatSelectModule,
+    MatFormFieldModule,
     MatCardModule,
     MatChipsModule,
     MatSnackBarModule,
@@ -65,23 +83,23 @@ export class AttendanceStatsComponent {
     private userService: UserService,
     private systemConfigService: SystemConfigService,
     private timezoneService: TimezoneService,
-    private _snackBar: MatSnackBar
+    private _snackBar: MatSnackBar,
   ) {
     this.isAdmin$ = this.userService.isAdmin$;
     this.displayedColumns = [
       'Name',
-      ...this.attendanceService.typeList.map((item) => AttendanceType[item.value]),
+      ...this.attendanceService.typeList.map(
+        (item) => AttendanceType[item.value],
+      ),
     ];
     this.quickPickOptions$ = this.systemConfigService.license$.pipe(
       map((license) =>
         this.attendanceStatsService.getAllMonthsFromYear(
-          license.initialSettlementYear || new Date().getFullYear()
-        )
+          license.initialSettlementYear || new Date().getFullYear(),
+        ),
       ),
       map((options) =>
-        options.slice(
-          -(AttendanceStatsComponent.MAX_QUICK_PICK_OPTIONS - 1)
-        )
+        options.slice(-(AttendanceStatsComponent.MAX_QUICK_PICK_OPTIONS - 1)),
       ),
       tap((options) => {
         if (
@@ -94,33 +112,32 @@ export class AttendanceStatsComponent {
             AttendanceStatsComponent.CURRENT_QUICK_PICK_OPTION;
           this.clientPreferencesService.setPreference(
             'statQuickPickOption',
-            this.quickPickOption
+            this.quickPickOption,
           );
         }
-      })
+      }),
     );
     this.quickPickOption = this.clientPreferencesService.getPreference(
-      'statQuickPickOption'
+      'statQuickPickOption',
     );
   }
 
-  ngAfterViewChecked() {
-    if (this.chipList && !this.chipListInitialized) {
-      this.chipListInitialized = this.chipList.chipSelectionChanges.subscribe({
-        next: (change: MatChipSelectionChange) => {
-          if (change.selected) {
-            this.quickPickChanged(change.source.value);
-          }
-        },
-      });
-    }
+  readonly currentMonth = format(new Date(), 'yyyy/MM');
+  loadError = false;
+  ngOnInit() {
+    this.quickPickOptions$
+      .pipe(take(1))
+      .subscribe(() =>
+        this.quickPickChanged(this.quickPickOption || 'CURRENT'),
+      );
   }
 
   quickPickChanged(option: string) {
+    this.loadError = false;
     this.quickPickOption = option;
     this.clientPreferencesService.setPreference(
       'statQuickPickOption',
-      this.quickPickOption
+      this.quickPickOption,
     );
     this.settlementDisabled.set(option == 'CURRENT');
 
@@ -137,7 +154,11 @@ export class AttendanceStatsComponent {
             }
             this.listLastUpdated = summary.lastUpdated as Timestamp;
             return of(summary.stats);
-          })
+          }),
+          catchError(() => {
+            this.loadError = true;
+            return of([]);
+          }),
         );
     } else {
       this.list$ = this.attendanceStatsService
@@ -146,21 +167,30 @@ export class AttendanceStatsComponent {
           map((summary) => {
             this.listLastUpdated = undefined;
             return summary.stats;
-          })
+          }),
+          catchError(() => {
+            this.loadError = true;
+            return of([]);
+          }),
         );
     }
   }
 
+  settling = signal(false);
+
   settlement() {
+    if (this.settling() || this.settlementDisabled()) return;
     if (!this.quickPickOption) {
       return this.openSnackBar('請選擇月份。');
     }
 
+    this.settling.set(true);
     this.attendanceStatsService
       .updateAttendanceStatsMonthly(this.quickPickOption)
-      .pipe(take(1))
+      .pipe(take(1), finalize(() => this.settling.set(false)))
       .subscribe({
         next: () => this.openSnackBar('結算完成。'),
+        error: () => this.openSnackBar('結算失敗，請稍後再試。'),
       });
   }
 
@@ -180,9 +210,9 @@ export class AttendanceStatsComponent {
           const filename = this.listLastUpdated
             ? format(
                 this.timezoneService.convertDateByClientTimezone(
-                  this.listLastUpdated
+                  this.listLastUpdated,
                 ),
-                'yyyy_MM_dd_HH_mm_ss'
+                'yyyy_MM_dd_HH_mm_ss',
               ) + '.csv'
             : format(new Date(), 'yyyy_MM_dd_HH_mm_ss') + '.csv';
           const csvContent = this.convertToCsv(data);
@@ -195,21 +225,29 @@ export class AttendanceStatsComponent {
           link.download = filename;
           link.click();
           URL.revokeObjectURL(link.href);
-        })
+        }),
       )
       .subscribe();
   }
 
   getColumnLabel(column: string): string {
-    return column === 'Name' ? '姓名' : ATTENDANCE_TYPE_LABELS[AttendanceType[column as keyof typeof AttendanceType]] ?? column;
+    return column === 'Name'
+      ? '姓名'
+      : (ATTENDANCE_TYPE_LABELS[
+          AttendanceType[column as keyof typeof AttendanceType]
+        ] ?? column);
   }
 
   convertToCsv(data: UserAttendanceStatsModel[]) {
-    const headers = this.displayedColumns.map((column) => this.getColumnLabel(column)).join(',');
+    const headers = this.displayedColumns
+      .map((column) => this.getColumnLabel(column))
+      .join(',');
     const rows = data.map((row) => {
       return [
         `${this.userNamePipe.transform(row.userId)}`,
-        ...this.attendanceService.typeList.map((type) => `${row[AttendanceType[type.value]]}`),
+        ...this.attendanceService.typeList.map(
+          (type) => `${row[AttendanceType[type.value]]}`,
+        ),
       ].join(',');
     });
 

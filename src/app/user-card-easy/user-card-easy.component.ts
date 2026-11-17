@@ -1,3 +1,4 @@
+import { UserDetailComponent } from '../user-detail/user-detail.component';
 import { Component, Input } from '@angular/core';
 import { Observable, take } from 'rxjs';
 import { MatBadgeModule } from '@angular/material/badge';
@@ -21,21 +22,19 @@ export class UserCardEasyComponent {
   @Input() user!: User;
   readonly isAdmin$: Observable<boolean>;
 
-  constructor(private userService: UserService, private _dialog: MatDialog) {
+  constructor(
+    private userService: UserService,
+    private _dialog: MatDialog,
+  ) {
     this.isAdmin$ = this.userService.isAdmin$;
   }
 
   openUserProfileDialog() {
-    this.isAdmin$.pipe(take(1)).subscribe({
-      next: (isAdmin) => {
-        if (isAdmin) {
-          const dialogRef = this._dialog.open(UserProfileComponent, {
-            data: { user: this.user },
-            width: '65vw',
-            maxHeight: '90vh',
-          });
-        }
-      },
+    this._dialog.open(UserDetailComponent, {
+      data: this.user,
+      width: '600px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
     });
   }
 

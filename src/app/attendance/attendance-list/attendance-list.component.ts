@@ -1,6 +1,6 @@
 import { AsyncPipe } from '@angular/common';
 import {
-  AfterViewInit,
+  OnInit,
   Component,
   ViewChild,
   ElementRef,
@@ -25,11 +25,20 @@ import {
   MatDatepickerModule,
   MatDateRangeInput,
 } from '@angular/material/datepicker';
-import { combineLatest, filter, map, Observable, ReplaySubject } from 'rxjs';
+import {
+  combineLatest,
+  catchError,
+  of,
+  filter,
+  map,
+  Observable,
+  ReplaySubject,
+  take,
+} from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { provideNativeDateAdapter } from '@angular/material/core';
-import { add, sub } from 'date-fns';
+import { add, sub, startOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subMonths } from 'date-fns';
 
 import {
   AttendanceLog,
@@ -49,7 +58,15 @@ import {
   SystemConfigService,
 } from '../../services/system-config.service';
 import { User, UserService } from '../../services/user.service';
-import { canEditAttendance, canApproveAttendance } from '../../utils/attendance-permission';
+import { AttendanceDetailComponent } from '../attendance-detail/attendance-detail.component';
+import {
+  AttendanceFilterComponent,
+  AttendanceFilters,
+} from '../attendance-filter/attendance-filter.component';
+import {
+  canEditAttendance,
+  canApproveAttendance,
+} from '../../utils/attendance-permission';
 @Component({
   selector: 'app-attendance-list',
   standalone: true,
@@ -67,7 +84,6 @@ import { canEditAttendance, canApproveAttendance } from '../../utils/attendance-
     MatTableModule,
     AttendanceTypePipe,
     FirestoreTimestampPipe,
-    ReasonPriorityPipe,
     UserNamePipe,
     MatFormFieldModule,
     MatDatepickerModule,
@@ -77,7 +93,7 @@ import { canEditAttendance, canApproveAttendance } from '../../utils/attendance-
   styleUrl: './attendance-list.component.scss',
   providers: [UserNamePipe, provideNativeDateAdapter()],
 })
-export class AttendanceListComponent implements AfterViewInit {
+export class AttendanceListComponent implements OnInit {
   readonly userNamePipe = inject(UserNamePipe);
   readonly _filterRequesterSubject = new ReplaySubject<string[]>(1);
   currentUser: User | null = null;
@@ -110,8 +126,8 @@ export class AttendanceListComponent implements AfterViewInit {
   minDate: Date = sub(new Date(), { months: 2 });
   maxDate: Date = add(new Date(), { months: 2 });
   dateRangeForm = new FormGroup({
-    start: new FormControl(null),
-    end: new FormControl(null),
+    start: new FormControl<Date | null>(null),
+    end: new FormControl<Date | null>(null),
   });
   @ViewChild('picker') picker: any;
   customDateRange = '4';
@@ -122,9 +138,11 @@ export class AttendanceListComponent implements AfterViewInit {
     private _dialog: MatDialog,
     private _snackBar: MatSnackBar,
     public systemConfigService: SystemConfigService,
-    private userService: UserService
+    private userService: UserService,
   ) {
-    this.userService.list$.pipe(takeUntilDestroyed()).subscribe((users) => this.users = users);
+    this.userService.list$
+      .pipe(takeUntilDestroyed())
+      .subscribe((users) => (this.users = users));
     this.userService.currentUser$
       .pipe(takeUntilDestroyed())
       .subscribe({ next: (user) => (this.currentUser = user) });
@@ -132,8 +150,8 @@ export class AttendanceListComponent implements AfterViewInit {
       this.clientPreferencesService.getPreference('logsSearchOption') || '0';
     this.filterRequesterSet = new Set(
       JSON.parse(
-        this.clientPreferencesService.getPreference('filterRequesters') || '[]'
-      )
+        this.clientPreferencesService.getPreference('filterRequesters') || '[]',
+      ),
     );
     this.license$ = this.systemConfigService.license$;
     combineLatest([
@@ -143,9 +161,9 @@ export class AttendanceListComponent implements AfterViewInit {
       .pipe(
         filter(
           ([filterValues, latestMapping]) =>
-            !!latestMapping && !!this._attendanceList
+            !!latestMapping && !!this._attendanceList,
         ),
-        takeUntilDestroyed()
+        takeUntilDestroyed(),
       )
       .subscribe({
         next: ([filterValues]) => {
@@ -166,24 +184,69 @@ export class AttendanceListComponent implements AfterViewInit {
       .pipe(
         map((data) => {
           return this.transformToDataSource(data);
-        })
+        }),
       );
   }
 
-  ngAfterViewInit() {
-    // Set the position of the header text to absolute
-    // To fab-button and chip-list to be displayed correctly
-    const headerText = this.cardHeader.nativeElement.querySelector(
-      '.mat-mdc-card-header-text'
+  sortOrder = 'date-desc';
+  loadError = false;
+  ngOnInit() {
+    this.dateRangeChange(
+      this.logsSearchOption === '4' ? '0' : this.logsSearchOption,
     );
-    headerText.style.position = 'absolute';
+  }
+  get requesterSummary() {
+    return [...this.filterRequesterSet].join('、');
+  }
+  get periodLabel() {
+    return ['今天', '本週', '本月', '上個月', '自訂日期'][
+      Number(this.logsSearchOption)
+    ];
+  }
+  get dateSummary() {
+    const v = this.dateRangeForm.value;
+    let start = v.start;
+    let end = v.end;
+    const today = startOfDay(new Date());
+    switch (this.logsSearchOption) {
+      case '0': start = end = today; break;
+      case '1': start = startOfWeek(today, {weekStartsOn: 1}); end = endOfWeek(today, {weekStartsOn: 1}); break;
+      case '2': start = startOfMonth(today); end = endOfMonth(today); break;
+      case '3': start = startOfMonth(subMonths(today, 1)); end = endOfMonth(subMonths(today, 1)); break;
+    }
+    return start && end
+      ? `${new Date(start).toLocaleDateString('zh-TW')} — ${new Date(end).toLocaleDateString('zh-TW')}`
+      : this.periodLabel;
+  }
 
-    this.chipList?.chipSelectionChanges.subscribe({
-      next: (change: MatChipSelectionChange) => {
-        if (change.selected) {
-          this.dateRangeChange(change.source.value);
-        }
-      },
+  statusLabel(status: string) {
+    return (
+      (
+        { pending: '待審核', approved: '已核准', rejected: '已拒絕' } as Record<
+          string,
+          string
+        >
+      )[status] || status
+    );
+  }
+  visibleRows(source: any) {
+    return [...(source?.filteredData || [])].sort((a, b) =>
+      this.sortOrder === 'name'
+        ? this.userNamePipe
+            .transform(a.userId)
+            .localeCompare(this.userNamePipe.transform(b.userId), 'zh-TW')
+        : this.sortOrder === 'type'
+          ? a.type - b.type
+          : (a.startDateTime.toMillis() - b.startDateTime.toMillis()) *
+            (this.sortOrder === 'date-asc' ? 1 : -1),
+    );
+  }
+  openDetail(attendance: AttendanceLog) {
+    this._dialog.open(AttendanceDetailComponent, {
+      data: attendance,
+      width: '760px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
     });
   }
 
@@ -194,12 +257,11 @@ export class AttendanceListComponent implements AfterViewInit {
   dateRangeChange(option: string) {
     // Save the selected option to the client preferences
     this.logsSearchOption = option;
-    if (this.logsSearchOption == this.customDateRange) {
-      this.picker.open();
-    } else {
+    this.loadError = false;
+    if (this.logsSearchOption != this.customDateRange) {
       this.clientPreferencesService.setPreference(
         'logsSearchOption',
-        this.logsSearchOption
+        this.logsSearchOption,
       );
       this.clearDateRange();
     }
@@ -208,26 +270,54 @@ export class AttendanceListComponent implements AfterViewInit {
     switch (option) {
       case '0':
         this.attendanceList$ = this.attendanceService.getCurrentDay.pipe(
-          map((data) => this.transformToDataSource(data))
+          map((data) => this.transformToDataSource(data)),
+          catchError(() => {
+            this.loadError = true;
+            return of(this.transformToDataSource([]));
+          }),
         );
         break;
       case '1':
         this.attendanceList$ = this.attendanceService.getCurrentWeek.pipe(
-          map((data) => this.transformToDataSource(data))
+          map((data) => this.transformToDataSource(data)),
+          catchError(() => {
+            this.loadError = true;
+            return of(this.transformToDataSource([]));
+          }),
         );
         break;
       case '2':
         this.attendanceList$ = this.attendanceService.getCurrentMonth.pipe(
-          map((data) => this.transformToDataSource(data))
+          map((data) => this.transformToDataSource(data)),
+          catchError(() => {
+            this.loadError = true;
+            return of(this.transformToDataSource([]));
+          }),
         );
         break;
       case '3':
         this.attendanceList$ = this.attendanceService.getPreviousMonth.pipe(
-          map((data) => this.transformToDataSource(data))
+          map((data) => this.transformToDataSource(data)),
+          catchError(() => {
+            this.loadError = true;
+            return of(this.transformToDataSource([]));
+          }),
         );
         break;
-      case '4':
+      case '4': {
+        const { start, end } = this.dateRangeForm.getRawValue();
+        if (start && end)
+          this.attendanceList$ = this.attendanceService
+            .getTimeFilter(start, end)
+            .pipe(
+              map((data) => this.transformToDataSource(data)),
+              catchError(() => {
+                this.loadError = true;
+                return of(this.transformToDataSource([]));
+              }),
+            );
         break;
+      }
 
       default:
         break;
@@ -239,7 +329,7 @@ export class AttendanceListComponent implements AfterViewInit {
     this._attendanceList.sort = this.sort!;
     this._attendanceList.filterPredicate = (
       data: AttendanceLog,
-      filter: string
+      filter: string,
     ) => {
       const filters = new Set(JSON.parse(filter));
       if (filters.size === 0) return true;
@@ -252,7 +342,9 @@ export class AttendanceListComponent implements AfterViewInit {
   openNewAttendanceDialog() {
     const dialogRef = this._dialog.open(AttendanceComponent, {
       data: { title: '建立新申請' },
-      width: '65vw',
+      width: '896px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
     });
 
     dialogRef.afterClosed().subscribe({
@@ -280,7 +372,9 @@ export class AttendanceListComponent implements AfterViewInit {
   openEditAttendanceDialog(attendance: AttendanceLog) {
     const dialogRef = this._dialog.open(AttendanceComponent, {
       data: { title: '編輯申請', attendance },
-      width: '65vw',
+      width: '896px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
     });
 
     dialogRef.afterClosed().subscribe({
@@ -294,12 +388,13 @@ export class AttendanceListComponent implements AfterViewInit {
 
   openAttendanceStatusChangeDialog(
     attendance: AttendanceLog,
-    newStatus: string
+    newStatus: string,
   ) {
     const dialogRef = this._dialog.open(AttendanceStatusChangeComponent, {
       data: { attendance, newStatus },
-      width: '65vw',
-      maxWidth: '400px',
+      width: '896px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
     });
 
     dialogRef.afterClosed().subscribe({
@@ -314,8 +409,9 @@ export class AttendanceListComponent implements AfterViewInit {
   openAttendanceHistoryDialog(attendance: AttendanceLog) {
     const dialogRef = this._dialog.open(AttendanceHistoryComponent, {
       data: { id: attendance.id },
-      width: '65vw',
-      maxWidth: '400px',
+      width: '896px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
     });
 
     dialogRef.afterClosed().subscribe({
@@ -324,15 +420,51 @@ export class AttendanceListComponent implements AfterViewInit {
   }
 
   openFilterDialog() {
-    const dialogRef = this._dialog.open(AttendanceFilterRequesterComponent, {
-      data: { requesters: Array.from(this.filterRequesterSet) },
-      width: '50vw',
-      maxWidth: '400px',
-    });
-
-    dialogRef.afterClosed().subscribe({
-      next: (filterRequesterResult: string[]) =>
-        this.applyFilter(filterRequesterResult),
+    this.license$.pipe(take(1)).subscribe((license) => {
+      this._dialog
+        .open(AttendanceFilterComponent, {
+          panelClass: 'attendance-filter-panel',
+          data: {
+            period: this.logsSearchOption,
+            start: this.dateRangeForm.value.start,
+            end: this.dateRangeForm.value.end,
+            requesters: [...this.filterRequesterSet],
+            sort: this.sortOrder,
+            allowCustom: license.timeFilterRange,
+            min: this.minDate,
+            max: this.maxDate,
+          },
+          width: '560px',
+          maxWidth: 'calc(100vw - 32px)',
+          maxHeight: '90dvh',
+        })
+        .afterClosed()
+        .subscribe((result: AttendanceFilters | undefined) => {
+          if (!result) return;
+          this.sortOrder = result.sort;
+          this.applyFilter(result.requesters);
+          this.clientPreferencesService.setPreference(
+            'filterRequesters',
+            JSON.stringify(result.requesters),
+          );
+          if (result.period === '4' && result.start && result.end) {
+            this.logsSearchOption = '4';
+            this.dateRangeForm.setValue({
+              start: result.start,
+              end: result.end,
+            });
+            this.loadError = false;
+            this.attendanceList$ = this.attendanceService
+              .getTimeFilter(result.start, result.end)
+              .pipe(
+                map((data) => this.transformToDataSource(data)),
+                catchError(() => {
+                  this.loadError = true;
+                  return of(this.transformToDataSource([]));
+                }),
+              );
+          } else this.dateRangeChange(result.period);
+        });
     });
   }
 

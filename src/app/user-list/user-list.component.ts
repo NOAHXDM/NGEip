@@ -15,6 +15,7 @@ import {
   User,
   UserService,
 } from '../services/user.service';
+import { UserDetailComponent } from '../user-detail/user-detail.component';
 import { UserProfileComponent } from '../user-profile/user-profile.component';
 import { LineThroughDirective } from '../directives/line-through.directive';
 
@@ -42,11 +43,7 @@ export class UserListComponent {
     'startDate',
     'jobTitle',
     'jobRank',
-    'remoteWorkEligibility',
     'remainingLeaveHours',
-    'contactInfo',
-    'birthday',
-    'exitDate',
     'actions',
   ];
   userService = inject(UserService);
@@ -69,10 +66,27 @@ export class UserListComponent {
     }
   }
 
+  changeSort(active: string, direction: 'asc' | 'desc') {
+    if (!this.sort) return;
+    this.sort.active = active;
+    this.sort.direction = direction;
+    this.sort.sortChange.emit({active, direction});
+  }
+
+  openDetail(user: User) {
+    this._dialog.open(UserDetailComponent, {
+      data: user,
+      width: '600px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
+    });
+  }
+
   openUserProfileDialog(user: User) {
     const dialogRef = this._dialog.open(UserProfileComponent, {
       data: { user },
-      width: '65vw',
+      width: '896px',
+      maxWidth: 'calc(100vw - 32px)',
       maxHeight: '90vh',
     });
   }

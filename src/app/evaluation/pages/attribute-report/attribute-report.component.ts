@@ -16,7 +16,16 @@
  *  - 空狀態（無快照資料）
  */
 
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatCardModule } from '@angular/material/card';
 import { MatSelectModule } from '@angular/material/select';
@@ -45,7 +54,10 @@ import { UserService } from '../../../services/user.service';
 
 // ── 職等及格說明 ──────────────────────────────────────────────────────────────
 
-const JOB_RANK_DESCRIPTIONS: Record<string, { title: string; description: string }> = {
+const JOB_RANK_DESCRIPTIONS: Record<
+  string,
+  { title: string; description: string }
+> = {
   J: {
     title: '初階（J）達標說明',
     description:
@@ -79,7 +91,14 @@ const ATTRIBUTE_DISPLAY: Record<AttributeKey, string> = {
   INN: '創新力',
 };
 
-const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'];
+const ATTRIBUTE_KEYS: AttributeKey[] = [
+  'EXE',
+  'INS',
+  'ADP',
+  'COL',
+  'STB',
+  'INN',
+];
 
 // ── 元件 ──────────────────────────────────────────────────────────────────────
 
@@ -94,14 +113,12 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
     MatProgressSpinnerModule,
     MatDividerModule,
     MatSlideToggleModule,
-    RadarChartComponent,
     TrendLineChartComponent,
     CareerArchetypeBadgeComponent,
     UserJourneyTimelineComponent,
   ],
   template: `
     <div class="page-container">
-
       <!-- 頁面標題 -->
       <div class="page-header">
         <h1 class="page-title">
@@ -117,26 +134,26 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
           <p>載入報告資料中…</p>
         </div>
       } @else if (!hasSnapshots()) {
-
         <!-- 空狀態：尚無考核歷史資料 -->
         <mat-card class="empty-state-card">
           <mat-card-content>
             <div class="empty-state">
               <mat-icon class="empty-icon">bar_chart</mat-icon>
-              <p class="empty-title">尚無考核歷史資料，您的屬性報告將在第一次考核結束後顯示。</p>
+              <p class="empty-title">
+                尚無考核歷史資料，您的屬性報告將在第一次考核結束後顯示。
+              </p>
             </div>
           </mat-card-content>
         </mat-card>
-
       } @else {
-
         <!-- 週期選擇器 -->
         <div class="cycle-selector-section">
           <mat-form-field appearance="outline" class="cycle-selector">
             <mat-label>選擇考核週期</mat-label>
             <mat-select
               [value]="selectedCycleId()"
-              (selectionChange)="onCycleChange($event.value)">
+              (selectionChange)="onCycleChange($event.value)"
+            >
               @for (snapshot of allSnapshots(); track snapshot.cycleId) {
                 <mat-option [value]="snapshot.cycleId">
                   {{ getCycleLabel(snapshot.cycleId) }}
@@ -152,7 +169,6 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
         </div>
 
         @if (currentSnapshot()) {
-
           <!-- preview 狀態 banner -->
           @if (currentSnapshot()!.status === 'preview') {
             <div class="status-banner preview-banner">
@@ -166,7 +182,10 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
             <div class="status-banner warning-banner">
               <mat-icon>info</mat-icon>
               <span>
-                評核人數不足（{{ currentSnapshot()!.validEvaluatorCount }} 人），結果僅供參考
+                評核人數不足（{{
+                  currentSnapshot()!.validEvaluatorCount
+                }}
+                人），結果僅供參考
               </span>
             </div>
           }
@@ -178,21 +197,31 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
             </mat-card-header>
             <mat-card-content>
               <div class="comment-stats">
-                <span class="stat-chip">整體評語 {{ currentComments().length }} 則</span>
-                <span class="stat-chip">具體回饋 {{ feedbackInsightCount() }} 則</span>
+                <span class="stat-chip"
+                  >整體評語 {{ currentComments().length }} 則</span
+                >
+                <span class="stat-chip"
+                  >具體回饋 {{ feedbackInsightCount() }} 則</span
+                >
               </div>
 
-              @if (currentComments().length > 0 || currentFeedbackInsights().length > 0) {
+              @if (
+                currentComments().length > 0 ||
+                currentFeedbackInsights().length > 0
+              ) {
                 <div
                   #insightsScrollPanel
                   class="insights-scroll-panel"
                   (mouseenter)="onInsightsHover(true)"
-                  (mouseleave)="onInsightsHover(false)">
+                  (mouseleave)="onInsightsHover(false)"
+                >
                   @if (currentComments().length > 0) {
                     <div class="section-heading">整體評語</div>
                     @for (comment of currentComments(); track $index) {
                       <div class="insight-item">
-                        <div class="feedback-meta">整體評語 {{ $index + 1 }}</div>
+                        <div class="feedback-meta">
+                          整體評語 {{ $index + 1 }}
+                        </div>
                         <div class="feedback-text">{{ comment }}</div>
                       </div>
                     }
@@ -200,16 +229,25 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
 
                   @if (currentFeedbackInsights().length > 0) {
                     <div class="section-heading">具體回饋</div>
-                    @for (insight of currentFeedbackInsights(); track insight.questionKey + insight.feedback + $index) {
+                    @for (
+                      insight of currentFeedbackInsights();
+                      track insight.questionKey + insight.feedback + $index
+                    ) {
                       <div class="insight-item">
-                        <div class="feedback-meta">{{ insight.questionLabel }}・{{ insight.attributeLabel }}</div>
+                        <div class="feedback-meta">
+                          {{ insight.questionLabel }}・{{
+                            insight.attributeLabel
+                          }}
+                        </div>
                         <div class="feedback-text">{{ insight.feedback }}</div>
                       </div>
                     }
                   }
                 </div>
               } @else {
-                <p class="feedback-empty">本期尚無可顯示的整體評語與具體回饋。</p>
+                <p class="feedback-empty">
+                  本期尚無可顯示的整體評語與具體回饋。
+                </p>
               }
             </mat-card-content>
           </mat-card>
@@ -218,34 +256,50 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
           <div class="score-mode-toggle">
             <mat-slide-toggle
               [checked]="showRawScores()"
-              (change)="showRawScores.set($event.checked)">
-              {{ showRawScores() ? '顯示加總平均分數（原始）' : '顯示 Z-score 校正分數' }}
+              (change)="showRawScores.set($event.checked)"
+            >
+              {{
+                showRawScores()
+                  ? '顯示加總平均分數（原始）'
+                  : '顯示 Z-score 校正分數'
+              }}
             </mat-slide-toggle>
             @if (showRawScores() && !hasRawData()) {
-              <span class="no-raw-hint">⚠ 此週期尚無加總平均分數資料，請聯繫管理者進行結算</span>
+              <span class="no-raw-hint"
+                >⚠ 此週期尚無加總平均分數資料，請聯繫管理者進行結算</span
+              >
             }
           </div>
 
           <!-- 基本資訊卡 -->
           <mat-card class="info-card">
             <mat-card-header>
-              <mat-card-title>本期概覽{{ showRawScores() ? '（加總平均）' : '（Z-score 校正）' }}</mat-card-title>
+              <mat-card-title
+                >本期概覽{{
+                  showRawScores() ? '（加總平均）' : '（Z-score 校正）'
+                }}</mat-card-title
+              >
             </mat-card-header>
             <mat-card-content>
               <div class="info-grid">
                 <div class="info-item">
                   <span class="info-label">職業原型</span>
                   <app-career-archetype-badge
-                    [archetypes]="currentSnapshot()!.careerArchetypes" />
+                    [archetypes]="currentSnapshot()!.careerArchetypes"
+                  />
                 </div>
                 <div class="info-item">
                   <span class="info-label">綜合總分</span>
-                  <span class="total-score">{{ safeScore(displayTotalScore()) }}</span>
+                  <span class="total-score">{{
+                    safeScore(displayTotalScore())
+                  }}</span>
                   <span class="total-score-max">/ 60</span>
                 </div>
                 <div class="info-item">
                   <span class="info-label">有效評核人數</span>
-                  <span class="evaluator-count">{{ currentSnapshot()!.validEvaluatorCount }} 人</span>
+                  <span class="evaluator-count"
+                    >{{ currentSnapshot()!.validEvaluatorCount }} 人</span
+                  >
                 </div>
               </div>
             </mat-card-content>
@@ -254,24 +308,34 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
           <!-- 雷達圖區域 -->
           <mat-card class="chart-card radar-card">
             <mat-card-header>
-              <mat-card-title>六大職場屬性雷達圖{{ showRawScores() ? '（加總平均）' : '' }}</mat-card-title>
-              <mat-card-subtitle>及格線（橘色虛線）= 6 分；紅色圓點 = 低於及格</mat-card-subtitle>
+              <mat-card-title
+                >六大職場屬性{{
+                  showRawScores() ? '（加總平均）' : ''
+                }}</mat-card-title
+              >
+              <mat-card-subtitle>分數範圍 0–10；6 分為及格線</mat-card-subtitle>
             </mat-card-header>
             <mat-card-content class="radar-content">
-              <app-radar-chart
-                [axes]="currentRadarAxes()"
-                [maxValue]="10"
-                [size]="320"
-                [showWarning]="true" />
-
               <!-- 屬性分數明細 -->
               <div class="attribute-details">
                 @for (key of attributeKeys; track key) {
                   <div class="attribute-row">
                     <span class="attr-key">{{ key }}</span>
                     <span class="attr-label">{{ getAttributeLabel(key) }}</span>
-                    <span class="attr-score"
-                      [class.below-passing]="safeNum(displayAttributes()[key]) < 6">
+                    <meter
+                      min="0"
+                      max="10"
+                      low="6"
+                      optimum="10"
+                      [value]="safeNum(displayAttributes()[key])"
+                      [attr.aria-label]="getAttributeLabel(key)"
+                    ></meter
+                    ><span
+                      class="attr-score"
+                      [class.below-passing]="
+                        safeNum(displayAttributes()[key]) < 6
+                      "
+                    >
                       {{ safeScore(displayAttributes()[key]) }}
                     </span>
                   </div>
@@ -296,14 +360,17 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
               }
             </mat-card-content>
           </mat-card>
-
         }
 
         <!-- 跨週期趨勢折線圖 -->
         @if (trendData().length > 0) {
           <mat-card class="chart-card trend-card">
             <mat-card-header>
-              <mat-card-title>歷史成長趨勢{{ showRawScores() ? '（加總平均）' : '' }}</mat-card-title>
+              <mat-card-title
+                >歷史成長趨勢{{
+                  showRawScores() ? '（加總平均）' : ''
+                }}</mat-card-title
+              >
               <mat-card-subtitle>各週期六大屬性分數變化</mat-card-subtitle>
             </mat-card-header>
             <mat-card-content>
@@ -311,7 +378,36 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
                 [data]="trendData()"
                 [width]="560"
                 [height]="280"
-                [selectedCycleLabel]="selectedCycleId() ?? ''" />
+                [selectedCycleLabel]="selectedCycleId() ?? ''"
+              />
+              <details class="history-values">
+                <summary>查看歷史數值</summary>
+                <div style="overflow:auto">
+                  <table>
+                    <caption>
+                      歷史屬性分數（0–10）
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th>週期</th>
+                        @for (key of attributeKeys; track key) {
+                          <th>{{ getAttributeLabel(key) }}</th>
+                        }
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (period of trendData(); track period.cycleLabel) {
+                        <tr>
+                          <th>{{ period.cycleLabel }}</th>
+                          @for (key of attributeKeys; track key) {
+                            <td>{{ safeScore(period.scores[key]) }}</td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </details>
             </mat-card-content>
           </mat-card>
         }
@@ -327,7 +423,8 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
       } @else if (currentUser()?.uid; as uid) {
         <app-user-journey-timeline
           [userId]="uid"
-          [eventPermissions]="personalEventPermissions" />
+          [eventPermissions]="personalEventPermissions"
+        />
       } @else {
         <!--
           GitHub issue #27：登入狀態失效時原本整個區塊直接消失，
@@ -342,334 +439,398 @@ const ATTRIBUTE_KEYS: AttributeKey[] = ['EXE', 'INS', 'ADP', 'COL', 'STB', 'INN'
       }
     </div>
   `,
-  styles: [`
-    :host {
-      display: block;
-    }
-
-    .page-container {
-      max-width: 900px;
-      margin: 0 auto;
-      padding: 24px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .page-header {
-      margin-bottom: 8px;
-    }
-
-    .page-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 24px;
-      font-weight: 500;
-      margin: 0;
-      color: #1a1a1a;
-    }
-
-    .title-icon {
-      font-size: 28px;
-      height: 28px;
-      width: 28px;
-      color: #4285F4;
-    }
-
-    .loading-state {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 16px;
-      padding: 48px;
-      color: #666;
-    }
-
-    .empty-state-card {
-      margin: 24px 0;
-    }
-
-    .empty-state {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 32px;
-      gap: 8px;
-      color: #666;
-    }
-
-    .empty-icon {
-      font-size: 48px;
-      height: 48px;
-      width: 48px;
-      color: #ccc;
-    }
-
-    .empty-title {
-      font-size: 18px;
-      font-weight: 500;
-      margin: 0;
-    }
-
-    .empty-desc {
-      font-size: 14px;
-      color: #999;
-      margin: 0;
-    }
-
-    .cycle-selector-section {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .cycle-selector {
-      min-width: 240px;
-    }
-
-    .score-mode-toggle {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .no-raw-hint {
-      font-size: 12px;
-      color: #E65100;
-    }
-
-    .status-banner {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 16px;
-      border-radius: 6px;
-      font-size: 14px;
-
-      mat-icon {
-        font-size: 18px;
-        height: 18px;
-        width: 18px;
+  styles: [
+    `
+      :host {
+        display: block;
+        color: var(--app-text);
       }
-    }
+      .page-container {
+        width: 100%;
+      }
+      .page-title {
+        font-size: 36px;
+        font-weight: 700;
+      }
+      @media (max-width: 767px) {
+        .page-title {
+          font-size: 30px;
+        }
+      }
 
-    .preview-banner {
-      background-color: #FFF8E1;
-      color: #E65100;
-      border: 1px solid #FFE0B2;
-    }
+      :host {
+        display: block;
+      }
 
-    .warning-banner {
-      background-color: #FFF3E0;
-      color: #BF360C;
-      border: 1px solid #FFCCBC;
-    }
+      .page-container {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
 
-    .info-card mat-card-content {
-      padding-top: 8px;
-    }
+      .page-header {
+        margin-bottom: 8px;
+      }
 
-    .info-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 24px;
-    }
+      .page-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 24px;
+        font-weight: 500;
+        margin: 0;
+        color: #1a1a1a;
+      }
 
-    .info-item {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
+      .title-icon {
+        font-size: 28px;
+        height: 28px;
+        width: 28px;
+        color: #4285f4;
+      }
 
-    .info-label {
-      font-size: 12px;
-      color: #666;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
+      .loading-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        padding: 48px;
+        color: #666;
+      }
 
-    .total-score {
-      font-size: 28px;
-      font-weight: 700;
-      color: #1A73E8;
-    }
+      .empty-state-card {
+        margin: 24px 0;
+      }
 
-    .total-score-max {
-      font-size: 14px;
-      color: #999;
-    }
+      .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 32px;
+        gap: 8px;
+        color: #666;
+      }
 
-    .evaluator-count {
-      font-size: 18px;
-      font-weight: 500;
-      color: #333;
-    }
+      .empty-icon {
+        font-size: 48px;
+        height: 48px;
+        width: 48px;
+        color: #ccc;
+      }
 
-    .chart-card mat-card-content {
-      padding-top: 8px;
-    }
+      .empty-title {
+        font-size: 18px;
+        font-weight: 500;
+        margin: 0;
+      }
 
-    .radar-content {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 24px;
-      align-items: flex-start;
-    }
+      .empty-desc {
+        font-size: 14px;
+        color: #999;
+        margin: 0;
+      }
 
-    .attribute-details {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      min-width: 200px;
-    }
+      .cycle-selector-section {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
 
-    .attribute-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+      .cycle-selector {
+        min-width: 240px;
+      }
 
-    .attr-key {
-      font-weight: 700;
-      font-size: 13px;
-      color: #555;
-      min-width: 36px;
-    }
+      .score-mode-toggle {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
 
-    .attr-label {
-      font-size: 13px;
-      color: #666;
-      flex: 1;
-    }
+      .no-raw-hint {
+        font-size: 12px;
+        color: #e65100;
+      }
 
-    .attr-score {
-      font-size: 14px;
-      font-weight: 500;
-      color: #333;
-      min-width: 40px;
-      text-align: right;
-    }
+      .status-banner {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-radius: 6px;
+        font-size: 14px;
 
-    .attr-score.below-passing {
-      color: #EA4335;
-    }
+        mat-icon {
+          font-size: 18px;
+          height: 18px;
+          width: 18px;
+        }
+      }
 
-    .rank-description {
-      padding: 4px 0;
-    }
+      .preview-banner {
+        background-color: #fff8e1;
+        color: #e65100;
+        border: 1px solid #ffe0b2;
+      }
 
-    .rank-title {
-      font-size: 16px;
-      font-weight: 600;
-      color: #333;
-      margin: 0 0 8px;
-    }
+      .warning-banner {
+        background-color: #fff3e0;
+        color: #bf360c;
+        border: 1px solid #ffccbc;
+      }
 
-    .rank-desc {
-      font-size: 14px;
-      color: #555;
-      line-height: 1.7;
-      margin: 0;
-    }
+      .info-card mat-card-content {
+        padding-top: 8px;
+      }
 
-    .rank-not-set {
-      font-size: 14px;
-      color: #999;
-      font-style: italic;
-    }
+      .info-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+      }
 
-    .comment-analysis-card mat-card-content {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+      .info-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
 
-    .comment-stats {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+      .info-label {
+        font-size: 12px;
+        color: #666;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
 
-    .stat-chip {
-      font-size: 12px;
-      color: #355070;
-      background: #eef2f7;
-      border-radius: 999px;
-      padding: 4px 10px;
-    }
+      .total-score {
+        font-size: 28px;
+        font-weight: 700;
+        color: #1a73e8;
+      }
 
-    .insights-scroll-panel {
-      max-height: 260px;
-      overflow-y: auto;
-      padding-right: 4px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      scrollbar-width: thin;
-    }
+      .total-score-max {
+        font-size: 14px;
+        color: #999;
+      }
 
-    .section-heading {
-      position: sticky;
-      top: 0;
-      z-index: 1;
-      width: fit-content;
-      font-size: 12px;
-      color: #1a4f63;
-      background: #dff1f6;
-      border-radius: 999px;
-      padding: 2px 8px;
-    }
+      .evaluator-count {
+        font-size: 18px;
+        font-weight: 500;
+        color: #333;
+      }
 
-    .insight-item {
-      padding: 8px 10px;
-      border-left: 3px solid #9ccfd8;
-      background: #f7fbfc;
-      border-radius: 4px;
-    }
+      .chart-card mat-card-content {
+        padding-top: 8px;
+      }
 
-    .feedback-meta {
-      font-size: 12px;
-      color: #54707d;
-      margin-bottom: 2px;
-    }
+      .radar-content {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        align-items: flex-start;
+      }
 
-    .feedback-text {
-      font-size: 13px;
-      line-height: 1.5;
-      color: #1f2937;
-      white-space: pre-wrap;
-    }
+      .attribute-details {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        width: 100%;
+        min-width: 0;
+      }
 
-    .feedback-empty {
-      margin: 0;
-      font-size: 13px;
-      color: #8b728e;
-    }
+      .history-values summary {
+        min-height: 48px;
+        padding: 12px 0;
+        color: var(--app-primary);
+      }
+      .history-values th,
+      .history-values td {
+        padding: 12px;
+        white-space: nowrap;
+      }
+      meter {
+        width: 100%;
+        min-width: 48px;
+        accent-color: var(--app-primary);
+      }
+      .attribute-row {
+        display: grid;
+        grid-template-columns: 36px 64px minmax(40px, 1fr) 48px;
+        align-items: center;
+        gap: 8px;
+      }
 
-    .trend-card mat-card-content {
-      overflow-x: auto;
-    }
+      .attr-key {
+        font-weight: 700;
+        font-size: 13px;
+        color: #555;
+        min-width: 36px;
+      }
 
-    .timeline-loading-card {
-      border: 1px solid #e0f2f1;
-      box-shadow: none;
-    }
+      .attr-label {
+        font-size: 13px;
+        color: #666;
+        flex: 1;
+      }
 
-    .timeline-loading-content {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      color: #546e7a;
-      font-size: 13px;
-      padding: 16px;
-    }
+      .attr-score {
+        font-size: 14px;
+        font-weight: 500;
+        color: #333;
+        min-width: 40px;
+        text-align: right;
+      }
 
-    .timeline-empty-icon {
-      color: #90a4ae;
-    }
-  `],
+      .attr-score.below-passing {
+        color: #ea4335;
+      }
+
+      .rank-description {
+        padding: 4px 0;
+      }
+
+      .rank-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #333;
+        margin: 0 0 8px;
+      }
+
+      .rank-desc {
+        font-size: 14px;
+        color: #555;
+        line-height: 1.7;
+        margin: 0;
+      }
+
+      .rank-not-set {
+        font-size: 14px;
+        color: #999;
+        font-style: italic;
+      }
+
+      .comment-analysis-card mat-card-content {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .comment-stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .stat-chip {
+        font-size: 12px;
+        color: #355070;
+        background: #eef2f7;
+        border-radius: 999px;
+        padding: 4px 10px;
+      }
+
+      .insights-scroll-panel {
+        max-height: 260px;
+        overflow-y: auto;
+        padding-right: 4px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        scrollbar-width: thin;
+      }
+
+      .section-heading {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        width: fit-content;
+        font-size: 12px;
+        color: #1a4f63;
+        background: #dff1f6;
+        border-radius: 999px;
+        padding: 2px 8px;
+      }
+
+      .insight-item {
+        padding: 8px 10px;
+        border-left: 3px solid #9ccfd8;
+        background: #f7fbfc;
+        border-radius: 4px;
+      }
+
+      .feedback-meta {
+        font-size: 12px;
+        color: #54707d;
+        margin-bottom: 2px;
+      }
+
+      .feedback-text {
+        font-size: 13px;
+        line-height: 1.5;
+        color: #1f2937;
+        white-space: pre-wrap;
+      }
+
+      .feedback-empty {
+        margin: 0;
+        font-size: 13px;
+        color: #8b728e;
+      }
+
+      .trend-card mat-card-content {
+        overflow-x: auto;
+      }
+
+      .timeline-loading-card {
+        border: 1px solid #e0f2f1;
+        box-shadow: none;
+      }
+
+      .timeline-loading-content {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: #546e7a;
+        font-size: 13px;
+        padding: 16px;
+      }
+
+      .timeline-empty-icon {
+        color: #90a4ae;
+      }
+      .page-container {
+        padding: 0;
+        max-width: none;
+      }
+      .page-title {
+        color: var(--app-text);
+        font-size: 36px;
+        font-weight: 700;
+      }
+      .chart-card,
+      .assignment-card {
+        border-radius: 24px;
+        box-shadow: none;
+        background: white;
+        border: 1px solid var(--app-divider);
+      }
+      @media (max-width: 767px) {
+        .page-title {
+          font-size: 30px;
+        }
+        .page-header {
+          flex-wrap: wrap;
+          gap: 16px;
+        }
+        .card-actions {
+          flex-wrap: wrap;
+        }
+      }
+    `,
+  ],
 })
 export class AttributeReportComponent implements OnInit, OnDestroy {
   private readonly snapshotService = inject(UserAttributeSnapshotService);
@@ -697,14 +858,17 @@ export class AttributeReportComponent implements OnInit, OnDestroy {
   @ViewChild('insightsScrollPanel')
   set insightsScrollPanel(ref: ElementRef<HTMLDivElement> | undefined) {
     this.insightsPanelElement = ref?.nativeElement ?? null;
-    this.ensureInsightsAutoScroll();
   }
 
   // ── 快照資料（來自 service） ──────────────────────────────────────────────
 
   private readonly snapshots$ = this.snapshotService.getMySnapshots();
-  allSnapshots = toSignal(this.snapshots$, { initialValue: [] as UserAttributeSnapshot[] });
-  allCycles = toSignal(this.cycleService.getCycles(), { initialValue: [] as EvaluationCycle[] });
+  allSnapshots = toSignal(this.snapshots$, {
+    initialValue: [] as UserAttributeSnapshot[],
+  });
+  allCycles = toSignal(this.cycleService.getCycles(), {
+    initialValue: [] as EvaluationCycle[],
+  });
 
   // ── 衍生計算值 ────────────────────────────────────────────────────────────
 
@@ -730,7 +894,9 @@ export class AttributeReportComponent implements OnInit, OnDestroy {
     return snapshot.feedbackInsights ?? [];
   });
 
-  feedbackInsightCount = computed<number>(() => this.currentFeedbackInsights().length);
+  feedbackInsightCount = computed<number>(
+    () => this.currentFeedbackInsights().length,
+  );
 
   /** 是否有原始加總平均分數資料 */
   hasRawData = computed<boolean>(() => {
@@ -746,7 +912,9 @@ export class AttributeReportComponent implements OnInit, OnDestroy {
     if (this.showRawScores() && snapshot.rawAttributes) {
       return snapshot.rawAttributes;
     }
-    return snapshot.attributes ?? { EXE: 0, INS: 0, ADP: 0, COL: 0, STB: 0, INN: 0 };
+    return (
+      snapshot.attributes ?? { EXE: 0, INS: 0, ADP: 0, COL: 0, STB: 0, INN: 0 }
+    );
   });
 
   /** 目前顯示的總分（依 toggle 切換） */
@@ -779,17 +947,28 @@ export class AttributeReportComponent implements OnInit, OnDestroy {
     const useRaw = this.showRawScores();
     return snapshots.map((s) => ({
       cycleLabel: s.cycleId,
-      scores: (useRaw && s.rawAttributes)
-        ? s.rawAttributes
-        : (s.attributes ?? { EXE: 0, INS: 0, ADP: 0, COL: 0, STB: 0, INN: 0 }),
+      scores:
+        useRaw && s.rawAttributes
+          ? s.rawAttributes
+          : (s.attributes ?? {
+              EXE: 0,
+              INS: 0,
+              ADP: 0,
+              COL: 0,
+              STB: 0,
+              INN: 0,
+            }),
     }));
   });
 
   private readonly cycleNameById = computed<Record<string, string>>(() => {
-    return this.allCycles().reduce((acc, cycle) => {
-      acc[cycle.id] = cycle.name;
-      return acc;
-    }, {} as Record<string, string>);
+    return this.allCycles().reduce(
+      (acc, cycle) => {
+        acc[cycle.id] = cycle.name;
+        return acc;
+      },
+      {} as Record<string, string>,
+    );
   });
 
   /** 職等達標說明 */
@@ -809,7 +988,6 @@ export class AttributeReportComponent implements OnInit, OnDestroy {
       if (snapshots.length > 0 && !this.selectedCycleId()) {
         this.selectedCycleId.set(snapshots[0].cycleId);
       }
-      this.ensureInsightsAutoScroll();
     });
   }
 
@@ -831,30 +1009,6 @@ export class AttributeReportComponent implements OnInit, OnDestroy {
 
   onInsightsHover(isHovered: boolean): void {
     this.isInsightsHovered = isHovered;
-  }
-
-  private ensureInsightsAutoScroll(): void {
-    if (this.insightsAutoScrollTimer) {
-      return;
-    }
-
-    this.insightsAutoScrollTimer = setInterval(() => {
-      const panel = this.insightsPanelElement;
-      if (!panel || this.isInsightsHovered) {
-        return;
-      }
-
-      const maxScrollTop = panel.scrollHeight - panel.clientHeight;
-      if (maxScrollTop <= 0) {
-        return;
-      }
-
-      if (panel.scrollTop >= maxScrollTop - 1) {
-        panel.scrollTop = 0;
-      } else {
-        panel.scrollTop += 0.4;
-      }
-    }, 40);
   }
 
   getCycleLabel(cycleId: string): string {

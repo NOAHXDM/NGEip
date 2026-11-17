@@ -1,12 +1,14 @@
 /* You can add global styles to this file, and also import other style files */
-@use '@angular/material' as mat;
+@use "@angular/material" as mat;
 @use "bootstrap/scss/bootstrap";
 
 // Customize the entire app. Change :root to your selector if you want to scope the styles.
 :root {
-  @include mat.badge-overrides((
-    background-color: cadetblue,
-  ));
+  @include mat.badge-overrides(
+    (
+      background-color: cadetblue,
+    )
+  );
 }
 
 // Fix for mat-icon color attribute in Angular Material 20 (M3 theme)
@@ -27,7 +29,10 @@ mat-icon[color="warn"] {
 }
 
 mat-icon[color="disabled"] {
-  --mat-icon-color: var(--mat-sys-on-surface-variant, rgba(0, 0, 0, 0.38)) !important;
+  --mat-icon-color: var(
+    --mat-sys-on-surface-variant,
+    rgba(0, 0, 0, 0.38)
+  ) !important;
   color: var(--mat-sys-on-surface-variant, rgba(0, 0, 0, 0.38)) !important;
   opacity: 0.38;
 }
@@ -42,3 +47,207 @@ body {
 }
 
 @import "@ng-matero/extensions/prebuilt-themes/azure-blue.css";
+
+/* v10 Azure & Blue semantic tokens. */
+:root {
+  --app-primary: #005cbb;
+  --app-tonal: #d8e8ff;
+  --app-background: #f3f7fd;
+  --app-surface: #fff;
+  --app-text: #172b46;
+  --app-secondary: #52647b;
+  --app-outline: #748399;
+  --app-divider: #dce5f1;
+  --app-error: #ba1a1a;
+  --app-approved: #17613c;
+  --app-approved-bg: #d8f2e1;
+  --app-pending: #725300;
+  --app-pending-bg: #fff0cf;
+  --mat-sys-primary: var(--app-primary);
+  --mat-sys-primary-container: var(--app-tonal);
+  --mat-sys-on-surface: var(--app-text);
+  --mat-sys-on-surface-variant: var(--app-secondary);
+  --mat-sys-surface: var(--app-surface);
+  --mat-sys-surface-container-low: var(--app-background);
+  --mat-sys-outline: var(--app-outline);
+  --mat-sys-outline-variant: var(--app-divider);
+  --mat-sys-body-large-font: "Noto Sans TC", "PingFang TC", sans-serif;
+  --mat-sys-body-medium-font: "Noto Sans TC", "PingFang TC", sans-serif;
+  --mat-sys-label-large-font: "Noto Sans TC", "PingFang TC", sans-serif;
+  @include mat.button-overrides(
+    (
+      filled-container-height: 48px,
+      outlined-container-height: 48px,
+      text-container-height: 48px,
+      protected-container-height: 48px,
+    )
+  );
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: 12px,
+    )
+  );
+  @include mat.dialog-overrides(
+    (
+      container-shape: 24px,
+    )
+  );
+  @include mat.card-overrides(
+    (
+      elevated-container-color: #fff,
+      outlined-container-color: #fff,
+      elevated-container-elevation: none,
+    )
+  );
+}
+body {
+  background: var(--app-background);
+  color: var(--app-text);
+  font-family: "Noto Sans TC", "PingFang TC", sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+::selection {
+  background: var(--app-tonal);
+  color: var(--app-text);
+}
+input,
+textarea {
+  caret-color: var(--app-primary);
+}
+:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+a {
+  text-underline-offset: 3px;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+button {
+  touch-action: manipulation;
+}
+.mat-mdc-menu-item {
+  min-height: 48px !important;
+}
+.mat-mdc-dialog-content {
+  overflow-wrap: anywhere;
+}
+.mat-mdc-dialog-actions {
+  flex-shrink: 0;
+  gap: 8px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom)) !important;
+}
+.mat-mdc-tab-body-content {
+  overflow-x: hidden !important;
+}
+.mat-mdc-card {
+  --mdc-outlined-card-container-shape: 24px;
+  --mdc-elevated-card-container-shape: 24px;
+}
+.app-page-heading {
+  margin: 0 0 24px;
+}
+.app-page-heading h1 {
+  font-size: 36px;
+  line-height: 1.3;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+.app-page-heading p {
+  margin: 0;
+  color: var(--app-secondary);
+}
+.app-surface {
+  background: var(--app-surface);
+  border-radius: 24px;
+  padding: 24px;
+  min-width: 0;
+}
+.app-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  white-space: nowrap;
+  color: var(--app-secondary);
+  background: var(--app-background);
+}
+.app-status.approved {
+  color: var(--app-approved);
+  background: var(--app-approved-bg);
+}
+.app-status.pending {
+  color: var(--app-pending);
+  background: var(--app-pending-bg);
+}
+.app-status.rejected {
+  color: var(--app-error);
+  background: #ffedea;
+}
+.app-empty {
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--app-secondary);
+}
+@media (max-width: 767px) {
+  .app-page-heading h1 {
+    font-size: 30px;
+  }
+  .app-surface {
+    padding: 16px;
+  }
+  .cdk-overlay-pane {
+    max-width: calc(100vw - 32px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .cdk-overlay-pane.attendance-filter-panel {
+    align-self: flex-end;
+    margin-bottom: env(safe-area-inset-bottom);
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .attendance-filter-panel .mat-mdc-dialog-surface {
+    border-radius: 24px 24px 0 0;
+  }
+}
+
+@media (max-width: 767px) {
+  :is(app-subsidy-list, app-meal-list, app-user-meal-stats, app-subsidy-stats)
+    table.mat-mdc-table
+    > tbody {
+    display: block;
+    width: 100%;
+  }
+}
+
+.mat-mdc-card {
+  background: var(--app-surface);
+}
+
+app-layout .mat-mdc-card {
+  background-color: var(--app-surface);
+}

@@ -1,3 +1,4 @@
+import { MAT_DIALOG_DEFAULT_OPTIONS } from '@angular/material/dialog';
 import {
   APP_INITIALIZER,
   ApplicationConfig,
@@ -28,35 +29,46 @@ import { provideAnimationsAsync } from '@angular/platform-browser/animations/asy
 import { environment } from '../environments/environment';
 import firebaseConfig from '../firebase-config.json';
 import { SystemConfigService } from './services/system-config.service';
-import { LEAVE_POLICY_CONFIG, TAIWAN_POLICY } from './tokens/leave-policy.token';
+import {
+  LEAVE_POLICY_CONFIG,
+  TAIWAN_POLICY,
+} from './tokens/leave-policy.token';
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    {
+      provide: MAT_DIALOG_DEFAULT_OPTIONS,
+      useValue: {
+        maxWidth: 'calc(100vw - 32px)',
+        maxHeight: '90dvh',
+        autoFocus: 'dialog',
+      },
+    },
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     provideFirebaseApp(() => initializeApp(firebaseConfig)),
     environment.useEmulators
       ? provideAuth(() => {
-        const auth = getAuth();
-        connectAuthEmulator(auth, 'http://localhost:9099', {
-          disableWarnings: true,
-        });
-        return auth;
-      })
+          const auth = getAuth();
+          connectAuthEmulator(auth, 'http://localhost:9099', {
+            disableWarnings: true,
+          });
+          return auth;
+        })
       : provideAuth(() => getAuth()),
     environment.useEmulators
       ? provideFirestore(() => {
-        const firestore = getFirestore();
-        connectFirestoreEmulator(firestore, 'localhost', 8080);
-        return firestore;
-      })
+          const firestore = getFirestore();
+          connectFirestoreEmulator(firestore, 'localhost', 8080);
+          return firestore;
+        })
       : provideFirestore(() => getFirestore()),
     environment.useEmulators
       ? provideStorage(() => {
-        const storage = getStorage();
-        connectStorageEmulator(storage, 'localhost', 9199);
-        return storage;
-      })
+          const storage = getStorage();
+          connectStorageEmulator(storage, 'localhost', 9199);
+          return storage;
+        })
       : provideStorage(() => getStorage()),
     provideMessaging(() => {
       // 非所有瀏覽器/情境都支援 Messaging（例如舊版 Safari、非安全來源），

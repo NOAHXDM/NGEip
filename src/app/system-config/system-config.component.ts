@@ -17,7 +17,7 @@ import {
 } from '@angular/material/snack-bar';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, take } from 'rxjs';
+import { Observable, finalize, take } from 'rxjs';
 
 import { AttendanceService } from '../services/attendance.service';
 import { SystemConfigService } from '../services/system-config.service';
@@ -49,14 +49,14 @@ export class SystemConfigComponent {
     initialSettlementYear: new FormControl(0, [Validators.required]),
     timeFilterRange: new FormControl(false),
     overtimePriorityReplacedByLeave: new FormArray(
-      this.reasonPriorityList.map(() => new FormControl(false))
+      this.reasonPriorityList.map(() => new FormControl(false)),
     ),
   });
 
   constructor(
     private systemConfigService: SystemConfigService,
     private _snackBar: MatSnackBar,
-    private userService: UserService
+    private userService: UserService,
   ) {
     this.isAdmin$ = this.userService.isAdmin$;
     this.systemConfigService.license$.pipe(takeUntilDestroyed()).subscribe({
@@ -66,8 +66,8 @@ export class SystemConfigComponent {
           overtimePriorityReplacedByLeave: this.reasonPriorityList.map(
             (reasonPriority) =>
               license.overtimePriorityReplacedByLeave.includes(
-                reasonPriority.value
-              )
+                reasonPriority.value,
+              ),
           ),
         };
         this.configForm.patchValue(model as any);
@@ -83,7 +83,12 @@ export class SystemConfigComponent {
     this.configForm.get('lastUpdated')?.disable();
   }
 
+  saving = false;
+  saveError = '';
   updateLicense() {
+    if (this.saving || this.configForm.invalid) return;
+    this.saving = true;
+    this.saveError = '';
     const { maxUsers, initialSettlementYear, timeFilterRange } =
       this.configForm.value;
 
@@ -103,18 +108,24 @@ export class SystemConfigComponent {
         maxUsers!,
         initialSettlementYear!,
         timeFilterRange!,
-        overtimePriorityReplacedByLeave!
+        overtimePriorityReplacedByLeave!,
       )
-      .pipe(take(1))
+      .pipe(
+        take(1),
+        finalize(() => (this.saving = false)),
+      )
       .subscribe({
-        next: () => this.openSnackBar('License updated successfully'),
+        next: () => this.openSnackBar('系統設定已更新'),
+        error: () => {
+          this.saveError = '更新失敗，請確認連線後重試。';
+        },
       });
   }
   openSnackBar(
     message: string,
-    verticalPosition: MatSnackBarVerticalPosition = 'top'
+    verticalPosition: MatSnackBarVerticalPosition = 'top',
   ) {
-    this._snackBar.open(message, 'Close', {
+    this._snackBar.open(message, '關閉', {
       horizontalPosition: 'center',
       verticalPosition: verticalPosition,
       duration: 5000,

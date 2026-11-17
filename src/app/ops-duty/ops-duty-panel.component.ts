@@ -1,4 +1,3 @@
-import { CdkDrag, CdkDragHandle } from '@angular/cdk/drag-drop';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { firstValueFrom } from 'rxjs';
@@ -14,7 +13,7 @@ import { DutyRoster, DutyRosterService } from './duty-roster.service';
 @Component({
   selector: 'app-ops-duty-panel',
   standalone: true,
-  imports: [CdkDrag, CdkDragHandle, MatIconModule],
+  imports: [MatIconModule],
   templateUrl: './ops-duty-panel.component.html',
   styleUrl: './ops-duty-panel.component.scss',
 })
@@ -26,6 +25,7 @@ export class OpsDutyPanelComponent implements OnInit {
   readonly loading = signal(true);
   readonly errorMessage = signal('');
   readonly visible = signal(true);
+  readonly expanded = signal(false);
   readonly telegramByName = signal<Record<string, string>>({});
 
   ngOnInit(): void {
@@ -48,13 +48,13 @@ export class OpsDutyPanelComponent implements OnInit {
               user.name,
               normalizeTelegramUsername(user.telegramUsername),
             ])
-            .filter((entry) => TELEGRAM_USERNAME_PATTERN.test(entry[1]))
-        )
+            .filter((entry) => TELEGRAM_USERNAME_PATTERN.test(entry[1])),
+        ),
       );
     } catch (error) {
       this.roster.set(null);
       this.errorMessage.set(
-        error instanceof Error ? error.message : '班表載入失敗，請稍後再試'
+        error instanceof Error ? error.message : '班表載入失敗，請稍後再試',
       );
     } finally {
       this.loading.set(false);

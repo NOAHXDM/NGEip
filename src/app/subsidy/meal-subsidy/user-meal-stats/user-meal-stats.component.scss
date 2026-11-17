@@ -1,3 +1,4 @@
+@use "../../../responsive-table" as responsive;
 mat-card-header {
   padding: 16px;
 }
@@ -24,7 +25,6 @@ mat-card-header {
 .header-right {
   justify-content: flex-end;
 }
-
 
 .summary-section {
   margin-top: 16px;
@@ -79,3 +79,5 @@ mat-card-header {
     font-size: 16px;
   }
 }
+
+@include responsive.styles;

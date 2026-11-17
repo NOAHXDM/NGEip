@@ -1,20 +1,126 @@
-.menu-spacer {
-  flex: 1 1 auto;
+.app-header {
+  background: white;
 }
-
-.avator {
-  width: 36px;
-  height: 36px;
+.desktop-nav {
+  margin: 0 auto;
+  padding: 16px 48px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.brand-link {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+}
+.desktop-links {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.active {
+  background: var(--app-tonal);
+  color: var(--app-primary);
+  border-radius: 999px;
+}
+.profile-trigger {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  color: var(--app-text);
+  border-radius: 24px;
+  padding: 4px 0 4px 8px;
+}
+.avatar {
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  background-size: cover;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  background: var(--app-tonal);
+  color: var(--app-primary);
+  font-weight: 600;
+}
+.app-content {
+  padding: 32px 48px;
+  min-height: calc(100dvh - 200px);
+}
+.bottom-nav {
+  display: none;
+}
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 24px;
+  padding: 12px;
+  z-index: 2000;
+  background: white;
+}
+.skip-link:focus {
+  top: 8px;
+}
+@media (max-width: 767px) {
+  .desktop-nav {
+    padding: 12px 24px;
+  }
+  .desktop-links,
+  .profile-name {
+    display: none;
+  }
+  .app-content {
+    padding: 24px 24px calc(164px + env(safe-area-inset-bottom));
+  }
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+    background: white;
+    border-top: 1px solid var(--app-divider);
+  }
+  .bottom-nav a,
+  .bottom-nav button {
+    min-height: 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border: 0;
+    background: transparent;
+    text-decoration: none;
+    color: var(--app-secondary);
+    font-size: 14px;
+  }
+  .bottom-nav mat-icon {
+    width: 72px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 24px;
+  }
+  .bottom-nav .active {
+    color: var(--app-primary);
+  }
+  .bottom-nav .active mat-icon {
+    background: var(--app-tonal);
+  }
 }
 
-.brand-logo {
-  width: 36px;
-  height: 36px;
-  background-image: url("/icons8-lightweight-48.png");
-  background-size: cover;
-  margin-right: 5px;
-  display: inline-block;
-  vertical-align: middle;
+@media (max-width: 359px) {
+  .app-content {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
 }

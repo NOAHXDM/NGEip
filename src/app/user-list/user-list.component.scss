@@ -1,70 +1,74 @@
-.mat-mdc-header-cell,
-.mat-mdc-cell {
-  min-width: 120px;
-  box-sizing: border-box;
-  white-space: nowrap;
-}
-
-.mat-column-startDate,
-.mat-column-birthday,
-.mat-column-exitDate {
-  min-width: 140px;
-}
-
-.mat-column-contactInfo,
-.mat-column-remainingLeaveHours {
-  min-width: 200px;
-}
-
-.mat-column-remoteWorkEligibility {
-  min-width: 200px;
-
-  &.mat-mdc-cell {
-    height: 110px;
-  }
-}
-
-.example-element-row:not(.example-expanded-row):hover {
-  background: whitesmoke;
-}
-
-.mat-mdc-table-sticky-border-elem-top {
-  border-bottom: 1px solid #e0e0e0;
-}
-
-.mat-mdc-table-sticky-border-elem-left {
-  border-right: 1px solid #e0e0e0;
-}
-
-.mat-mdc-header-row,
-.mat-mdc-row {
-  min-width: 1500px;
-}
-
 .table-container {
-  overflow: scroll;
-  height: calc(100vh - 153px);
+  overflow: auto;
+  background: white;
+  border-radius: 24px;
+  box-shadow: none;
+}
+.mat-mdc-cell,
+.mat-mdc-header-cell {
+  padding: 16px;
+  min-width: 100px;
+}
+.mat-column-actions {
+  min-width: 180px;
+}
+.sort-control {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+select {
+  padding: 12px 24px;
+  border: 1px solid var(--app-outline);
+  border-radius: 12px;
+  color: var(--app-text);
+  background: white;
+}
+@media (max-width: 767px) {
+  mat-header-row {
+    display: none;
+  }
+  mat-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-bottom: 16px;
+    border: 1px solid var(--app-divider);
+    border-radius: 20px;
+    padding: 16px;
+  }
+  .mat-mdc-cell {
+    border: 0;
+    padding: 8px;
+    min-height: 48px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .mat-column-name {
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .mat-column-actions {
+    grid-column: 1 / -1;
+  }
+  .table-container {
+    background: transparent;
+  }
 }
 
-.telegram-icon-link {
-  display: inline-grid;
-  width: 21px;
-  height: 21px;
-  margin-top: 4px;
-  color: #229ed9;
-  border-radius: 50%;
-  place-items: center;
-
-  svg {
-    width: 21px;
-    height: 21px;
-    fill: currentColor;
+.sort-control {
+  flex-wrap: wrap;
+}
+@media (max-width: 767px) {
+  .mat-mdc-cell[data-label] {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
   }
-
-  &:hover,
-  &:focus-visible {
-    color: #087eaf;
-    outline: 2px solid rgb(34 158 217 / 35%);
-    outline-offset: 2px;
+  .mat-mdc-cell[data-label]::before {
+    content: attr(data-label);
+    color: var(--app-secondary);
+    font-size: 14px;
   }
 }
