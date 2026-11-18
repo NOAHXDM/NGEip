@@ -5,7 +5,6 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatToolbarModule } from '@angular/material/toolbar';
 import {
   Router,
   RouterLink,
@@ -32,7 +31,6 @@ import { MoreSheetComponent } from './more-sheet.component';
     MatDividerModule,
     MatIconModule,
     MatMenuModule,
-    MatToolbarModule,
   ],
   templateUrl: './layout.component.html',
   styleUrl: './layout.component.scss',
@@ -96,7 +94,7 @@ export class LayoutComponent implements OnInit {
       .pipe(take(1))
       .subscribe({
         next: () => this._router.navigate(['/Login']),
-        error: (error) => {},
+        error: () => {},
       });
   }
 }

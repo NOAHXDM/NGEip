@@ -123,7 +123,7 @@ export class AttendanceListComponent implements OnInit {
     ])
       .pipe(
         filter(
-          ([filterValues, latestMapping]) =>
+          ([, latestMapping]) =>
             !!latestMapping && !!this._attendanceList,
         ),
         takeUntilDestroyed(),

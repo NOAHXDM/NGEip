@@ -34,7 +34,7 @@ export class OpsDutyPanelComponent implements OnInit {
   readonly roster = signal<DutyRoster | null>(null);
   readonly loading = signal(true);
   readonly errorMessage = signal('');
-  /** 桌面側欄預設展開完整班表；手機（單欄）預設只顯示摘要列。 */
+  /** 桌面側欄（≥1200px）預設展開完整班表；單欄版面（<1200px）預設只顯示摘要列。 */
   readonly expanded = signal(OpsDutyPanelComponent.isWideLayout());
   private readonly summaryButton =
     viewChild<ElementRef<HTMLButtonElement>>('summaryButton');

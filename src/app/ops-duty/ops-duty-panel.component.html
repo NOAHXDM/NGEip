@@ -4,11 +4,9 @@
   aria-label="今日維運值班面板"
 >
   <header class="panel-header">
-    <span class="panel-drag-area">
-      <span class="panel-title"
-        ><mat-icon>engineering</mat-icon> 今日值班</span
-      >
-    </span>
+    <span class="panel-title"
+      ><mat-icon>engineering</mat-icon> 今日值班</span
+    >
     <button
       #closeButton
       class="close-button"
@@ -60,7 +58,7 @@
 
       <dl class="shift-list">
         <div>
-          <dt><span class="shift-dot early"></span>早班</dt>
+          <dt>早班</dt>
           <dd>
             @for (name of data.earlyShift; track name; let last = $last) {
               @if (telegramUrl(name); as url) {
@@ -83,7 +81,7 @@
           </dd>
         </div>
         <div>
-          <dt><span class="shift-dot middle"></span>中班</dt>
+          <dt>中班</dt>
           <dd>
             @for (name of data.middleShift; track name; let last = $last) {
               @if (telegramUrl(name); as url) {
@@ -106,7 +104,7 @@
           </dd>
         </div>
         <div>
-          <dt><span class="shift-dot oncall"></span>On-call</dt>
+          <dt>On-call</dt>
           <dd>
             @for (name of data.onCall; track name; let last = $last) {
               @if (telegramUrl(name); as url) {
