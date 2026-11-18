@@ -186,6 +186,11 @@ button {
   color: var(--app-secondary);
   background: var(--app-background);
 }
+.app-status .mat-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
 .app-status.approved {
   color: var(--app-approved);
   background: var(--app-approved-bg);
@@ -259,8 +264,10 @@ app-user-profile .profile-tabs .mdc-tab { min-width: auto; padding-inline: 20px;
 
 // v11 補助申請：分頁維持底線樣式；「⋯」選單以表頭重述對象，危險項目用錯誤色。
 app-subsidy-list .subsidy-tabs .mdc-tab { min-width: auto; padding-inline: 20px; }
-.subsidy-row-menu.mat-mdc-menu-panel { min-width: 240px; max-width: 320px; border-radius: 16px; }
-.subsidy-row-menu .menu-context {
+.subsidy-row-menu.mat-mdc-menu-panel,
+.app-row-menu.mat-mdc-menu-panel { min-width: 240px; max-width: 320px; border-radius: 16px; }
+.subsidy-row-menu .menu-context,
+.app-row-menu .menu-context {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -270,10 +277,14 @@ app-subsidy-list .subsidy-tabs .mdc-tab { min-width: auto; padding-inline: 20px;
   font-size: 14px;
   color: var(--app-secondary);
 }
-.subsidy-row-menu .menu-context strong { color: var(--app-text); font-size: 15px; }
-.subsidy-row-menu .mat-mdc-menu-item .mat-icon { color: var(--app-secondary); }
+.subsidy-row-menu .menu-context strong,
+.app-row-menu .menu-context strong { color: var(--app-text); font-size: 15px; }
+.subsidy-row-menu .mat-mdc-menu-item .mat-icon,
+.app-row-menu .mat-mdc-menu-item .mat-icon { color: var(--app-secondary); }
 .subsidy-row-menu .danger-item,
-.subsidy-row-menu .danger-item .mat-icon { color: var(--app-error); }
+.subsidy-row-menu .danger-item .mat-icon,
+.app-row-menu .danger-item,
+.app-row-menu .danger-item .mat-icon { color: var(--app-error); }
 
 // v11 同仁排序選單：欄位／方向分組
 .user-sort-menu .menu-group {

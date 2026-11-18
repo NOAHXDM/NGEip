@@ -1,0 +1,49 @@
+.decision-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 8px !important;
+}
+.subject {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  strong {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--app-text);
+  }
+}
+p {
+  margin: 0;
+}
+.period {
+  font-variant-numeric: tabular-nums;
+}
+.meta {
+  color: var(--app-secondary);
+}
+.reason {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.leave-warning {
+  padding: 12px 16px;
+  border-radius: 12px;
+  color: var(--app-pending);
+  background: var(--app-pending-bg);
+}
+.no-attachment,
+.outcome {
+  font-size: 14px;
+  color: var(--app-secondary);
+}
+.error-message {
+  color: var(--app-error);
+}
+.danger-button {
+  --mat-button-filled-container-color: var(--app-error);
+  --mdc-filled-button-container-color: var(--app-error);
+}

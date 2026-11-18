@@ -82,6 +82,41 @@ a {
 }
 .duty-summary {
   display: none;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  color: var(--app-primary);
+  padding: 16px;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  gap: 16px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.duty-summary span {
+  flex: 1;
+  color: var(--app-secondary);
+  font-size: 14px;
+}
+.duty-summary strong {
+  color: var(--app-text);
+  font-size: 16px;
+}
+// 桌面：✕ 收合為摘要列；摘要列可再展開回完整班表。
+@media (min-width: 1200px) {
+  .ops-duty-panel.collapsed {
+    padding: 0;
+    background: var(--app-tonal);
+  }
+  .collapsed .panel-header,
+  .collapsed .duty-content {
+    display: none;
+  }
+  .collapsed .duty-summary {
+    display: flex;
+  }
 }
 @media (max-width: 1199px) {
   .ops-duty-panel {
@@ -92,25 +127,7 @@ a {
     display: none;
   }
   .duty-summary {
-    border: 0;
-    border-radius: 24px;
-    background: transparent;
-    color: var(--app-primary);
-    padding: 16px;
-    width: 100%;
     display: flex;
-    align-items: center;
-    gap: 16px;
-    text-align: left;
-  }
-  .duty-summary span {
-    flex: 1;
-    color: var(--app-secondary);
-    font-size: 14px;
-  }
-  .duty-summary strong {
-    color: var(--app-text);
-    font-size: 16px;
   }
   .duty-content {
     display: none;

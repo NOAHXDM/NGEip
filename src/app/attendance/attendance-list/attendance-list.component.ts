@@ -2,11 +2,13 @@ import { AsyncPipe } from '@angular/common';
 import {
   OnInit,
   Component,
+  ElementRef,
   inject,
 } from '@angular/core';
 import { FormGroup, FormControl } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
@@ -49,6 +51,10 @@ import {
   canEditAttendance,
   canApproveAttendance,
 } from '../../utils/attendance-permission';
+import {
+  attendanceStatusIcon,
+  attendanceStatusLabel,
+} from '../../utils/attendance-status';
 @Component({
   selector: 'app-attendance-list',
   standalone: true,
@@ -56,6 +62,7 @@ import {
     AsyncPipe,
     MatButtonModule,
     MatDialogModule,
+    MatDividerModule,
     MatIconModule,
     MatMenuModule,
     MatSnackBarModule,
@@ -69,6 +76,7 @@ import {
 })
 export class AttendanceListComponent implements OnInit {
   readonly userNamePipe = inject(UserNamePipe);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly _filterRequesterSubject = new ReplaySubject<string[]>(1);
   currentUser: User | null = null;
   users: User[] = [];
@@ -158,14 +166,10 @@ export class AttendanceListComponent implements OnInit {
   }
 
   statusLabel(status: string) {
-    return (
-      (
-        { pending: '待審核', approved: '已核准', rejected: '已拒絕' } as Record<
-          string,
-          string
-        >
-      )[status] || status
-    );
+    return attendanceStatusLabel(status);
+  }
+  statusIcon(status: string) {
+    return attendanceStatusIcon(status);
   }
   visibleRows(source: any) {
     return [...(source?.filteredData || [])].sort((a, b) =>
@@ -180,12 +184,15 @@ export class AttendanceListComponent implements OnInit {
     );
   }
   openDetail(attendance: AttendanceLog) {
-    this._dialog.open(AttendanceDetailComponent, {
-      data: attendance,
-      width: '760px',
-      maxWidth: 'calc(100vw - 32px)',
-      maxHeight: '90dvh',
-    });
+    this._dialog
+      .open(AttendanceDetailComponent, {
+        data: attendance,
+        width: '760px',
+        maxWidth: 'calc(100vw - 32px)',
+        maxHeight: '90dvh',
+      })
+      .afterClosed()
+      .subscribe(() => this.restoreRowFocus(attendance.id));
   }
 
   clearDateRange() {
@@ -316,6 +323,7 @@ export class AttendanceListComponent implements OnInit {
 
     dialogRef.afterClosed().subscribe({
       next: (message) => {
+        this.restoreRowFocus(attendance.id);
         if (message) {
           this.openSnackBar(message);
         }
@@ -329,13 +337,14 @@ export class AttendanceListComponent implements OnInit {
   ) {
     const dialogRef = this._dialog.open(AttendanceStatusChangeComponent, {
       data: { attendance, newStatus },
-      width: '896px',
+      width: '560px',
       maxWidth: 'calc(100vw - 32px)',
       maxHeight: '90dvh',
     });
 
     dialogRef.afterClosed().subscribe({
       next: (message) => {
+        this.restoreRowFocus(attendance.id);
         if (message) {
           this.openSnackBar(message);
         }
@@ -346,14 +355,29 @@ export class AttendanceListComponent implements OnInit {
   openAttendanceHistoryDialog(attendance: AttendanceLog) {
     const dialogRef = this._dialog.open(AttendanceHistoryComponent, {
       data: { id: attendance.id },
-      width: '896px',
+      width: '560px',
       maxWidth: 'calc(100vw - 32px)',
       maxHeight: '90dvh',
     });
 
-    dialogRef.afterClosed().subscribe({
-      next: () => {},
-    });
+    dialogRef
+      .afterClosed()
+      .subscribe(() => this.restoreRowFocus(attendance.id));
+  }
+
+  /**
+   * v11：列操作開出的 Dialog 關閉後，焦點回到該列的「⋯」。
+   * 選單項目在 Dialog 開啟時已移除，Material 無法自動還原到它。
+   */
+  restoreRowFocus(id: string | undefined) {
+    if (!id) return;
+    setTimeout(() =>
+      this.host.nativeElement
+        .querySelector<HTMLButtonElement>(
+          `.row-menu[data-row-id="${CSS.escape(id)}"]`,
+        )
+        ?.focus(),
+    );
   }
 
   openFilterDialog() {

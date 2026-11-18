@@ -1,4 +1,13 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  ElementRef,
+  inject,
+  Injector,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { firstValueFrom } from 'rxjs';
 
@@ -20,12 +29,17 @@ import { DutyRoster, DutyRosterService } from './duty-roster.service';
 export class OpsDutyPanelComponent implements OnInit {
   private readonly rosterService = inject(DutyRosterService);
   private readonly userService = inject(UserService);
+  private readonly injector = inject(Injector);
 
   readonly roster = signal<DutyRoster | null>(null);
   readonly loading = signal(true);
   readonly errorMessage = signal('');
-  readonly visible = signal(true);
-  readonly expanded = signal(false);
+  /** 桌面側欄預設展開完整班表；手機（單欄）預設只顯示摘要列。 */
+  readonly expanded = signal(OpsDutyPanelComponent.isWideLayout());
+  private readonly summaryButton =
+    viewChild<ElementRef<HTMLButtonElement>>('summaryButton');
+  private readonly closeButton =
+    viewChild<ElementRef<HTMLButtonElement>>('closeButton');
   readonly telegramByName = signal<Record<string, string>>({});
 
   ngOnInit(): void {
@@ -61,8 +75,39 @@ export class OpsDutyPanelComponent implements OnInit {
     }
   }
 
+  /**
+   * 摘要列切換展開。桌面展開後摘要列會隱藏，焦點改交給面板的收合鈕，避免掉到 body。
+   */
+  toggle(): void {
+    this.expanded.set(!this.expanded());
+    afterNextRender(
+      () => {
+        const summary = this.summaryButton()?.nativeElement;
+        if (summary && !summary.offsetParent) {
+          this.closeButton()?.nativeElement.focus();
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /**
+   * 關閉只收合回摘要列，不移除面板；摘要列可再次展開，焦點回到摘要列。
+   */
   close(): void {
-    this.visible.set(false);
+    this.expanded.set(false);
+    // 摘要列在收合後才顯示，需等下一次渲染再移交焦點（應用為 zoneless）。
+    afterNextRender(() => this.summaryButton()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  private static isWideLayout(): boolean {
+    return (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(min-width: 1200px)').matches
+    );
   }
 
   telegramUrl(name: string): string | null {

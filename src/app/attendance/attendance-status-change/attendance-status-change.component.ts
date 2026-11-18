@@ -12,7 +12,6 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 import { UserService } from '../../services/user.service';
 import {
@@ -20,8 +19,21 @@ import {
   AttendanceService,
   AttendanceType,
 } from '../../services/attendance.service';
-import { switchMap, take } from 'rxjs';
+import { finalize, switchMap, take } from 'rxjs';
 import { AttachmentListComponent } from '../../attachments/attachment-list.component';
+import {
+  attendanceStatusIcon,
+  attendanceStatusLabel,
+} from '../../utils/attendance-status';
+
+type TargetStatus = 'pending' | 'approved' | 'rejected';
+
+/** v10 confirm 稿：標題與主要動作直接說出要做的事。 */
+const DECISION_COPY: Record<TargetStatus, { title: string; action: string }> = {
+  approved: { title: '確認核准這筆申請', action: '確認核准' },
+  rejected: { title: '確認拒絕這筆申請', action: '確認拒絕' },
+  pending: { title: '確認轉回待審核', action: '確認轉回' },
+};
 
 @Component({
   selector: 'app-attendance-status-change',
@@ -36,22 +48,19 @@ import { AttachmentListComponent } from '../../attachments/attachment-list.compo
     MatDialogContent,
     MatDialogTitle,
     MatIconModule,
-    MatProgressBarModule,
     AttachmentListComponent,
   ],
   templateUrl: './attendance-status-change.component.html',
   styleUrl: './attendance-status-change.component.scss',
 })
 export class AttendanceStatusChangeComponent {
-  readonly labels = {
-    pending: '待審核',
-    approved: '已核准',
-    rejected: '已拒絕',
-  };
   readonly warningVisible = signal(false);
-  readonly statusIconMap = new Map<string, StatusIcon>();
-  sourceStatusIcon: StatusIcon;
-  targetStatusIcon: StatusIcon;
+  readonly busy = signal(false);
+  readonly errorMessage = signal('');
+  readonly copy: { title: string; action: string };
+  readonly statusLabel: string;
+  readonly statusIcon: string;
+  readonly targetLabel: string;
 
   constructor(
     private dialogRef: MatDialogRef<AttendanceStatusChangeComponent>,
@@ -63,16 +72,12 @@ export class AttendanceStatusChangeComponent {
       newStatus: 'pending' | 'approved' | 'rejected';
     },
   ) {
-    this.statusIconMap.set('pending', {
-      color: 'gray',
-      name: 'pending_actions',
-    });
-    this.statusIconMap.set('approved', { color: 'green', name: 'recommend' });
-    this.statusIconMap.set('rejected', { color: 'red', name: 'cancel' });
+    this.copy = DECISION_COPY[this.data.newStatus];
+    this.statusLabel = attendanceStatusLabel(this.data.attendance.status);
+    this.statusIcon = attendanceStatusIcon(this.data.attendance.status);
+    this.targetLabel = attendanceStatusLabel(this.data.newStatus);
     const originalStatus = this.data.attendance.status;
     const newStatus = this.data.newStatus;
-    this.sourceStatusIcon = this.statusIconMap.get(originalStatus)!;
-    this.targetStatusIcon = this.statusIconMap.get(newStatus)!;
 
     this.warningVisible.set(
       this.data.attendance.type == AttendanceType.AnnualLeave &&
@@ -82,6 +87,10 @@ export class AttendanceStatusChangeComponent {
   }
 
   updateStatus() {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.dialogRef.disableClose = true;
+    this.errorMessage.set('');
     this.userService.currentUser$
       .pipe(
         take(1),
@@ -92,15 +101,21 @@ export class AttendanceStatusChangeComponent {
             user.uid!,
           ),
         ),
+        finalize(() => {
+          this.busy.set(false);
+          this.dialogRef.disableClose = false;
+        }),
       )
       .subscribe({
-        next: () => this.dialogRef.close('Update status successfully'),
-        error: (error) => this.dialogRef.close(error.message),
+        next: () =>
+          this.dialogRef.close(`申請已改為${this.targetLabel}`),
+        // v11：失敗時保留 Dialog，讓使用者看到原因後重試或取消。
+        error: (error: unknown) =>
+          this.errorMessage.set(
+            error instanceof Error && error.message
+              ? error.message
+              : '狀態更新失敗，請稍後再試。',
+          ),
       });
   }
-}
-
-interface StatusIcon {
-  color: string;
-  name: string;
 }

@@ -44,9 +44,10 @@
           class="request-row"
           [attr.aria-label]="(row.userId | userName) + '的申請'"
         >
-          <span class="app-status" [class]="'app-status ' + row.status">{{
-            statusLabel(row.status)
-          }}</span>
+          <span class="app-status" [class]="'app-status ' + row.status"
+            ><mat-icon aria-hidden="true">{{ statusIcon(row.status) }}</mat-icon
+            >{{ statusLabel(row.status) }}</span
+          >
           <strong class="request-name">{{ row.userId | userName }}</strong
           ><span class="request-type">{{ row.type | attendanceType }}</span>
           <span class="request-dates"
@@ -59,10 +60,14 @@
           <button
             class="row-menu"
             mat-icon-button
+            [attr.data-row-id]="row.id"
             [matMenuTriggerFor]="statusMenu"
             [matMenuTriggerData]="{ data: row }"
             [attr.aria-label]="
-              '查看' + (row.userId | userName) + '的申請詳情與操作'
+              (row.userId | userName) +
+              ' ' +
+              (row.type | attendanceType) +
+              '申請的更多操作'
             "
           >
             <mat-icon>more_horiz</mat-icon>
@@ -80,48 +85,51 @@
     <div class="app-empty" role="status">正在載入申請紀錄…</div>
   }
 </div>
-<!-- Attendance status menu  -->
-<mat-menu #statusMenu>
+<!-- v11 列操作：檢視 → 修改 → 分隔線 → 決策；會開確認的項目加「…」，危險項目用錯誤色 -->
+<mat-menu #statusMenu="matMenu" xPosition="before" class="app-row-menu">
   <ng-template matMenuContent let-data="data">
-    <div class="menu-context">
-      {{ data.userId | userName }} · {{ data.type | attendanceType }}
+    <div class="menu-context" aria-hidden="true">
+      <strong>{{ data.userId | userName }} · {{ data.type | attendanceType }}</strong>
+      <span
+        >{{ data.startDateTime | firestoreTimestamp: "MM/dd HH:mm" }} —
+        {{ data.endDateTime | firestoreTimestamp: "MM/dd HH:mm" }} ·
+        {{ data.hours }} 小時</span
+      >
     </div>
     <button mat-menu-item (click)="openDetail(data)">
-      <mat-icon>description</mat-icon>查看詳情
+      <mat-icon>description</mat-icon><span>查看詳情</span>
     </button>
     <button mat-menu-item (click)="openAttendanceHistoryDialog(data)">
-      <mat-icon>history</mat-icon>歷史記錄
+      <mat-icon>history</mat-icon><span>查看歷史</span>
     </button>
+    @if (data.status == "pending" && canEdit(data)) {
+      <button mat-menu-item (click)="openEditAttendanceDialog(data)">
+        <mat-icon>edit</mat-icon><span>編輯</span>
+      </button>
+    }
+    <mat-divider />
     @if (data.status == "pending") {
       @if (canApprove(data)) {
         <button
           mat-menu-item
           (click)="openAttendanceStatusChangeDialog(data, 'approved')"
         >
-          <mat-icon [style.color]="'green'">recommend</mat-icon>
-          <span>核准</span>
+          <mat-icon>check_circle</mat-icon><span>核准…</span>
         </button>
       }
       <button
         mat-menu-item
+        class="danger-item"
         (click)="openAttendanceStatusChangeDialog(data, 'rejected')"
       >
-        <mat-icon [style.color]="'red'">cancel</mat-icon>
-        <span>拒絕</span>
+        <mat-icon>cancel</mat-icon><span>拒絕…</span>
       </button>
-      @if (canEdit(data)) {
-        <button mat-menu-item (click)="openEditAttendanceDialog(data)">
-          <mat-icon [style.color]="'gray'">edit_square</mat-icon>
-          <span>編輯</span>
-        </button>
-      }
     } @else {
       <button
         mat-menu-item
         (click)="openAttendanceStatusChangeDialog(data, 'pending')"
       >
-        <mat-icon [style.color]="'gray'">pending_actions</mat-icon>
-        <span>待審</span>
+        <mat-icon>undo</mat-icon><span>轉回待審核…</span>
       </button>
     }
   </ng-template>
