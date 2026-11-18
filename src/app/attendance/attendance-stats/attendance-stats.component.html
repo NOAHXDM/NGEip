@@ -11,26 +11,36 @@
         }
       </mat-select></mat-form-field
     >
-    <button mat-button (click)="downloadCsv()" [disabled]="loadError || !list$">
-      下載 CSV
+    <span class="spacer"></span>
+    <button
+      mat-stroked-button
+      (click)="downloadCsv()"
+      [disabled]="loadError || !list$"
+    >
+      <mat-icon>download</mat-icon>下載 CSV
     </button>
     @if (isAdmin$ | async) {
       <button
-        mat-flat-button
-        (click)="settlement()"
+        mat-stroked-button
+        (click)="confirmSettlement()"
         [disabled]="settlementDisabled() || settling()"
+        [attr.aria-describedby]="settlementDisabled() ? 'settle-hint' : null"
       >
-        {{ settling() ? "結算中…" : "結算" }}
+        {{ settling() ? "結算中…" : "結算…" }}
       </button>
     }
   </div>
   <p class="stats-caption">
-    單位：小時 ·
+    {{ periodLabel }} ·
     @if (listLastUpdated) {
-      最後更新：{{ listLastUpdated | firestoreTimestamp }}
+      已結算 {{ listLastUpdated | firestoreTimestamp: "yyyy/MM/dd HH:mm" }}
     } @else {
       尚未結算
     }
+    @if ((isAdmin$ | async) && settlementDisabled()) {
+      <span id="settle-hint">；本期不可結算</span>
+    }
+    · 單位：小時
   </p>
   @if (list$ | async; as rows) {
     @if (loadError) {
@@ -52,8 +62,10 @@
         <table>
           <thead>
             <tr>
-              @for (column of displayedColumns; track column) {
-                <th scope="col">{{ getColumnLabel(column) }}</th>
+              @for (column of displayedColumns; track column; let first = $first) {
+                <th scope="col" [class.numeric]="!first">
+                  {{ getColumnLabel(column) }}
+                </th>
               }
             </tr>
           </thead>
@@ -62,11 +74,11 @@
               <tr>
                 <th scope="row">{{ row.userId | userName }}</th>
                 @for (column of displayedColumns.slice(1); track column) {
-                  <td>
+                  <td class="numeric">
                     {{ row[column] }}
-                    @if (column === "PersonalLeave" || column === "Overtime") {
-                      <del [attr.aria-label]="'抵銷前 ' + row['_' + column]">{{
-                        row["_" + column]
+                    @if (offsetBefore(row, column); as before) {
+                      <del [attr.aria-label]="'抵銷前 ' + before">{{
+                        before
                       }}</del>
                     }
                   </td>
@@ -99,10 +111,8 @@
                     <dt>{{ getColumnLabel(column) }}</dt>
                     <dd>
                       {{ row[column] }} 小時
-                      @if (
-                        column === "PersonalLeave" || column === "Overtime"
-                      ) {
-                        <small>（抵銷前 {{ row["_" + column] }}）</small>
+                      @if (offsetBefore(row, column); as before) {
+                        <small>（抵銷前 {{ before }}）</small>
                       }
                     </dd>
                   </div>

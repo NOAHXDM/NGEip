@@ -1,10 +1,25 @@
 <div class="attendance-content">
+  <!-- v10：桌面期間下拉＋實際起訖＋列內申請人；手機期間＋篩選面板 -->
   <div class="filter-bar">
-    <button mat-button [matMenuTriggerFor]="periodMenu">
-      {{ periodLabel }}<mat-icon iconPositionEnd>expand_more</mat-icon></button
-    ><span class="desktop-date">{{ dateSummary }}</span
-    ><button mat-button (click)="openFilterDialog()">
-      <mat-icon>tune</mat-icon>篩選
+    <button class="period-trigger" mat-button [matMenuTriggerFor]="periodMenu">
+      {{ periodLabel
+      }}@if (periodHint) {<span class="mobile-only"> · {{ periodHint }}</span>
+      }<mat-icon iconPositionEnd>expand_more</mat-icon></button
+    ><span class="desktop-only desktop-date">{{ dateSummary }}</span>
+    <span class="spacer"></span>
+    <button
+      class="desktop-only requester-trigger"
+      mat-button
+      [matMenuTriggerFor]="requesterMenu"
+      (menuOpened)="startRequesterDraft()"
+      (menuClosed)="applyRequesterDraft()"
+    >
+      申請人 · {{ requesterButtonLabel
+      }}<mat-icon iconPositionEnd>expand_more</mat-icon>
+    </button>
+    <button class="filter-trigger" mat-button (click)="openFilterDialog()">
+      <mat-icon>tune</mat-icon><span class="mobile-only">篩選</span
+      ><span class="desktop-only">排序</span>
     </button>
   </div>
   <mat-menu #periodMenu
@@ -13,33 +28,75 @@
     ><button mat-menu-item (click)="dateRangeChange('2')">本月</button
     ><button mat-menu-item (click)="dateRangeChange('3')">上個月</button>
     @if ((license$ | async)?.timeFilterRange) {
-      <button mat-menu-item (click)="openFilterDialog()">自訂日期</button>
+      <button mat-menu-item (click)="openFilterDialog()">自訂日期範圍…</button>
     }
   </mat-menu>
+  <!-- 申請人多選：草稿於選單關閉時套用，與篩選面板共用同一份條件 -->
+  <mat-menu #requesterMenu class="app-requester-menu">
+    <button
+      mat-menu-item
+      role="menuitemcheckbox"
+      [attr.aria-checked]="requesterDraft.size === 0"
+      (click)="$event.stopPropagation(); clearRequesterDraft()"
+    >
+      <mat-icon>{{
+        requesterDraft.size === 0 ? "check_box" : "check_box_outline_blank"
+      }}</mat-icon
+      ><span>所有申請人</span>
+    </button>
+    @for (user of requesterOptions$ | async; track user.uid) {
+      <button
+        mat-menu-item
+        role="menuitemcheckbox"
+        [attr.aria-checked]="requesterDraft.has(user.name)"
+        (click)="$event.stopPropagation(); toggleRequesterDraft(user.name)"
+      >
+        <mat-icon>{{
+          requesterDraft.has(user.name) ? "check_box" : "check_box_outline_blank"
+        }}</mat-icon
+        ><span>{{ user.name }}</span>
+      </button>
+    }
+  </mat-menu>
+  @if (notice(); as n) {
+    <div class="list-notice" role="status">
+      <div>
+        <strong>{{ n.title }}</strong>
+        @if (n.detail) {
+          <span>{{ n.detail }}</span>
+        }
+      </div>
+      <button mat-icon-button aria-label="關閉提示" (click)="notice.set(null)">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  }
   @if (attendanceList$ | async; as source) {
     <div class="filter-summary">
       <span
-        >{{ dateSummary }} ·
+        >{{ summaryPeriod }} ·
         {{
-          filterRequesterSet.size ? "申請人：" + requesterSummary : "所有申請人"
+          filterRequesterSet.size ? requesterSummary : "所有申請人"
         }}</span
-      ><span>{{ source.filteredData.length }} 筆</span>
+      ><span>共 {{ source.filteredData.length }} 筆</span>
     </div>
     @if (loadError) {
-      <div class="app-empty" role="alert">
-        載入申請紀錄失敗。<button
-          mat-button
-          (click)="dateRangeChange(logsSearchOption)"
-        >
+      <div class="list-state" role="alert">
+        <h3>暫時無法載入申請紀錄</h3>
+        <p>請檢查網路連線後再試。</p>
+        <button mat-stroked-button (click)="dateRangeChange(logsSearchOption)">
           重新載入
         </button>
       </div>
     } @else {
       <div class="request-header" aria-hidden="true">
         <span>狀態</span><span>申請人</span><span>類型</span
-        ><span>日期／時段</span><span>時數</span><span>原因</span><span></span>
+        ><span>日期／時段</span><span class="numeric">時數</span
+        ><span>原因</span><span></span>
       </div>
       @for (row of visibleRows(source); track row.id) {
+        @let startDay = row.startDateTime | firestoreTimestamp: "MM/dd";
+        @let endDay = row.endDateTime | firestoreTimestamp: "MM/dd";
         <article
           class="request-row"
           [attr.aria-label]="(row.userId | userName) + '的申請'"
@@ -48,12 +105,29 @@
             ><mat-icon aria-hidden="true">{{ statusIcon(row.status) }}</mat-icon
             >{{ statusLabel(row.status) }}</span
           >
-          <strong class="request-name">{{ row.userId | userName }}</strong
-          ><span class="request-type">{{ row.type | attendanceType }}</span>
+          <span class="request-who"
+            ><strong class="request-name">{{ row.userId | userName }}</strong
+            ><span class="request-sep" aria-hidden="true"> · </span
+            ><span class="request-type">{{
+              row.type | attendanceType
+            }}</span></span
+          >
           <span class="request-dates"
-            >{{ row.startDateTime | firestoreTimestamp: "yyyy/MM/dd HH:mm"
-            }}<br />—
-            {{ row.endDateTime | firestoreTimestamp: "yyyy/MM/dd HH:mm" }}</span
+            ><span class="request-day">{{
+              startDay === endDay
+                ? startDay
+                : startDay + " " + (row.startDateTime | firestoreTimestamp: "HH:mm")
+            }}</span
+            ><span class="request-time">{{
+              startDay === endDay
+                ? (row.startDateTime | firestoreTimestamp: "HH:mm") +
+                  "–" +
+                  (row.endDateTime | firestoreTimestamp: "HH:mm")
+                : "至 " +
+                  endDay +
+                  " " +
+                  (row.endDateTime | firestoreTimestamp: "HH:mm")
+            }}</span></span
           >
           <span class="request-hours">{{ row.hours }} 小時</span
           ><span class="request-reason">{{ row.reason }}</span>
@@ -74,15 +148,18 @@
           </button>
         </article>
       } @empty {
-        <div class="app-empty" role="status">
-          此範圍沒有申請紀錄。<button mat-button (click)="openFilterDialog()">
+        <div class="list-state" role="status">
+          <mat-icon aria-hidden="true">event_busy</mat-icon>
+          <h3>此期間沒有申請紀錄</h3>
+          <p>可調整日期或申請人篩選。</p>
+          <button mat-stroked-button (click)="openFilterDialog()">
             調整篩選
           </button>
         </div>
       }
     }
   } @else {
-    <div class="app-empty" role="status">正在載入申請紀錄…</div>
+    <div class="list-state" role="status">正在載入申請紀錄…</div>
   }
 </div>
 <!-- v11 列操作：檢視 → 修改 → 分隔線 → 決策；會開確認的項目加「…」，危險項目用錯誤色 -->

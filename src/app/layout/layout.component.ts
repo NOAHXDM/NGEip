@@ -1,5 +1,5 @@
 import { AsyncPipe } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
@@ -18,6 +18,7 @@ import { FcmPermissionDialogComponent } from '../notifications/fcm-permission-di
 import { ClientPreferencesService } from '../services/client-preferences.service';
 import { NotificationService } from '../services/notification.service';
 import { UserService } from '../services/user.service';
+import { MoreSheetComponent } from './more-sheet.component';
 
 @Component({
   selector: 'app-layout',
@@ -61,6 +62,28 @@ export class LayoutComponent implements OnInit {
       return;
 
     this.dialog.open(FcmPermissionDialogComponent);
+  }
+
+  readonly moreOpen = signal(false);
+
+  /** 手機「更多」：分組底部面板；選擇登出時由版面執行登出流程。 */
+  openMoreSheet() {
+    this.isAdmin$.pipe(take(1)).subscribe((isAdmin) => {
+      this.moreOpen.set(true);
+      this.dialog
+        .open(MoreSheetComponent, {
+          data: { isAdmin },
+          panelClass: 'app-bottom-sheet-panel',
+          width: '560px',
+          maxWidth: 'calc(100vw - 32px)',
+          maxHeight: '90dvh',
+        })
+        .afterClosed()
+        .subscribe((result) => {
+          this.moreOpen.set(false);
+          if (result === 'logout') this.logout();
+        });
+    });
   }
 
   get moreActive() {

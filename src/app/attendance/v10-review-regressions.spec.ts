@@ -36,12 +36,43 @@ describe('v10 review regressions', () => {
     try {
       jasmine.clock().mockDate(new Date(2026, 10, 17, 12));
       const get = Object.getOwnPropertyDescriptor(AttendanceListComponent.prototype, 'dateSummary')!.get!;
-      const state = {dateRangeForm: {value: {start: null, end: null}}, logsSearchOption: '0'};
+      const periodRange = (AttendanceListComponent.prototype as any).periodRange;
+      const state = {dateRangeForm: {value: {start: null, end: null}}, logsSearchOption: '0', periodRange};
       for (const [option, start, end] of [['0','2026/11/17','2026/11/17'],['1','2026/11/16','2026/11/22'],['2','2026/11/1','2026/11/30'],['3','2026/10/1','2026/10/31']]) {
         state.logsSearchOption = option;
         expect(get.call(state)).toBe(`${start} — ${end}`);
       }
-      expect(get.call({logsSearchOption:'4',dateRangeForm:{value:{start:new Date(2026,9,3),end:new Date(2026,9,5)}}})).toBe('2026/10/3 — 2026/10/5');
+      expect(get.call({periodRange,logsSearchOption:'4',dateRangeForm:{value:{start:new Date(2026,9,3),end:new Date(2026,9,5)}}})).toBe('2026/10/3 — 2026/10/5');
     } finally { jasmine.clock().uninstall(); }
+  });
+});
+
+describe('v10 月統計 P2／P3 修正', () => {
+  it('只有抵銷後數值不同時才顯示抵銷前', () => {
+    const offset = AttendanceStatsComponent.prototype.offsetBefore;
+    expect(offset({ PersonalLeave: 4, _PersonalLeave: 8 }, 'PersonalLeave')).toBe(8);
+    expect(offset({ PersonalLeave: 4, _PersonalLeave: 4 }, 'PersonalLeave')).toBeNull();
+    expect(offset({ AnnualLeave: 4, _AnnualLeave: 8 }, 'AnnualLeave')).toBeNull();
+  });
+
+  it('結算前先確認，取消不結算、確認才結算', () => {
+    const cancelled = new Subject<boolean>();
+    const confirmed = new Subject<boolean>();
+    const state = {
+      settling: signal(false), settlementDisabled: signal(false), periodLabel: '2026/10',
+      dialog: { open: jasmine.createSpy().and.returnValues(
+        { afterClosed: () => cancelled }, { afterClosed: () => confirmed }) },
+      settlement: jasmine.createSpy('settlement'),
+    };
+    AttendanceStatsComponent.prototype.confirmSettlement.call(state as any);
+    expect(state.dialog.open.calls.mostRecent().args[1].data).toEqual({ period: '2026/10' });
+    cancelled.next(false);
+    expect(state.settlement).not.toHaveBeenCalled();
+    AttendanceStatsComponent.prototype.confirmSettlement.call(state as any);
+    confirmed.next(true);
+    expect(state.settlement).toHaveBeenCalledTimes(1);
+    state.settlementDisabled.set(true);
+    AttendanceStatsComponent.prototype.confirmSettlement.call(state as any);
+    expect(state.dialog.open).toHaveBeenCalledTimes(2);
   });
 });

@@ -62,9 +62,9 @@
   <button
     [class.active]="moreActive"
     [attr.aria-label]="moreActive ? '更多功能，目前頁面位於此區' : '更多'"
-    [matMenuTriggerFor]="mobileMenu"
-    #moreTrigger="matMenuTrigger"
-    [attr.aria-expanded]="moreTrigger.menuOpen"
+    aria-haspopup="dialog"
+    [attr.aria-expanded]="moreOpen()"
+    (click)="openMoreSheet()"
   >
     <mat-icon>more_horiz</mat-icon><span>更多</span>
   </button>
@@ -104,59 +104,6 @@
 
 <!-- Profile menu -->
 <mat-menu #profileMenu>
-  <button mat-menu-item [routerLink]="['/MyProfile']">
-    <mat-icon>account_circle</mat-icon>
-    <span>個人資料</span>
-  </button>
-  <button mat-menu-item [routerLink]="['/evaluation/tasks']">
-    <mat-icon>assignment</mat-icon>
-    <span>我的考評任務</span>
-  </button>
-  <button mat-menu-item [routerLink]="['/evaluation/my-report']">
-    <mat-icon>insights</mat-icon>
-    <span>我的屬性報告</span>
-  </button>
-  <mat-divider></mat-divider>
-  <button mat-menu-item (click)="logout()">
-    <mat-icon>logout</mat-icon>
-    <span>登出</span>
-  </button>
-</mat-menu>
-
-<!-- Mobile menu -->
-<mat-menu #mobileMenu>
-  <button mat-menu-item [routerLink]="['/Users']">
-    <mat-icon>people</mat-icon>
-    <span>同仁</span>
-  </button>
-  @if (isAdmin$ | async) {
-    <button mat-menu-item [routerLink]="['/SystemConfig']">
-      <mat-icon>settings</mat-icon>
-      <span>系統設定</span>
-    </button>
-    <button mat-menu-item [routerLink]="['/evaluation/admin/cycles']">
-      <mat-icon>manage_history</mat-icon>
-      <span>考評週期管理</span>
-    </button>
-    <button mat-menu-item [routerLink]="['/evaluation/admin/overview']">
-      <mat-icon>dashboard</mat-icon>
-      <span>考評總覽</span>
-    </button>
-    <mat-divider></mat-divider>
-  }
-  <button mat-menu-item [routerLink]="['/Subsidy/List']">
-    <mat-icon>request_quote</mat-icon>
-    <span>補助申請</span>
-  </button>
-  <button mat-menu-item [routerLink]="['/Subsidy/Meals']">
-    <mat-icon>restaurant</mat-icon>
-    <span>餐費補助</span>
-  </button>
-  <button mat-menu-item [routerLink]="['/Subsidy/Stats']">
-    <mat-icon>bar_chart</mat-icon>
-    <span>補助統計</span>
-  </button>
-  <mat-divider></mat-divider>
   <button mat-menu-item [routerLink]="['/MyProfile']">
     <mat-icon>account_circle</mat-icon>
     <span>個人資料</span>

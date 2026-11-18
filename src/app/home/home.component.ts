@@ -1,5 +1,5 @@
 import { AsyncPipe } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatIconModule } from '@angular/material/icon';
@@ -29,6 +29,7 @@ import { OpsDutyPanelComponent } from '../ops-duty/ops-duty-panel.component';
 })
 export class HomeComponent {
   readonly userList$;
+  readonly selectedTab = signal(0);
   constructor(userService: UserService) {
     this.userList$ = userService.list$.pipe(
       map((users) => users.filter((user) => !user.exitDate)),

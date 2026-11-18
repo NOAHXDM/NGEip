@@ -9,15 +9,46 @@
   align-items: center;
   gap: 16px;
 }
-.filter-bar button {
+.spacer {
+  flex: 1;
+}
+.period-trigger,
+.requester-trigger {
   background: var(--app-tonal);
 }
-.filter-bar button:last-child {
-  margin-left: auto;
+.filter-trigger {
+  color: var(--app-primary);
+}
+.mobile-only {
+  display: none;
 }
 .desktop-date {
   color: var(--app-secondary);
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.list-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 16px;
+  color: var(--app-approved);
+  background: var(--app-approved-bg);
+  div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  span {
+    font-size: 14px;
+  }
+  button {
+    color: inherit;
+    flex-shrink: 0;
+  }
 }
 .filter-summary {
   display: flex;
@@ -32,6 +63,27 @@
 }
 .filter-summary span:last-child {
   white-space: nowrap;
+}
+.list-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--app-secondary);
+  mat-icon {
+    color: var(--app-secondary);
+  }
+  h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--app-text);
+  }
+  p {
+    margin: 0 0 8px;
+  }
 }
 .request-header,
 .request-row {
@@ -53,19 +105,29 @@
   padding: 16px 0;
   border-bottom: 1px solid var(--app-divider);
 }
+// 桌面：申請人與類型為兩欄，wrapper 不產生盒子。
+.request-who {
+  display: contents;
+}
+.request-sep {
+  display: none;
+}
 .request-dates {
+  display: flex;
+  flex-direction: column;
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.request-time {
   color: var(--app-secondary);
 }
 .request-reason {
   overflow-wrap: anywhere;
 }
+.numeric,
 .request-hours {
+  text-align: right;
   font-variant-numeric: tabular-nums;
-}
-.menu-context {
-  padding: 16px;
-  color: var(--app-secondary);
 }
 @media (max-width: 1399px) {
   .request-header,
@@ -77,34 +139,42 @@
     display: none;
   }
 }
-@media (max-width: 1199px) {
-}
 @media (max-width: 767px) {
   .attendance-content {
     padding: 16px 0 0;
   }
-  .desktop-date,
+  .desktop-only,
   .request-header {
     display: none;
   }
+  .mobile-only {
+    display: inline;
+  }
+  .filter-trigger {
+    background: var(--app-tonal);
+  }
+  // v11 手機卡片：三行完成辨識（名稱·類型＋狀態、日期與時數、原因），「⋯」在右下。
   .request-row {
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 12px;
+    gap: 8px 12px;
     border: 1px solid var(--app-divider);
     border-radius: 20px;
     padding: 16px;
     margin: 16px 0;
     background: white;
   }
-  .request-name {
+  .request-who {
+    display: block;
     grid-column: 1;
     grid-row: 1;
-    padding-right: 64px;
+    font-weight: 600;
+    min-width: 0;
+  }
+  .request-sep {
+    display: inline;
   }
   .request-type {
-    grid-column: 1;
-    grid-row: 1;
-    justify-self: end;
+    font-weight: 600;
   }
   .app-status {
     grid-column: 2;
@@ -113,11 +183,19 @@
   .request-dates {
     grid-column: 1;
     grid-row: 2;
+    flex-direction: row;
+    flex-wrap: wrap;
+    color: var(--app-secondary);
+  }
+  .request-time::before {
+    content: " · ";
+    white-space: pre;
   }
   .request-hours {
     grid-column: 2;
     grid-row: 2;
     font-size: 14px;
+    color: var(--app-secondary);
   }
   .request-reason {
     display: block;
@@ -145,6 +223,7 @@
   .request-hours {
     grid-column: 1;
     grid-row: 4;
+    text-align: left;
   }
   .request-reason {
     grid-row: 5;

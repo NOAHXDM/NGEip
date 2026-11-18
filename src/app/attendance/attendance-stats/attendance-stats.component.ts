@@ -3,6 +3,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { AsyncPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Timestamp } from '@angular/fire/firestore';
 
@@ -33,6 +35,7 @@ import { UserNamePipe } from '../../pipes/user-name.pipe';
 import { UserService } from '../../services/user.service';
 import { TimezoneService } from '../../services/timezone.service';
 import { FirestoreTimestampPipe } from '../../pipes/firestore-timestamp.pipe';
+import { AttendanceSettleConfirmComponent } from './attendance-settle-confirm.component';
 
 @Component({
   selector: 'app-attendance-stats',
@@ -42,6 +45,8 @@ import { FirestoreTimestampPipe } from '../../pipes/firestore-timestamp.pipe';
     MatSelectModule,
     MatFormFieldModule,
     MatSnackBarModule,
+    MatDialogModule,
+    MatIconModule,
     AsyncPipe,
     UserNamePipe,
     FirestoreTimestampPipe,
@@ -62,6 +67,9 @@ export class AttendanceStatsComponent {
   settlementDisabled = signal(false);
   readonly isAdmin$: Observable<boolean>;
   readonly userNamePipe = inject(UserNamePipe);
+  private readonly dialog = inject(MatDialog);
+  /** 最近一次載入的列；下載 CSV 直接使用，避免重新讀取 Firestore。 */
+  private lastRows: UserAttendanceStatsModel[] | null = null;
 
   constructor(
     private clientPreferencesService: ClientPreferencesService,
@@ -121,6 +129,7 @@ export class AttendanceStatsComponent {
 
   quickPickChanged(option: string) {
     this.loadError = false;
+    this.lastRows = null;
     this.quickPickOption = option;
     this.clientPreferencesService.setPreference(
       'statQuickPickOption',
@@ -142,6 +151,7 @@ export class AttendanceStatsComponent {
             this.listLastUpdated = summary.lastUpdated as Timestamp;
             return of(summary.stats);
           }),
+          tap((rows) => (this.lastRows = rows)),
           catchError(() => {
             this.loadError = true;
             return of([]);
@@ -155,6 +165,7 @@ export class AttendanceStatsComponent {
             this.listLastUpdated = undefined;
             return summary.stats;
           }),
+          tap((rows) => (this.lastRows = rows)),
           catchError(() => {
             this.loadError = true;
             return of([]);
@@ -164,6 +175,36 @@ export class AttendanceStatsComponent {
   }
 
   settling = signal(false);
+
+  /** 顯示用的期別：本期顯示「2026/11 本期」，過去月份顯示 2026/10。 */
+  get periodLabel(): string {
+    return !this.quickPickOption ||
+      this.quickPickOption === AttendanceStatsComponent.CURRENT_QUICK_PICK_OPTION
+      ? `${this.currentMonth} 本期`
+      : this.quickPickOption.replace('-', '/');
+  }
+
+  /** 結算會覆寫該期統計，先以確認 Dialog 說明後果。 */
+  confirmSettlement() {
+    if (this.settling() || this.settlementDisabled()) return;
+    this.dialog
+      .open(AttendanceSettleConfirmComponent, {
+        data: { period: this.periodLabel },
+        width: '560px',
+        maxWidth: 'calc(100vw - 32px)',
+      })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (confirmed) this.settlement();
+      });
+  }
+
+  /** 抵銷只影響事假與加班；數值不同時才顯示抵銷前。 */
+  offsetBefore(row: any, column: string): number | null {
+    if (column !== 'PersonalLeave' && column !== 'Overtime') return null;
+    const before = row['_' + column];
+    return before != null && before !== row[column] ? before : null;
+  }
 
   settlement() {
     if (this.settling() || this.settlementDisabled()) return;
@@ -190,7 +231,8 @@ export class AttendanceStatsComponent {
   }
 
   downloadCsv() {
-    this.list$
+    const rows$ = this.lastRows ? of(this.lastRows) : this.list$;
+    rows$
       ?.pipe(
         take(1),
         map((data) => {
@@ -202,16 +244,17 @@ export class AttendanceStatsComponent {
                 'yyyy_MM_dd_HH_mm_ss',
               ) + '.csv'
             : format(new Date(), 'yyyy_MM_dd_HH_mm_ss') + '.csv';
-          const csvContent = this.convertToCsv(data);
+          // BOM 讓 Excel 以 UTF-8 開啟中文欄名。
+          const csvContent = '\ufeff' + this.convertToCsv(data);
           const blob = new Blob([csvContent], {
             type: 'text/csv;charset=utf-8;',
           });
           const link = document.createElement('a');
-
-          link.href = URL.createObjectURL(blob);
+          const url = URL.createObjectURL(blob);
+          link.href = url;
           link.download = filename;
           link.click();
-          URL.revokeObjectURL(link.href);
+          setTimeout(() => URL.revokeObjectURL(url));
         }),
       )
       .subscribe();

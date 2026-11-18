@@ -4,6 +4,7 @@ import {
   Component,
   ElementRef,
   inject,
+  signal,
 } from '@angular/core';
 import { FormGroup, FormControl } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,7 +12,6 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTableDataSource } from '@angular/material/table';
 import {
   combineLatest,
@@ -24,7 +24,7 @@ import {
   take,
 } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { add, sub, startOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subMonths } from 'date-fns';
+import { add, sub, format, startOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subMonths } from 'date-fns';
 
 import {
   AttendanceLog,
@@ -65,23 +65,24 @@ import {
     MatDividerModule,
     MatIconModule,
     MatMenuModule,
-    MatSnackBarModule,
     AttendanceTypePipe,
     FirestoreTimestampPipe,
     UserNamePipe,
   ],
   templateUrl: './attendance-list.component.html',
   styleUrl: './attendance-list.component.scss',
-  providers: [UserNamePipe],
+  providers: [UserNamePipe, FirestoreTimestampPipe],
 })
 export class AttendanceListComponent implements OnInit {
   readonly userNamePipe = inject(UserNamePipe);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly timestampPipe = inject(FirestoreTimestampPipe);
   readonly _filterRequesterSubject = new ReplaySubject<string[]>(1);
   currentUser: User | null = null;
   users: User[] = [];
 
   license$: Observable<License>;
+  requesterOptions$: Observable<User[]>;
   filterRequesterSet: Set<string>;
   _attendanceList?: MatTableDataSource<any>;
   attendanceList$?: Observable<MatTableDataSource<any>>;
@@ -95,10 +96,9 @@ export class AttendanceListComponent implements OnInit {
   customDateRange = '4';
 
   constructor(
-    private attendanceService: AttendanceService,
+    readonly attendanceService: AttendanceService,
     private clientPreferencesService: ClientPreferencesService,
     private _dialog: MatDialog,
-    private _snackBar: MatSnackBar,
     public systemConfigService: SystemConfigService,
     private userService: UserService,
   ) {
@@ -116,6 +116,7 @@ export class AttendanceListComponent implements OnInit {
       ),
     );
     this.license$ = this.systemConfigService.license$;
+    this.requesterOptions$ = this.userService.getUsersWithinExitWindow();
     combineLatest([
       this._filterRequesterSubject,
       this.userNamePipe.latestMapping$,
@@ -145,23 +146,110 @@ export class AttendanceListComponent implements OnInit {
     return [...this.filterRequesterSet].join('、');
   }
   get periodLabel() {
-    return ['今天', '本週', '本月', '上個月', '自訂日期'][
+    return ['今天', '本週', '本月', '上個月', '自訂日期範圍'][
       Number(this.logsSearchOption)
     ];
   }
-  get dateSummary() {
+
+  /** 手機期間按鈕的補充（例：本月 · 2026/11）；自訂範圍已在摘要列呈現。 */
+  get periodHint(): string {
+    const range = this.periodRange();
+    if (!range || this.logsSearchOption === this.customDateRange) return '';
+    const [start, end] = range;
+    switch (this.logsSearchOption) {
+      case '0':
+        return format(start, 'MM/dd');
+      case '1':
+        return `${format(start, 'MM/dd')}–${format(end, 'MM/dd')}`;
+      default:
+        return format(start, 'yyyy/MM');
+    }
+  }
+
+  /** 摘要列：快捷期間顯示名稱（起訖已在篩選列）；自訂範圍顯示實際起訖。 */
+  get summaryPeriod(): string {
+    const range = this.periodRange();
+    return this.logsSearchOption === this.customDateRange && range
+      ? `${format(range[0], 'MM/dd')}–${format(range[1], 'MM/dd')}`
+      : this.periodLabel;
+  }
+
+  get requesterButtonLabel(): string {
+    const names = [...this.filterRequesterSet];
+    if (!names.length) return '全部';
+    return names.length === 1 ? names[0] : `${names.length} 人`;
+  }
+
+  /** 桌面申請人選單的草稿；選單關閉時才套用，與篩選面板的草稿規則一致。 */
+  requesterDraft = new Set<string>();
+  startRequesterDraft() {
+    this.requesterDraft = new Set(this.filterRequesterSet);
+  }
+  toggleRequesterDraft(name: string) {
+    const next = new Set(this.requesterDraft);
+    if (next.has(name)) next.delete(name);
+    else next.add(name);
+    this.requesterDraft = next;
+  }
+  clearRequesterDraft() {
+    this.requesterDraft = new Set();
+  }
+  applyRequesterDraft() {
+    const next = [...this.requesterDraft];
+    const current = [...this.filterRequesterSet];
+    if (
+      next.length === current.length &&
+      next.every((name) => this.filterRequesterSet.has(name))
+    )
+      return;
+    this.applyFilter(next);
+    this.clientPreferencesService.setPreference(
+      'filterRequesters',
+      JSON.stringify(next),
+    );
+  }
+
+  /** v10 清單結果：儲存成功在清單上方以狀態列回饋，取代頂部 Snackbar。 */
+  readonly notice = signal<{ title: string; detail?: string } | null>(null);
+  private noticeTimer?: ReturnType<typeof setTimeout>;
+  showNotice(title: string, detail?: string) {
+    clearTimeout(this.noticeTimer);
+    this.notice.set({ title, detail });
+    this.noticeTimer = setTimeout(() => this.notice.set(null), 8000);
+  }
+
+  /** 回饋列的辨識資訊：陳怡君 · 11/15 · 特休 8 小時 */
+  describe(attendance: AttendanceLog): string {
+    const type =
+      this.attendanceService.typeList.find((t) => t.value === attendance.type)
+        ?.text ?? '';
+    const day = this.timestampPipe.transform(
+      attendance.startDateTime as any,
+      'MM/dd',
+    );
+    return `${this.userNamePipe.transform(attendance.userId)} · ${day} · ${type} ${attendance.hours} 小時`;
+  }
+
+  private periodRange(): [Date, Date] | null {
     const v = this.dateRangeForm.value;
-    let start = v.start;
-    let end = v.end;
     const today = startOfDay(new Date());
     switch (this.logsSearchOption) {
-      case '0': start = end = today; break;
-      case '1': start = startOfWeek(today, {weekStartsOn: 1}); end = endOfWeek(today, {weekStartsOn: 1}); break;
-      case '2': start = startOfMonth(today); end = endOfMonth(today); break;
-      case '3': start = startOfMonth(subMonths(today, 1)); end = endOfMonth(subMonths(today, 1)); break;
+      case '0':
+        return [today, today];
+      case '1':
+        return [startOfWeek(today, { weekStartsOn: 1 }), endOfWeek(today, { weekStartsOn: 1 })];
+      case '2':
+        return [startOfMonth(today), endOfMonth(today)];
+      case '3':
+        return [startOfMonth(subMonths(today, 1)), endOfMonth(subMonths(today, 1))];
+      default:
+        return v.start && v.end ? [new Date(v.start), new Date(v.end)] : null;
     }
-    return start && end
-      ? `${new Date(start).toLocaleDateString('zh-TW')} — ${new Date(end).toLocaleDateString('zh-TW')}`
+  }
+  get dateSummary() {
+    const range = this.periodRange();
+    return range
+      ? `${range[0].toLocaleDateString('zh-TW')} — ${range[1].toLocaleDateString('zh-TW')}`
       : this.periodLabel;
   }
 
@@ -294,7 +382,7 @@ export class AttendanceListComponent implements OnInit {
     dialogRef.afterClosed().subscribe({
       next: (result) => {
         if (result) {
-          this.openSnackBar('申請已成功建立');
+          this.showNotice('申請已建立');
         }
       },
     });
@@ -325,7 +413,7 @@ export class AttendanceListComponent implements OnInit {
       next: (message) => {
         this.restoreRowFocus(attendance.id);
         if (message) {
-          this.openSnackBar(message);
+          this.showNotice(message, this.describe(attendance));
         }
       },
     });
@@ -346,7 +434,7 @@ export class AttendanceListComponent implements OnInit {
       next: (message) => {
         this.restoreRowFocus(attendance.id);
         if (message) {
-          this.openSnackBar(message);
+          this.showNotice(message, this.describe(attendance));
         }
       },
     });
@@ -434,11 +522,4 @@ export class AttendanceListComponent implements OnInit {
     this._filterRequesterSubject.next(newFilters);
   }
 
-  openSnackBar(message: string) {
-    this._snackBar.open(message, '關閉', {
-      horizontalPosition: 'center',
-      verticalPosition: 'top',
-      duration: 5000,
-    });
-  }
 }

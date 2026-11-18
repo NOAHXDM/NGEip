@@ -37,6 +37,7 @@ describe('AttendanceListComponent v11 列操作', () => {
           provide: AttendanceService,
           useValue: {
             getCurrentDay: of(rows),
+            getCurrentWeek: of(rows),
             typeList: [
               { value: 3, text: '加班' },
               { value: 4, text: '特休' },
@@ -59,6 +60,11 @@ describe('AttendanceListComponent v11 列操作', () => {
           provide: UserService,
           useValue: {
             list$: of([{ uid: 'u1', name: '陳怡君', role: 'user' }]),
+            getUsersWithinExitWindow: () =>
+              of([
+                { uid: 'u1', name: '陳怡君' },
+                { uid: 'u2', name: '林子安' },
+              ]),
             currentUser$: of({ uid: 'u1', name: '陳怡君', role }),
           },
         },
@@ -145,5 +151,93 @@ describe('AttendanceListComponent v11 列操作', () => {
       '查看歷史',
       '轉回待審核…',
     ]);
+  });
+});
+
+describe('AttendanceListComponent v10 篩選列與回饋', () => {
+  let fixture: ComponentFixture<AttendanceListComponent>;
+  let component: AttendanceListComponent;
+  let setPreference: jasmine.Spy;
+
+  beforeEach(async () => {
+    setPreference = jasmine.createSpy('setPreference');
+    await TestBed.configureTestingModule({
+      imports: [AttendanceListComponent],
+      providers: [
+        provideNoopAnimations(),
+        {
+          provide: AttendanceService,
+          useValue: {
+            getCurrentDay: of([log({})]),
+            getCurrentWeek: of([log({})]),
+            typeList: [{ value: 4, text: '特休' }],
+          },
+        },
+        {
+          provide: ClientPreferencesService,
+          useValue: { getPreference: () => null, setPreference },
+        },
+        { provide: SystemConfigService, useValue: { license$: of({ timeFilterRange: true }) } },
+        { provide: TimezoneService, useValue: { convertDateByClientTimezone: (t: any) => t.toDate() } },
+        {
+          provide: UserService,
+          useValue: {
+            list$: of([{ uid: 'u1', name: '陳怡君' }]),
+            currentUser$: of({ uid: 'u1', role: 'admin' }),
+            getUsersWithinExitWindow: () => of([{ uid: 'u1', name: '陳怡君' }]),
+          },
+        },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(AttendanceListComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  });
+
+  it('申請人選單以草稿運作，關閉時才套用並記住條件', () => {
+    component.startRequesterDraft();
+    component.toggleRequesterDraft('陳怡君');
+    expect(component.filterRequesterSet.size).toBe(0);
+    component.applyRequesterDraft();
+    expect([...component.filterRequesterSet]).toEqual(['陳怡君']);
+    expect(component.requesterButtonLabel).toBe('陳怡君');
+    expect(setPreference).toHaveBeenCalledWith('filterRequesters', JSON.stringify(['陳怡君']));
+    setPreference.calls.reset();
+    component.startRequesterDraft();
+    component.applyRequesterDraft();
+    expect(setPreference).not.toHaveBeenCalled();
+    component.startRequesterDraft();
+    component.clearRequesterDraft();
+    component.applyRequesterDraft();
+    expect(component.requesterButtonLabel).toBe('全部');
+  });
+
+  it('摘要列顯示期間名稱；自訂範圍顯示實際起訖', () => {
+    component.logsSearchOption = '2';
+    expect(component.summaryPeriod).toBe('本月');
+    component.logsSearchOption = '4';
+    component.dateRangeForm.setValue({ start: new Date(2026, 9, 3), end: new Date(2026, 9, 5) });
+    expect(component.summaryPeriod).toBe('10/03–10/05');
+    expect(component.periodLabel).toBe('自訂日期範圍');
+    expect(component.periodHint).toBe('');
+  });
+
+  it('同日申請以「日期＋時段」呈現', () => {
+    const row = fixture.nativeElement.querySelector('.request-row');
+    expect(row.querySelector('.request-day').textContent.trim()).toBe('11/15');
+    expect(row.querySelector('.request-time').textContent.trim()).toBe('09:00–18:00');
+  });
+
+  it('成功回饋顯示在清單上方並可關閉', () => {
+    component.showNotice('申請已改為已核准', component.describe(log({}) as any));
+    fixture.detectChanges();
+    const notice = fixture.nativeElement.querySelector('.list-notice');
+    expect(notice.getAttribute('role')).toBe('status');
+    expect(notice.textContent).toContain('陳怡君 · 11/15 · 特休 8 小時');
+    (notice.querySelector('button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.list-notice')).toBeNull();
   });
 });
