@@ -1,12 +1,10 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, DestroyRef, Input, OnChanges, SimpleChanges, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Input, OnChanges, SimpleChanges, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { Observable, defaultIfEmpty, firstValueFrom } from 'rxjs';
 
@@ -31,11 +29,9 @@ import { JourneyTimelineService, JourneyTimelineSession } from '../services/jour
     DatePipe,
     DecimalPipe,
     MatButtonModule,
-    MatCardModule,
-    MatChipsModule,
+    MatButtonToggleModule,
     MatDialogModule,
     MatIconModule,
-    MatProgressSpinnerModule,
     MatSnackBarModule,
     AttachmentListComponent,
   ],
@@ -43,23 +39,12 @@ import { JourneyTimelineService, JourneyTimelineSession } from '../services/jour
   styleUrl: './user-journey-timeline.component.scss',
 })
 export class UserJourneyTimelineComponent implements OnChanges {
-  private static readonly TIMELINE_COLORS = [
-    '#0891b2',
-    '#ea580c',
-    '#db2777',
-    '#4f46e5',
-    '#0f766e',
-    '#7c3aed',
-    '#ca8a04',
-    '#0284c7',
-  ] as const;
   private static readonly LOCALIZED_MESSAGE = /[\u4e00-\u9fff]/;
-  private static readonly DAY_GAP_SCALE = 0.16;
-  private static readonly MINIMUM_ITEM_GAP = 32;
-  private static readonly MAXIMUM_EXTRA_ITEM_GAP = 200;
 
   @Input({ required: true }) userId!: string;
   @Input({ required: true }) eventPermissions!: JourneyEventPermissions;
+  /** 放在已有標題的容器（如報告展開面板）時設為 false，避免重複標題。 */
+  @Input() showHeading = true;
 
   readonly items = signal<JourneyTimelineItem[]>([]);
   readonly loading = signal(false);
@@ -67,10 +52,12 @@ export class UserJourneyTimelineComponent implements OnChanges {
   readonly hasMore = signal(false);
   readonly error = signal('');
   readonly eventActionPending = signal(false);
+  /** 來源篩選只作用於已載入資料，不額外讀取 Firestore。 */
+  readonly filter = signal<JourneyTimelineFilter>('all');
+  readonly groupedItems = computed(() => groupTimelineByYear(this.items(), this.filter()));
   private session?: JourneyTimelineSession;
   private sessionGeneration = 0;
   private actorUid = '';
-  private readonly timelineColors = new Map<string, string>();
   private readonly destroyRef = inject(DestroyRef);
   private readonly timeline = inject(JourneyTimelineService);
   private readonly events = inject(JourneyEventService);
@@ -93,7 +80,6 @@ export class UserJourneyTimelineComponent implements OnChanges {
     const session = this.timeline.createSession(this.userId);
     this.session = session;
     this.items.set([]);
-    this.timelineColors.clear();
     this.hasMore.set(false);
     this.loadingMore.set(false);
     this.loading.set(true);
@@ -200,7 +186,7 @@ export class UserJourneyTimelineComponent implements OnChanges {
   }
 
   statusLabel(status?: string): string {
-    return status === 'approved' ? '已核准' : status === 'rejected' ? '已拒絕' : '審核中';
+    return status === 'approved' ? '已核准' : status === 'rejected' ? '已拒絕' : '待審核';
   }
 
   timelineIcon(item: JourneyTimelineItem): string {
@@ -219,34 +205,6 @@ export class UserJourneyTimelineComponent implements OnChanges {
       default:
         return 'payments';
     }
-  }
-
-  timelineColor(item: JourneyTimelineItem): string {
-    const key = `${item.source}:${item.sourceId}`;
-    const cached = this.timelineColors.get(key);
-    if (cached) return cached;
-    let hash = 0;
-    for (const character of key) hash = ((hash << 5) - hash + character.charCodeAt(0)) | 0;
-    const color = UserJourneyTimelineComponent.TIMELINE_COLORS[
-      Math.abs(hash) % UserJourneyTimelineComponent.TIMELINE_COLORS.length
-    ];
-    this.timelineColors.set(key, color);
-    return color;
-  }
-
-  timelineGap(index: number): number {
-    if (index === 0) return 0;
-    const current = this.items()[index];
-    const previous = this.items()[index - 1];
-    if (!current || !previous) return UserJourneyTimelineComponent.MINIMUM_ITEM_GAP;
-    const days = Math.abs(previous.occurredAt.toMillis() - current.occurredAt.toMillis()) / 86_400_000;
-    return Math.round(
-      UserJourneyTimelineComponent.MINIMUM_ITEM_GAP
-      + Math.min(
-        days * UserJourneyTimelineComponent.DAY_GAP_SCALE,
-        UserJourneyTimelineComponent.MAXIMUM_EXTRA_ITEM_GAP
-      )
-    );
   }
 
   private async createEvent(result: JourneyEventDialogResult, actorUid: string): Promise<void> {
@@ -311,4 +269,27 @@ export class UserJourneyTimelineComponent implements OnChanges {
   private isAlive(): boolean {
     return !this.destroyRef.destroyed;
   }
+}
+
+export type JourneyTimelineFilter = 'all' | JourneyTimelineItem['source'];
+
+export interface JourneyTimelineYearGroup {
+  year: string;
+  items: JourneyTimelineItem[];
+}
+
+/** 依來源篩選並以年份分組，保留原本的新到舊順序；年份以 UTC 計算，與畫面日期一致。 */
+export function groupTimelineByYear(
+  items: readonly JourneyTimelineItem[],
+  filter: JourneyTimelineFilter,
+): JourneyTimelineYearGroup[] {
+  const groups: JourneyTimelineYearGroup[] = [];
+  for (const item of items) {
+    if (filter !== 'all' && item.source !== filter) continue;
+    const year = String(item.occurredAt.toDate().getUTCFullYear());
+    const last = groups[groups.length - 1];
+    if (last?.year === year) last.items.push(item);
+    else groups.push({ year, items: [item] });
+  }
+  return groups;
 }

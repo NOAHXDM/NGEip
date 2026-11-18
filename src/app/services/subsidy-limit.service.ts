@@ -1,7 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import {
   collection,
-  collectionData,
   doc,
   Firestore,
   getDocs,
@@ -9,7 +8,7 @@ import {
   Timestamp,
   where,
 } from '@angular/fire/firestore';
-import { differenceInDays, differenceInYears, addYears, startOfDay, isBefore } from 'date-fns';
+import { differenceInDays, differenceInYears, addYears, isBefore } from 'date-fns';
 import { combineLatest, forkJoin, from, map, Observable, of, switchMap } from 'rxjs';
 import { SubsidyStatsService } from './subsidy-stats.service';
 import { SubsidyApplication, SubsidyType } from './subsidy.service';

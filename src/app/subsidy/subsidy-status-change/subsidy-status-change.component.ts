@@ -9,7 +9,6 @@ import {
   MatDialogRef,
   MatDialogTitle,
 } from '@angular/material/dialog';
-import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -35,7 +34,6 @@ import { FirestoreTimestampPipe } from '../../pipes/firestore-timestamp.pipe';
     MatDialogClose,
     MatDialogContent,
     MatDialogTitle,
-    MatIconModule,
     MatFormFieldModule,
     MatInputModule,
     ReactiveFormsModule,
@@ -49,9 +47,6 @@ import { FirestoreTimestampPipe } from '../../pipes/firestore-timestamp.pipe';
   styleUrl: './subsidy-status-change.component.scss',
 })
 export class SubsidyStatusChangeComponent {
-  readonly statusIconMap = new Map<SubsidyStatus, StatusIcon>();
-  sourceStatusIcon: StatusIcon;
-  targetStatusIcon: StatusIcon;
   readonly busy = signal(false);
   readonly errorMessage = signal('');
   approvedAmountControl = new FormControl<number | null>(null, [
@@ -69,29 +64,8 @@ export class SubsidyStatusChangeComponent {
       newStatus: SubsidyStatus;
     }
   ) {
-    this.statusIconMap.set('pending', {
-      color: 'gray',
-      name: 'pending_actions',
-      text: '待審核',
-    });
-    this.statusIconMap.set('approved', {
-      color: 'green',
-      name: 'check_circle',
-      text: '核准',
-    });
-    this.statusIconMap.set('rejected', {
-      color: 'red',
-      name: 'cancel',
-      text: '拒絕',
-    });
-
-    const originalStatus = this.data.application.status;
-    const newStatus = this.data.newStatus;
-    this.sourceStatusIcon = this.statusIconMap.get(originalStatus)!;
-    this.targetStatusIcon = this.statusIconMap.get(newStatus)!;
-
-    // 如果核准，預設填入申請補助金額
-    if (newStatus === 'approved' && this.data.application.approvedAmount) {
+    // 核准時預設帶入申請補助金額
+    if (this.data.newStatus === 'approved' && this.data.application.approvedAmount) {
       this.approvedAmountControl.setValue(
         this.data.application.approvedAmount
       );
@@ -140,8 +114,3 @@ export class SubsidyStatusChangeComponent {
   }
 }
 
-interface StatusIcon {
-  color: string;
-  name: string;
-  text: string;
-}

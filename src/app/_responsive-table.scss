@@ -1,3 +1,5 @@
+// 共用響應式表格：桌面維持表格，767px 以下每列轉為卡片。
+// 目前用於補助申請與每日餐費；各頁可在 @include 之後覆寫卡片排列。
 @mixin styles {
   .table-container {
     max-height: none;
@@ -6,21 +8,6 @@
     box-shadow: none;
     border-radius: 16px;
   }
-  .container-fluid {
-    padding: 0;
-    margin-top: 0 !important;
-  }
-  .card-header-custom {
-    flex-wrap: wrap;
-    gap: 16px;
-  }
-  .card-header-custom > div {
-    flex-wrap: wrap;
-  }
-  mat-card {
-    box-shadow: none;
-    border-color: var(--app-divider);
-  }
   .mat-mdc-header-cell {
     background: var(--app-background);
     color: var(--app-secondary);
@@ -28,19 +15,6 @@
   .mat-mdc-cell {
     padding-block: 16px;
     font-variant-numeric: tabular-nums;
-  }
-  .filter-panel {
-    position: relative;
-    top: auto;
-    right: auto;
-    width: auto;
-    margin: 16px;
-    box-shadow: none;
-    border: 1px solid var(--app-divider);
-    border-radius: 20px;
-  }
-  .filter-backdrop {
-    display: none;
   }
   @media (max-width: 767px) {
     .table-container {
@@ -82,15 +56,6 @@
       color: var(--app-secondary);
       flex: 0 0 80px;
       font-size: 14px;
-    }
-    mat-card-header {
-      flex-wrap: wrap;
-      gap: 16px;
-    }
-    .filter-panel {
-      width: auto;
-      left: auto;
-      right: auto;
     }
   }
 }

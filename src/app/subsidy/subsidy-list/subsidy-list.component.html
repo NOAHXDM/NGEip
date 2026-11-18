@@ -106,7 +106,7 @@
     <mat-datepicker-toggle matIconSuffix [for]="rangePicker" />
     <mat-date-range-picker #rangePicker />
     @if (!dateRangeForm.value.start && !dateRangeForm.value.end) {
-      <mat-hint>未選日期時顯示本月</mat-hint>
+      <mat-hint>未選日期時：{{ defaultDateLabel }}</mat-hint>
     }
   </mat-form-field>
 </ng-template>

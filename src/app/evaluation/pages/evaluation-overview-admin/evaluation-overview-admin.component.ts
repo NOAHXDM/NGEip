@@ -23,7 +23,7 @@ import { MatMenuModule } from '@angular/material/menu';
 
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { firstValueFrom, switchMap, of } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { Firestore, doc, getDoc } from '@angular/fire/firestore';
 
 import { MatCardModule } from '@angular/material/card';

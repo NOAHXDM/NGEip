@@ -1,5 +1,5 @@
 import { SubsidyType } from '../../services/subsidy.service';
-import { getSubsidyRowActions } from './subsidy-list.component';
+import { defaultDateLabel, getSubsidyRowActions } from './subsidy-list.component';
 
 describe('getSubsidyRowActions（v11「⋯」選單權限）', () => {
   const pending = { status: 'pending', type: SubsidyType.Training } as const;
@@ -43,5 +43,13 @@ describe('getSubsidyRowActions（v11「⋯」選單權限）', () => {
     expect(getSubsidyRowActions(approvedLaptop, 'outstanding', true)).toEqual({
       history: true, installments: true, edit: false, decide: false,
     });
+  });
+});
+
+describe('defaultDateLabel（未選日期時的查詢範圍）', () => {
+  it('所有申請預設本月，我的申請與待審核不限日期', () => {
+    expect(defaultDateLabel(0)).toBe('本月');
+    expect(defaultDateLabel(1)).toBe('不限日期');
+    expect(defaultDateLabel(2)).toBe('不限日期');
   });
 });

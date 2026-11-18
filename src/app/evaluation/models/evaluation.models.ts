@@ -164,13 +164,6 @@ export interface ComputedCycleResults {
 // UI 元件輸入介面
 // =====================
 
-export interface RadarAxis {
-  key: AttributeKey;
-  label: string;       // 例如 'EXE 執行力'
-  value: number;       // 0–10
-  passingMark: number; // 一般為 6
-}
-
 export interface PeriodDataPoint {
   cycleLabel: string;    // 例如 '2025 H1'
   scores: AttributeScores;

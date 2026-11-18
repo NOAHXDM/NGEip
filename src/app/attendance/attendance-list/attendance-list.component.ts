@@ -360,7 +360,7 @@ export class AttendanceListComponent implements OnInit {
     this.license$.pipe(take(1)).subscribe((license) => {
       this._dialog
         .open(AttendanceFilterComponent, {
-          panelClass: 'attendance-filter-panel',
+          panelClass: 'app-bottom-sheet-panel',
           data: {
             period: this.logsSearchOption,
             start: this.dateRangeForm.value.start,

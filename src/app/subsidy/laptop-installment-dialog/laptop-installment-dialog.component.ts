@@ -9,9 +9,8 @@ import {
 } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatTableModule } from '@angular/material/table';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { Observable, take, switchMap, map } from 'rxjs';
+import { Observable, take, switchMap } from 'rxjs';
 
 import {
   LaptopInstallment,
@@ -34,7 +33,6 @@ import { UserNamePipe } from '../../pipes/user-name.pipe';
     MatDialogClose,
     MatButtonModule,
     MatIconModule,
-    MatTableModule,
     MatSnackBarModule,
     FirestoreTimestampPipe,
     UserNamePipe,
@@ -48,12 +46,6 @@ export class LaptopInstallmentDialogComponent {
   readonly snackBar = inject(MatSnackBar);
 
   installmentsList$: Observable<LaptopInstallment[]>;
-  displayedColumns: string[] = [
-    'installmentNumber',
-    'receivedDate',
-    'amount',
-    'recordedBy',
-  ];
 
   // 計算補助資訊
   subsidyInfo: {

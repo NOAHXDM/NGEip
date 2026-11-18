@@ -13,7 +13,6 @@ import {
   UserTotalSubsidy,
   SystemSubsidySummary,
   SystemMealStats,
-  AllTopUsers,
 } from '../../services/subsidy-stats.service';
 import { UserService } from '../../services/user.service';
 import { SubsidyTypePipe } from '../../pipes/subsidy-type.pipe';
@@ -44,7 +43,6 @@ export class SubsidyStatsComponent {
   readonly dialog = inject(MatDialog);
 
   readonly currentUser$ = this.userService.currentUser$;
-  readonly isAdmin$ = this.userService.isAdmin$;
 
   // 年度選擇器
   currentYear = new Date().getFullYear();
@@ -57,18 +55,6 @@ export class SubsidyStatsComponent {
   // 系統統計資料
   systemSubsidyStats$: Observable<SystemSubsidySummary>;
   systemMealStats$: Observable<SystemMealStats[]>;
-  topUsers$: Observable<AllTopUsers>;
-
-  // 表格欄位
-  subsidyTypeColumns = ['type', 'count', 'totalAmount', 'userCount'];
-  mealMonthColumns = [
-    'yearMonth',
-    'userCount',
-    'totalMealCount',
-    'totalAmount',
-    'averagePerUser',
-  ];
-  rankingColumns = ['rank', 'userId', 'count', 'totalAmount'];
 
   readonly rankings: { type: RankingDialogData['type']; label: string; icon: string }[] = [
     { type: 'laptop', label: '筆電補助', icon: 'laptop' },
@@ -103,7 +89,6 @@ export class SubsidyStatsComponent {
     this.systemMealStats$ = this.statsService.getSystemMealStatsByYear(
       this.selectedYear()
     );
-    this.topUsers$ = this.statsService.getAllTopUsers(this.selectedYear());
   }
 
   /**
@@ -123,7 +108,6 @@ export class SubsidyStatsComponent {
     // 重新載入系統統計
     this.systemSubsidyStats$ = this.statsService.getSystemAllSubsidyStats(year);
     this.systemMealStats$ = this.statsService.getSystemMealStatsByYear(year);
-    this.topUsers$ = this.statsService.getAllTopUsers(year);
   }
 
   /**

@@ -4,15 +4,12 @@
  * 受評者個人職場屬性報告頁面。
  * 路由：/evaluation/my-report
  *
- * 功能：
- *  - 週期選擇器 MatSelect
- *  - 整體評語與具體回饋滾動檢視
- *  - FR-015：評核人數不足警示（validEvaluatorCount < 5）
- *  - 基本資訊卡：CareerArchetypeBadgeComponent、totalScore、validEvaluatorCount
- *  - RadarChartComponent（6 軸分數，小數兩位）
- *  - FR-017：職等及格行為標準說明（依 jobRank J/M/S）
- *  - TrendLineChartComponent（歷史折線圖）
- *  - 「最終結果尚未發布」banner（status=preview 時）
+ * 功能（v10／v12 版面）：
+ *  - 週期選擇器與分數模式（Z-score 校正／加總平均，Segmented 切換）
+ *  - 「最終結果尚未發布」（status=preview）與 FR-015 評核人數不足（< 5）提示
+ *  - 六大屬性 0–10 橫條與精確分數；綜合總分、有效評核人數、CareerArchetypeBadgeComponent
+ *  - 按需展開面板：評語與回饋、歷史趨勢（TrendLineChartComponent＋數值表）與 FR-017 職等達標說明、
+ *    使用者歷程（延遲建立，未展開不讀取；尚無報告時預設展開）
  *  - 空狀態（無快照資料）
  */
 
@@ -38,12 +35,10 @@ import {
   EvaluationCycle,
   EvaluationFeedbackInsight,
   PeriodDataPoint,
-  RadarAxis,
   UserAttributeSnapshot,
 } from '../../models/evaluation.models';
 import { EvaluationCycleService } from '../../services/evaluation-cycle.service';
 import { UserAttributeSnapshotService } from '../../services/user-attribute-snapshot.service';
-import { RadarChartComponent } from '../../components/radar-chart/radar-chart.component';
 import { TrendLineChartComponent } from '../../components/trend-line-chart/trend-line-chart.component';
 import { CareerArchetypeBadgeComponent } from '../../components/career-archetype-badge/career-archetype-badge.component';
 import { UserJourneyTimelineComponent } from '../../../journey-timeline/components/user-journey-timeline.component';
@@ -206,20 +201,6 @@ export class AttributeReportComponent implements OnInit {
       return snapshot.rawTotalScore;
     }
     return snapshot.totalScore ?? 0;
-  });
-
-  /** 目前雷達圖 axes */
-  currentRadarAxes = computed<RadarAxis[]>(() => {
-    const snapshot = this.currentSnapshot();
-    if (!snapshot) return [];
-
-    const attrs = this.displayAttributes();
-    return ATTRIBUTE_KEYS.map((key) => ({
-      key,
-      label: `${key} ${ATTRIBUTE_DISPLAY[key]}`,
-      value: attrs[key] ?? 0,
-      passingMark: 6,
-    }));
   });
 
   /** 歷史趨勢資料 */

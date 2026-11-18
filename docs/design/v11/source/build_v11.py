@@ -390,7 +390,7 @@ def subsidy_desktop(s: Svg, menu_row=None, hover=None):
         x += w
     s.line(48, 284, 1392, 284)
     s.select_pill(72, 304, 232, "類型 · 所有類型")
-    s.select_pill(316, 304, 260, "申請日期 · 不限")
+    s.select_pill(316, 304, 260, "申請日期 · 本月")
     s.text(1368, 330, "共 5 筆", 14, SECOND, 400, "end")
     s.rect(64, 364, 1312, 48, BG, 12)
     cols = [(80, "狀態", None), (220, "申請人", None), (360, "類型", None), (560, "申請日期", None),
@@ -438,7 +438,7 @@ def subsidy_mobile(s: Svg, H, menu_row=None, sheet=False):
     s.rect(326, 180, 64, 46, "url(#fade)")
     s.line(0, 228, 390, 228)
     s.button(24, 244, 100, "篩選", "tonal", 40, "filter")
-    s.text(138, 270, "所有類型 · 不限日期", 14, SECOND)
+    s.text(138, 270, "所有類型 · 本月", 14, SECOND)
     s.text(366, 270, "5 筆", 14, SECOND, 400, "end")
     y = 300
     for i, (st, name, typ, date, inv, appr, sub) in enumerate(SUBSIDY[:4]):

@@ -357,8 +357,7 @@ export class MealDailyFormComponent implements OnInit {
 
     // 第一列：日期與備註
     const dateRow = rows[0];
-    // 第二列：餐廳備註
-    const restaurantRow = rows[1];
+    // 第二列為餐廳備註，解析時略過
     // 第三列開始：訂餐資料
     const orderRows = rows.slice(2);
 

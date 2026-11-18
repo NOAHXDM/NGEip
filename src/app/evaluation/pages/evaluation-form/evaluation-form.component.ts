@@ -643,11 +643,6 @@ export class EvaluationFormComponent implements OnInit {
   /** 整體評語目前字數（以 trim 後為準，與 Firestore rules 一致） */
   readonly commentLength = computed(() => this.overallComment().trim().length);
 
-  /** 剩餘可用字數（500 - 已輸入） */
-  readonly remainingChars = computed(
-    () => this.commentMax - this.commentLength(),
-  );
-
   /**
    * 整體評語是否合法（20–500 字）
    */

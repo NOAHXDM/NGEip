@@ -39,7 +39,6 @@ export class SubsidyRankingDialogComponent {
   readonly statsService = inject(SubsidyStatsService);
 
   rankings$: Observable<UserRanking[]>;
-  displayedColumns: string[] = ['rank', 'userId', 'count', 'totalAmount'];
 
   title: string;
   countLabel: string;

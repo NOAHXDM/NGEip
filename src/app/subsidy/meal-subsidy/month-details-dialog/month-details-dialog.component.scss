@@ -1,28 +1,62 @@
-h2 {
+// v12 月明細：閱讀型 Dialog（只有 ✕），手機為底部面板。
+.dialog-header {
   display: flex;
-  align-items: center;
-  gap: 8px;
-
-  mat-icon {
-    color: #1976d2;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding-right: 12px;
+  h2 {
+    padding-bottom: 0;
   }
 }
-
-.summary-info {
-  padding: 12px;
-  background-color: #f5f5f5;
-  border-radius: 4px;
-
-  p {
-    margin: 4px 0;
+.subtitle {
+  margin: 0 24px 8px;
+  color: var(--app-secondary);
+}
+.day-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  thead th {
+    background: var(--app-background);
+    color: var(--app-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 12px;
+    text-align: left;
+  }
+  thead th.numeric,
+  .numeric {
+    text-align: right;
+  }
+  tbody th,
+  tfoot th {
+    font-weight: 400;
+    text-align: left;
+  }
+  tbody th,
+  tbody td,
+  tfoot th,
+  tfoot td {
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--app-divider);
+  }
+  tfoot th,
+  tfoot td {
+    font-weight: 600;
+    border-bottom: 0;
+  }
+  .weekday {
+    margin-left: 8px;
+    color: var(--app-secondary);
+    font-size: 14px;
+  }
+  .empty {
+    text-align: center;
+    color: var(--app-secondary);
   }
 }
-
-.table-container {
-  max-height: 400px;
-  overflow-y: auto;
-}
-
-mat-dialog-content {
-  min-width: 400px;
+@media (max-width: 599px) {
+  .day-table thead {
+    display: none;
+  }
 }

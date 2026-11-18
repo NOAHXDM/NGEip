@@ -30,12 +30,10 @@ import {
   EvaluationCycle,
   EvaluationFeedbackInsight,
   PeriodDataPoint,
-  RadarAxis,
   UserAttributeSnapshot,
 } from '../../models/evaluation.models';
 import { EvaluationCycleService } from '../../services/evaluation-cycle.service';
 import { UserAttributeSnapshotService } from '../../services/user-attribute-snapshot.service';
-import { RadarChartComponent } from '../radar-chart/radar-chart.component';
 import { TrendLineChartComponent } from '../trend-line-chart/trend-line-chart.component';
 import { CareerArchetypeBadgeComponent } from '../career-archetype-badge/career-archetype-badge.component';
 import { UserJourneyTimelineComponent } from '../../../journey-timeline/components/user-journey-timeline.component';
@@ -275,7 +273,7 @@ const ATTRIBUTE_KEYS: AttributeKey[] = [
             </mat-card-content>
           </mat-card>
 
-          <!-- 雷達圖 -->
+          <!-- 六大屬性 0–10 橫條 -->
           <mat-card class="chart-card radar-card">
             <mat-card-header>
               <mat-card-title
@@ -724,18 +722,6 @@ export class UserAttributeReportEmbedComponent implements OnInit {
       return snapshot.rawTotalScore;
     }
     return snapshot.totalScore ?? 0;
-  });
-
-  currentRadarAxes = computed<RadarAxis[]>(() => {
-    const snapshot = this.currentSnapshot();
-    if (!snapshot) return [];
-    const attrs = this.displayAttributes();
-    return ATTRIBUTE_KEYS.map((key) => ({
-      key,
-      label: `${key} ${ATTRIBUTE_DISPLAY[key]}`,
-      value: attrs[key] ?? 0,
-      passingMark: 6,
-    }));
   });
 
   trendData = computed<PeriodDataPoint[]>(() => {

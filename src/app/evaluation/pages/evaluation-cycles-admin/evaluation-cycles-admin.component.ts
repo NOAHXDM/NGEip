@@ -15,7 +15,7 @@ import { MatMenuModule } from '@angular/material/menu';
  *  3. EvaluationCyclesAdminComponent — 主頁面
  */
 
-import { AsyncPipe, DatePipe, NgClass } from '@angular/common';
+import { AsyncPipe, DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import {
   FormControl,
@@ -24,8 +24,6 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
 import {
   MatNativeDateModule,
   provideNativeDateAdapter,

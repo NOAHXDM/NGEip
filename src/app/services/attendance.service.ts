@@ -14,11 +14,10 @@ import {
   query,
   runTransaction,
   serverTimestamp,
-  updateDoc,
   where,
 } from '@angular/fire/firestore';
 import { startOfWeek, addDays, startOfDay } from 'date-fns';
-import { from, map, Observable, of, shareReplay, switchMap } from 'rxjs';
+import { from, map, Observable, of, shareReplay } from 'rxjs';
 
 import { User } from './user.service';
 import { canApproveAttendance } from '../utils/attendance-permission';

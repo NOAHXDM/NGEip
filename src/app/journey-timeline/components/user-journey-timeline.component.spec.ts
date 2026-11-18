@@ -9,7 +9,7 @@ import { UserService } from '../../services/user.service';
 import { JourneyEventDialogResult, JourneyTimelineItem, UserJourneyEvent } from '../models/journey-timeline.models';
 import { JourneyEventService } from '../services/journey-event.service';
 import { JourneyTimelineService } from '../services/journey-timeline.service';
-import { UserJourneyTimelineComponent } from './user-journey-timeline.component';
+import { UserJourneyTimelineComponent, groupTimelineByYear } from './user-journey-timeline.component';
 
 function item(sourceId: string, millis: number, subsidyType?: SubsidyType): JourneyTimelineItem {
   if (!subsidyType) {
@@ -100,33 +100,38 @@ describe('UserJourneyTimelineComponent', () => {
     expect(component.timelineIcon({ ...item('unknown', 1), source: 'subsidy', subsidyType: undefined })).toBe('payments');
   });
 
-  it('依相鄰日期差距拉開垂直距離', () => {
-    const { component } = createComponent();
-    component.items.set([
-      item('recent', Timestamp.fromDate(new Date('2026-06-23T00:00:00Z')).toMillis()),
-      item('older', Timestamp.fromDate(new Date('2026-06-13T00:00:00Z')).toMillis()),
-    ]);
+  it('依年份分組並保留新到舊順序', () => {
+    const groups = groupTimelineByYear([
+      item('2026-b', Date.UTC(2026, 10, 12), SubsidyType.Training),
+      item('2026-a', Date.UTC(2026, 5, 30)),
+      item('2023-a', Date.UTC(2023, 4, 1)),
+    ], 'all');
 
-    expect(component.timelineGap(0)).toBe(0);
-    expect(component.timelineGap(1)).toBeGreaterThan(32);
+    expect(groups.map((group) => group.year)).toEqual(['2026', '2023']);
+    expect(groups[0].items.map((entry) => entry.sourceId)).toEqual(['2026-b', '2026-a']);
   });
 
-  it('相鄰日期差距過大時會限制最大垂直距離', () => {
-    const { component } = createComponent();
-    component.items.set([
-      item('recent', Timestamp.fromDate(new Date('2026-06-23T00:00:00Z')).toMillis()),
-      item('very-old', Timestamp.fromDate(new Date('2016-06-23T00:00:00Z')).toMillis()),
-    ]);
+  it('來源篩選只保留指定來源，篩選後無資料的年份不顯示', () => {
+    const entries = [
+      item('subsidy', Date.UTC(2026, 10, 12), SubsidyType.Laptop),
+      item('event', Date.UTC(2023, 4, 1)),
+    ];
 
-    expect(component.timelineGap(1)).toBe(232);
+    expect(groupTimelineByYear(entries, 'subsidy').map((group) => group.year)).toEqual(['2026']);
+    expect(groupTimelineByYear(entries, 'event')[0].items[0].sourceId).toBe('event');
   });
 
-
-  it('相同時間軸項目會重用同一個隨機色碼結果', () => {
+  it('元件的 groupedItems 隨篩選即時更新且不重新讀取', () => {
     const { component } = createComponent();
-    const timelineItem = item('cached-color', 1);
+    component.items.set([
+      item('subsidy', Date.UTC(2026, 10, 12), SubsidyType.Laptop),
+      item('event', Date.UTC(2026, 5, 30)),
+    ]);
 
-    expect(component.timelineColor(timelineItem)).toBe(component.timelineColor(timelineItem));
+    component.filter.set('event');
+    expect(component.groupedItems()[0].items.map((entry) => entry.sourceId)).toEqual(['event']);
+    component.filter.set('all');
+    expect(component.groupedItems()[0].items.length).toBe(2);
   });
 
   it('刪除事件在 Material Dialog 取消時不會呼叫刪除服務', async () => {

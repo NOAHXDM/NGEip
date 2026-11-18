@@ -1,6 +1,7 @@
 /* You can add global styles to this file, and also import other style files */
 @use "@angular/material" as mat;
 @use "bootstrap/scss/bootstrap";
+@use "./app/user-profile/user-profile-sections";
 
 // Customize the entire app. Change :root to your selector if you want to scope the styles.
 :root {
@@ -223,20 +224,21 @@ button {
   }
 }
 
+// 共用底部面板：手機版 Dialog 改由底部滑出（出勤篩選、補助篩選、餐費月明細）。
 @media (max-width: 767px) {
-  .cdk-overlay-pane.attendance-filter-panel {
+  .cdk-overlay-pane.app-bottom-sheet-panel {
     align-self: flex-end;
     margin-bottom: env(safe-area-inset-bottom);
     width: 100% !important;
     max-width: 100% !important;
   }
-  .attendance-filter-panel .mat-mdc-dialog-surface {
+  .app-bottom-sheet-panel .mat-mdc-dialog-surface {
     border-radius: 24px 24px 0 0;
   }
 }
 
 @media (max-width: 767px) {
-  :is(app-subsidy-list, app-meal-list, app-user-meal-stats, app-subsidy-stats)
+  :is(app-subsidy-list, app-meal-list)
     table.mat-mdc-table
     > tbody {
     display: block;
@@ -252,15 +254,8 @@ app-layout .mat-mdc-card {
   background-color: var(--app-surface);
 }
 
-// v10 個人資料：頁籤與輸入面板保留與核定稿相同的層次。
-app-user-profile .profile-tabs .mdc-tab {
-  background: white;
-  border-radius: 999px;
-  margin-right: 8px;
-  min-width: auto;
-}
-app-user-profile .profile-tabs .mdc-tab--active { background: var(--app-tonal); }
-app-user-profile .basic-profile-form .mat-mdc-text-field-wrapper { background: white; }
+// v12 個人資料：分頁改為底線樣式（見元件樣式），不再使用膠囊底色。
+app-user-profile .profile-tabs .mdc-tab { min-width: auto; padding-inline: 20px; }
 
 // v11 補助申請：分頁維持底線樣式；「⋯」選單以表頭重述對象，危險項目用錯誤色。
 app-subsidy-list .subsidy-tabs .mdc-tab { min-width: auto; padding-inline: 20px; }

@@ -95,8 +95,12 @@ export class SubsidyListComponent {
     const type = this.typeList.find(item => item.value === this.selectedType)?.text || '所有類型';
     const { start, end } = this.dateRangeForm.getRawValue();
     const format = (date: Date) => new DatePipe('zh-TW').transform(date, 'yyyy/MM/dd');
-    // 既有服務在起訖日期都選定前預設查詢本月。
-    return `${type} · ${start && end ? `${format(start)} – ${format(end)}` : '本月'}`;
+    return `${type} · ${start && end ? `${format(start)} – ${format(end)}` : this.defaultDateLabel}`;
+  }
+
+  /** 未選日期時的實際查詢範圍：只有「所有申請」預設本月，其餘分頁不限日期。 */
+  get defaultDateLabel(): string {
+    return defaultDateLabel(this.selectedTabIndex);
   }
 
   get hasActiveFilters(): boolean {
@@ -108,7 +112,7 @@ export class SubsidyListComponent {
   openFilterSheet(template: TemplateRef<unknown>) {
     if (this.filtersDisabled) return;
     this.dialog.open(template, {
-      panelClass: 'attendance-filter-panel',
+      panelClass: 'app-bottom-sheet-panel',
       width: '560px',
       maxWidth: 'calc(100vw - 32px)',
       maxHeight: '90dvh',
@@ -469,4 +473,9 @@ export function getSubsidyRowActions(
     case 'outstanding':
       return { history: true, installments: true, edit: false, decide: false };
   }
+}
+
+/** 對應 loadAllApplications／loadMyApplications／loadPendingApplications 未帶日期時的查詢範圍。 */
+export function defaultDateLabel(tabIndex: number): string {
+  return tabIndex === 0 ? '本月' : '不限日期';
 }

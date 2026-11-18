@@ -97,7 +97,7 @@
 }
 
 @if (!isLoading()) {
-  <!-- 漸進揭露：評語、趨勢、歷程按需展開；內容延遲建立，未展開不讀取 -->
+  <!-- 漸進揭露：評語、趨勢、歷程按需展開；面板內容延遲建立，使用者歷程未展開時不讀取 Firestore -->
   <mat-accordion class="report-details" multi>
     @if (currentSnapshot()) {
       <mat-expansion-panel>
@@ -194,7 +194,7 @@
         @if (currentUser() === undefined) {
           <p class="panel-empty" role="status">使用者歷程載入中…</p>
         } @else if (currentUser()?.uid; as uid) {
-          <app-user-journey-timeline [userId]="uid" [eventPermissions]="personalEventPermissions" />
+          <app-user-journey-timeline [userId]="uid" [eventPermissions]="personalEventPermissions" [showHeading]="false" />
         } @else {
           <!-- GitHub issue #27：登入失效時給明確提示，而非空白 -->
           <p class="panel-empty" role="alert">登入狀態已失效，請重新登入後查看使用者歷程。</p>

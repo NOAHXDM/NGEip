@@ -55,7 +55,7 @@ describe('UserProfileComponent 通知設定', () => {
     expect(refresh).toHaveBeenCalled();
     expect(snackBar.open).toHaveBeenCalledWith(
       '推播通知已啟用',
-      'Close',
+      '關閉',
       jasmine.any(Object)
     );
   });
@@ -69,7 +69,7 @@ describe('UserProfileComponent 通知設定', () => {
     expect(refresh).toHaveBeenCalled();
     expect(snackBar.open).toHaveBeenCalledWith(
       '已停用此裝置的推播通知',
-      'Close',
+      '關閉',
       jasmine.any(Object)
     );
   });

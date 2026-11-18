@@ -3,7 +3,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Component, inject, signal } from '@angular/core';
-import { FirebaseError } from '@angular/fire/app';
 import {
   Auth,
   authState,
@@ -27,13 +26,8 @@ import {
   collection,
   addDoc,
   serverTimestamp,
-  Timestamp,
-  getDocs,
-  query,
-  where,
-  getDoc,
 } from '@angular/fire/firestore';
-import { Observable, from, take } from 'rxjs';
+import { Observable } from 'rxjs';
 
 @Component({
   selector: 'app-codelab',

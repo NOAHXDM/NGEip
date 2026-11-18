@@ -4,14 +4,12 @@
  * 評核者的考評任務清單頁面。
  *
  * 功能：
- *  - 兩個分頁：「待填寫」（pending / overdue）、「已填寫」（completed）
+ *  - 兩個分頁：「待填寫」（pending / overdue）、「已完成」（completed）
  *  - 從 EvaluationAssignmentService 取得所有指派
  *  - 合併受評者資訊（name / jobTitle / jobRank，來源 Firestore users/{uid}）與週期資訊（EvaluationCycleService）
- *  - 截止日期已過 → 顯示警示 chip
- *  - 已完成 → 顯示「已填寫」chip
- *  - 已完成且未截止 → 可從「已填寫」分頁進入編輯
- *  - 已填寫任務依 completedAt 由新到舊排序
- *  - 待填寫且未截止 → 顯示「填寫考評表」按鈕
+ *  - 待填寫：未截止顯示「開始填寫」；已截止顯示「已截止」狀態與說明，不提供按鈕
+ *  - 已完成：一律可「查看內容」（唯讀預覽 Dialog）；未截止另可「編輯」
+ *  - 已完成任務依 completedAt 由新到舊排序
  *  - 各分頁空狀態提示
  */
 

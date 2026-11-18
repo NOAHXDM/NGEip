@@ -1,80 +1,101 @@
-<section class="journey-section" aria-labelledby="journey-title">
-  <div class="journey-header">
-    <div>
-      <h2 id="journey-title"><mat-icon>timeline</mat-icon>使用者歷程</h2>
-      <p>彙整員工從入職到現階段的所有事件與文件</p>
+<section class="journey-section" [attr.aria-label]="showHeading ? null : '使用者歷程'" [attr.aria-labelledby]="showHeading ? 'journey-title' : null">
+  @if (showHeading) {
+    <div class="journey-header">
+      <h2 id="journey-title">使用者歷程</h2>
+      <p>入職至今的事件與文件</p>
     </div>
+  }
+
+  <div class="journey-toolbar">
+    <mat-button-toggle-group
+      class="source-filter"
+      [value]="filter()"
+      (change)="filter.set($event.value)"
+      aria-label="歷程來源"
+    >
+      <mat-button-toggle value="all">全部</mat-button-toggle>
+      <mat-button-toggle value="subsidy">補助</mat-button-toggle>
+      <mat-button-toggle value="event">事件</mat-button-toggle>
+    </mat-button-toggle-group>
+
     @if (eventPermissions.canCreate) {
-      <button mat-flat-button color="primary" (click)="openCreate()" [disabled]="eventActionPending()">
+      <button mat-flat-button (click)="openCreate()" [disabled]="eventActionPending()">
         <mat-icon>add</mat-icon>新增事件
       </button>
+    } @else if (!eventPermissions.canUpdate && !eventPermissions.canDelete) {
+      <span class="readonly-note"><mat-icon aria-hidden="true">visibility</mat-icon>唯讀：可檢視與下載附件</span>
     }
   </div>
 
   @if (loading()) {
-    <div class="state"><mat-spinner diameter="42"></mat-spinner><span>載入歷程中…</span></div>
+    <p class="state" role="status">載入歷程中…</p>
   } @else if (error() && items().length === 0) {
-    <div class="state error"><mat-icon>error_outline</mat-icon><span>{{ error() }}</span>
-      <button mat-button (click)="reload()">重試</button>
-    </div>
+    <p class="state error" role="alert">
+      {{ error() }} <button mat-button (click)="reload()">重試</button>
+    </p>
   } @else if (items().length === 0) {
-    <div class="state"><mat-icon>history</mat-icon><span>目前尚無歷程資料</span></div>
+    <p class="state" role="status">目前尚無歷程資料。</p>
   } @else {
-    <div class="timeline">
-      @for (item of items(); track item.source + '-' + item.sourceId; let index = $index) {
-        <article
-          class="timeline-item"
-          [class.timeline-item--right]="index % 2 === 0"
-          [class.timeline-item--left]="index % 2 !== 0"
-          [style.--timeline-color]="timelineColor(item)"
-          [style.--timeline-gap.px]="timelineGap(index)"
-        >
-          <div class="dot" aria-hidden="true">
-            <mat-icon>{{ timelineIcon(item) }}</mat-icon>
-          </div>
-          <mat-card>
-            <mat-card-header>
-              <mat-card-title>
-                <time [attr.datetime]="item.occurredAt.toDate().toISOString()">
-                  {{ item.occurredAt.toDate() | date:'yyyy/MM/dd':'UTC' }}
-                </time>
-                <span>{{ item.title }}</span>
-              </mat-card-title>
-              @if (item.source === 'event') {
-                <span class="actions">
-                  @if (eventPermissions.canUpdate) {
-                    <button mat-icon-button aria-label="編輯事件" (click)="openEdit(item.event)" [disabled]="eventActionPending()"><mat-icon>edit</mat-icon></button>
+    @for (group of groupedItems(); track group.year) {
+      <h3 class="year">{{ group.year }}</h3>
+      <ol class="timeline">
+        @for (item of group.items; track item.source + '-' + item.sourceId) {
+          <li class="timeline-item">
+            <time class="when" [attr.datetime]="item.occurredAt.toDate().toISOString()">
+              <span class="md">{{ item.occurredAt.toDate() | date: 'MM/dd' : 'UTC' }}</span>
+              <span class="full">{{ item.occurredAt.toDate() | date: 'yyyy/MM/dd' : 'UTC' }}</span>
+            </time>
+            <span class="dot" aria-hidden="true"><mat-icon>{{ timelineIcon(item) }}</mat-icon></span>
+            <div class="body">
+              <div class="title-row">
+                <strong class="title">{{ item.title }}</strong>
+                @if (item.source === 'subsidy' && item.status) {
+                  <span class="app-status" [class]="'app-status ' + item.status">{{ statusLabel(item.status) }}</span>
+                }
+                @if (item.source === 'event' && (eventPermissions.canUpdate || eventPermissions.canDelete)) {
+                  <span class="actions">
+                    @if (eventPermissions.canUpdate) {
+                      <button mat-icon-button [attr.aria-label]="'編輯事件 ' + item.title" (click)="openEdit(item.event)" [disabled]="eventActionPending()">
+                        <mat-icon>edit</mat-icon>
+                      </button>
+                    }
+                    @if (eventPermissions.canDelete) {
+                      <button mat-icon-button [attr.aria-label]="'刪除事件 ' + item.title" (click)="deleteEvent(item.event)" [disabled]="eventActionPending()">
+                        <mat-icon>delete</mat-icon>
+                      </button>
+                    }
+                  </span>
+                }
+              </div>
+              @if (item.source === 'subsidy' && (item.invoiceAmount != null || item.approvedAmount != null)) {
+                <p class="amount">
+                  @if (item.invoiceAmount != null) {
+                    發票 NT$ {{ item.invoiceAmount | number }}
                   }
-                  @if (eventPermissions.canDelete) {
-                    <button mat-icon-button aria-label="刪除事件" (click)="deleteEvent(item.event)" [disabled]="eventActionPending()"><mat-icon>delete</mat-icon></button>
+                  @if (item.invoiceAmount != null && item.approvedAmount != null) {
+                    ·
                   }
-                </span>
+                  @if (item.approvedAmount != null) {
+                    {{ item.status === 'pending' ? '申請補助' : '核准' }} NT$ {{ item.approvedAmount | number }}
+                  }
+                </p>
               }
-            </mat-card-header>
-            <mat-card-content>
-              @if (item.content) { <p class="content">{{ item.content }}</p> }
-              @if (item.source === 'subsidy') {
-                @if (item.status) {
-                  <mat-chip-set><mat-chip>{{ statusLabel(item.status) }}</mat-chip></mat-chip-set>
-                }
-                @if (item.invoiceAmount != null) {
-                  <p class="amount">發票金額：NT$ {{ item.invoiceAmount | number }}</p>
-                }
-                @if (item.approvedAmount != null) {
-                  <p class="amount">核准金額：NT$ {{ item.approvedAmount | number }}</p>
-                }
+              @if (item.content) {
+                <p class="content">{{ item.content }}</p>
               }
               @if (item.attachments.length) {
                 <app-attachment-list [attachments]="item.attachments" [canManage]="false" />
               }
-            </mat-card-content>
-          </mat-card>
-        </article>
-      }
-    </div>
+            </div>
+          </li>
+        }
+      </ol>
+    } @empty {
+      <p class="state" role="status">此來源目前沒有歷程資料。</p>
+    }
 
     @if (error()) {
-      <div class="inline-error">{{ error() }} <button mat-button (click)="loadMore()">重試</button></div>
+      <p class="inline-error" role="alert">{{ error() }} <button mat-button (click)="loadMore()">重試</button></p>
     }
     @if (hasMore()) {
       <div class="more">

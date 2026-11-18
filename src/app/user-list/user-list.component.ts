@@ -9,7 +9,7 @@ import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 
 import { FirestoreTimestampPipe } from '../pipes/firestore-timestamp.pipe';
-import { telegramProfileUrl, User, UserService } from '../services/user.service';
+import { User, UserService } from '../services/user.service';
 import { openUserDetail } from '../user-detail/open-user-detail';
 
 @Component({
@@ -85,9 +85,6 @@ export class UserListComponent implements AfterViewInit {
     openUserDetail(this.dialog, user);
   }
 
-  telegramUrl(user: User): string | null {
-    return telegramProfileUrl(user.telegramUsername);
-  }
 }
 
 /**

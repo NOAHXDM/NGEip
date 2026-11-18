@@ -6,95 +6,112 @@
       <button mat-icon-button mat-dialog-close aria-label="關閉編輯同仁資料"><mat-icon>close</mat-icon></button>
     </header>
   }
-  <mat-tab-group class="profile-tabs" [mat-stretch-tabs]="false" mat-align-tabs="start" dynamicHeight>
-    <mat-tab label="基本資料">
-      <ng-container *ngTemplateOutlet="normalContent"></ng-container>
-    </mat-tab>
-    @if (isAdmin$ | async) {
-      <mat-tab label="進階資料">
-        <ng-container *ngTemplateOutlet="advancedContent"></ng-container>
+
+  <section class="profile-workspace">
+    <!-- 身分識別列：頭像可直接點擊上傳 -->
+    <div class="identity">
+      <button
+        type="button"
+        class="avatar"
+        [attr.aria-label]="avatarUploading() ? '頭像上傳中' : '變更個人頭像'"
+        [disabled]="avatarUploading()"
+        (click)="avatarInput.click()"
+      >
+        @if (avatarUploading()) {
+          <span class="avatar-busy">上傳中…</span>
+        } @else if (profileForm.get("photoUrl")?.value) {
+          <img [src]="profileForm.get('photoUrl')?.value" alt="" />
+        } @else {
+          <span>{{ profileForm.get("name")?.value?.at(0) || "人" }}</span>
+        }
+        <span class="avatar-badge" aria-hidden="true"><mat-icon>photo_camera</mat-icon></span>
+      </button>
+      <input #avatarInput type="file" hidden accept="image/png,image/jpeg,image/webp" (change)="onAvatarSelected($event)" />
+      <div class="identity-text">
+        <strong>{{ profileForm.get("name")?.value || "未填寫姓名" }}</strong>
+        <span>{{ identityMeta() }}</span>
+      </div>
+      <button type="button" mat-button class="avatar-change" [disabled]="avatarUploading()" (click)="avatarInput.click()">
+        <mat-icon>photo_camera</mat-icon>更換頭像
+      </button>
+    </div>
+
+    <mat-tab-group class="profile-tabs" [mat-stretch-tabs]="false" mat-align-tabs="start" animationDuration="0ms" dynamicHeight>
+      <mat-tab label="基本資料">
+        <ng-container *ngTemplateOutlet="normalContent"></ng-container>
       </mat-tab>
-    }
-    <mat-tab label="剩餘特休時數">
-      <ng-container
-        *ngTemplateOutlet="remainingLeaveHoursContent"
-      ></ng-container>
-    </mat-tab>
-    <mat-tab label="補助上限">
-      <ng-container *ngTemplateOutlet="subsidyLimitContent"></ng-container>
-    </mat-tab>
-    @if (!myProfileMode && (isAdmin$ | async)) {
-      <mat-tab label="職場屬性報告">
-        <ng-container
-          *ngTemplateOutlet="evaluationReportContent"
-        ></ng-container>
+      @if (isAdmin$ | async) {
+        <mat-tab>
+          <ng-template mat-tab-label>
+            進階資料<mat-icon class="tab-admin-icon" aria-label="僅管理員">shield</mat-icon>
+          </ng-template>
+          <ng-container *ngTemplateOutlet="advancedContent"></ng-container>
+        </mat-tab>
+      }
+      <mat-tab label="特休">
+        <ng-container *ngTemplateOutlet="remainingLeaveHoursContent"></ng-container>
       </mat-tab>
-    }
-    @if (myProfileMode) {
-      <mat-tab label="通知設定">
-        <ng-container *ngTemplateOutlet="notificationContent"></ng-container>
+      <mat-tab label="補助額度">
+        <ng-container *ngTemplateOutlet="subsidyLimitContent"></ng-container>
       </mat-tab>
-    }
-  </mat-tab-group>
+      @if (!myProfileMode && (isAdmin$ | async)) {
+        <mat-tab label="職場屬性報告">
+          <ng-container *ngTemplateOutlet="evaluationReportContent"></ng-container>
+        </mat-tab>
+      }
+      @if (myProfileMode) {
+        <mat-tab label="通知">
+          <ng-container *ngTemplateOutlet="notificationContent"></ng-container>
+        </mat-tab>
+      }
+    </mat-tab-group>
+  </section>
 </div>
 
 <ng-template #normalContent>
-  <form
-    class="profile-content basic-profile-form"
-    [formGroup]="profileForm"
-    (ngSubmit)="normalFieldsUpdate()"
-    novalidate
-  >
-    <!-- Photo -->
-    <div class="avatar-layout">
-      <button
-        type="button"
-        aria-label="變更個人頭像"
-        class="avatar-circle"
-        (click)="avatarUploading() ? null : avatarInput.click()"
-      >
-        @if (avatarUploading()) {
-          <div>上傳中…</div>
-        } @else if (profileForm.get("photoUrl")?.value) {
-          <img
-            [src]="profileForm.get('photoUrl')?.value"
-            class="avatar-circle"
-            alt="個人頭像"
-          />
-        } @else {
-          <div>
-            {{ profileForm.get("name")?.value?.at(0) }}
-          </div>
-        }
-      </button>
-      <input
-        #avatarInput
-        type="file"
-        hidden
-        accept="image/png,image/jpeg,image/webp"
-        (change)="onAvatarSelected($event)"
-      />
-    </div>
-    @if (myProfileMode) { <h2 class="profile-name">{{ profileForm.get("name")?.value || "未填寫姓名" }}</h2>
-    <div class="avatar-action"><button type="button" mat-flat-button
-      [disabled]="avatarUploading()" (click)="avatarInput.click()">更換頭像</button></div> }
-
-    <!-- Name -->
+  @let changed = changedProfileFields();
+  <form class="profile-content profile-form" [class.has-changes]="changed.length > 0" [formGroup]="profileForm" (ngSubmit)="normalFieldsUpdate()" novalidate>
+    <h3 class="group-title">聯絡方式</h3>
     <mat-form-field appearance="outline">
       <mat-label>姓名</mat-label>
-      <input type="text" matInput formControlName="name" />
-      <mat-icon matSuffix>title</mat-icon>
-      <mat-hint>請輸入您的姓名</mat-hint>
+      <input type="text" matInput formControlName="name" required />
+      @if (profileForm.get("name")?.hasError("required")) {
+        <mat-error>請輸入姓名</mat-error>
+      } @else if (changed.includes("name")) {
+        <mat-hint class="changed-hint">已修改</mat-hint>
+      }
     </mat-form-field>
-    <!-- Phone -->
     <mat-form-field appearance="outline">
       <mat-label>電話</mat-label>
-      <input type="text" matInput formControlName="phone" />
-      <mat-icon matSuffix>call</mat-icon>
-      <mat-hint>請輸入您的電話</mat-hint>
+      <input type="tel" matInput formControlName="phone" />
+      @if (changed.includes("phone")) {
+        <mat-hint class="changed-hint">已修改</mat-hint>
+      }
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>生日</mat-label>
+      <mtx-datetimepicker #birthdayPicker type="date" mode="auto" multiYearSelector="month"></mtx-datetimepicker>
+      <input [mtxDatetimepicker]="birthdayPicker" formControlName="birthday" matInput />
+      <mtx-datetimepicker-toggle [for]="birthdayPicker" matSuffix></mtx-datetimepicker-toggle>
+      @if (changed.includes("birthday")) {
+        <mat-hint class="changed-hint">已修改</mat-hint>
+      }
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Telegram 使用者名稱</mat-label>
+      <span matTextPrefix>&#64;&nbsp;</span>
+      <input type="text" matInput formControlName="telegramUsername" autocomplete="off" placeholder="username" />
+      @if (profileForm.get("telegramUsername")?.hasError("pattern")) {
+        <mat-error>請輸入 5–32 位英文字母、數字或底線</mat-error>
+      } @else {
+        <mat-hint>填寫後，值班同事可從 Ops Duty 直接聯繫您</mat-hint>
+      }
+      @if (changed.includes("telegramUsername") && !profileForm.get("telegramUsername")?.hasError("pattern")) {
+        <mat-hint align="end" class="changed-hint">已修改</mat-hint>
+      }
     </mat-form-field>
 
-    <!-- Remote Work Eligibility -->
+    <h3 class="group-title">遠距工作</h3>
     <mat-form-field appearance="outline">
       <mat-label>遠距工作資格</mat-label>
       <mat-select formControlName="remoteWorkEligibility">
@@ -102,8 +119,10 @@
           <mat-option [value]="value">{{ value }}</mat-option>
         }
       </mat-select>
+      @if (changed.includes("remoteWorkEligibility")) {
+        <mat-hint class="changed-hint">已修改</mat-hint>
+      }
     </mat-form-field>
-    <!-- Remote Work Recommender -->
     <mat-form-field appearance="outline">
       <mat-label>遠距工作推薦人</mat-label>
       <mat-select formControlName="remoteWorkRecommender" multiple>
@@ -111,160 +130,33 @@
           <mat-option [value]="user.uid">{{ user.name }}</mat-option>
         }
       </mat-select>
-    </mat-form-field>
-    <!-- Birthday -->
-    <mat-form-field appearance="outline">
-      <mat-label>生日</mat-label>
-      <mtx-datetimepicker
-        #birthdayPicker
-        type="date"
-        mode="auto"
-        multiYearSelector="month"
-      >
-      </mtx-datetimepicker>
-      <input
-        [mtxDatetimepicker]="birthdayPicker"
-        formControlName="birthday"
-        matInput
-      />
-      <mtx-datetimepicker-toggle
-        [for]="birthdayPicker"
-        matSuffix
-      ></mtx-datetimepicker-toggle>
-    </mat-form-field>
-    <!-- Telegram Username -->
-    <mat-form-field appearance="outline">
-      <mat-label>Telegram 使用者名稱</mat-label>
-      <span matTextPrefix>&#64;&nbsp;</span>
-      <input
-        type="text"
-        matInput
-        formControlName="telegramUsername"
-        autocomplete="off"
-        placeholder="username"
-      />
-      <mat-icon matSuffix>send</mat-icon>
-      <mat-hint>填寫後，值班同事可從 Ops Duty 直接聯繫您</mat-hint>
-      @if (profileForm.get("telegramUsername")?.hasError("pattern")) {
-        <mat-error>請輸入 5–32 位英文字母、數字或底線</mat-error>
+      @if (changed.includes("remoteWorkRecommender")) {
+        <mat-hint class="changed-hint">已修改</mat-hint>
       }
     </mat-form-field>
-    <div class="profile-form-actions">
-    @if (!myProfileMode) { <button type="button" mat-button mat-dialog-close>關閉</button> }
-    <button class="profile-save" type="submit" mat-flat-button [disabled]="profileForm.invalid">
-      更新
-    </button>
+
+    <div class="form-actions">
+      <span class="dirty-note" role="status">{{ changed.length ? "已修改 " + changed.length + " 個欄位" : "尚未修改" }}</span>
+      <button type="button" mat-button [disabled]="!changed.length || savingProfile()" (click)="resetProfile()">取消變更</button>
+      <button type="submit" mat-flat-button [disabled]="!changed.length || profileForm.invalid || savingProfile()">
+        {{ savingProfile() ? "儲存中…" : "儲存變更" }}
+      </button>
     </div>
   </form>
 </ng-template>
 
-<ng-template #notificationContent>
-  <div class="profile-content d-flex flex-column gap-3 p-3">
-    <h3 class="pt-3 text-center">通知設定</h3>
-
-    @if (!notificationSupported()) {
-      <div class="text-center text-muted">
-        <mat-icon>info</mat-icon>
-        <p>此瀏覽器或裝置目前不支援瀏覽器推播通知。</p>
-        <p class="small">
-          iOS/iPadOS 使用者請先透過 Safari 分享選單「加入主畫面」，
-          並從主畫面圖示開啟本網站後再試（需 iOS 16.4 以上）。
-        </p>
-      </div>
-    } @else if (notificationPermission() === "granted" && notificationOptIn()) {
-      <div class="text-center">
-        <mat-icon color="primary">notifications_active</mat-icon>
-        <p>此裝置已啟用推播通知</p>
-        <div class="d-flex flex-wrap justify-content-center gap-2">
-          <button type="button" mat-button (click)="disableNotifications()">
-            停用此裝置的通知
-          </button>
-        </div>
-      </div>
-    } @else if (notificationPermission() === "denied") {
-      <div class="text-center text-muted">
-        <mat-icon>notifications_off</mat-icon>
-        <p>瀏覽器已封鎖通知權限。</p>
-        <p class="small">
-          請至瀏覽器網址列左側的網站設定，手動將「通知」改為允許，
-          再重新整理本頁面。
-        </p>
-      </div>
-    } @else {
-      <div class="text-center">
-        <mat-icon>notifications</mat-icon>
-        @if (notificationPermission() === "granted") {
-          <p>瀏覽器已允許通知，但此裝置目前已停用通知。</p>
-          <p class="small text-muted">
-            點下方按鈕即可重新啟用，不會再跳出瀏覽器授權視窗。
-          </p>
-        } @else {
-          <p>開啟後，即使沒有開啟本網站，也能收到重要通知與提醒。</p>
-        }
-        <button type="button" mat-flat-button (click)="enableNotifications()">
-          啟用通知
-        </button>
-      </div>
-    }
-
-    <section class="pwa-guide" aria-labelledby="pwa-guide-title">
-      <div class="pwa-guide-heading">
-        <mat-icon>install_mobile</mat-icon>
-        <div>
-          <h4 id="pwa-guide-title">加入主畫面，接收通知更穩定</h4>
-          <p>將網站安裝到主畫面後，請從主畫面圖示開啟，再回到此頁啟用通知。</p>
-        </div>
-      </div>
-
-      <div class="pwa-guide-platforms">
-        <article class="pwa-guide-card">
-          <h5><mat-icon>phone_iphone</mat-icon> iPhone／iPad</h5>
-          <ol>
-            <li>使用 Safari 開啟本網站。</li>
-            <li>點選工具列的「分享」按鈕。</li>
-            <li>選擇「加入主畫面」並確認新增。</li>
-            <li>從主畫面圖示開啟網站，再啟用通知。</li>
-          </ol>
-          <p class="pwa-guide-note">需使用 iOS／iPadOS 16.4 以上版本。</p>
-        </article>
-
-        <article class="pwa-guide-card">
-          <h5><mat-icon>android</mat-icon> Android</h5>
-          <ol>
-            <li>使用 Chrome 開啟本網站。</li>
-            <li>點選右上角的「更多」選單。</li>
-            <li>選擇「安裝應用程式」或「加入主畫面」。</li>
-            <li>從主畫面圖示開啟網站，再啟用通知。</li>
-          </ol>
-        </article>
-      </div>
-    </section>
-  </div>
-</ng-template>
-
 <ng-template #advancedContent>
-  <form
-    class="profile-content d-flex flex-column gap-3"
-    [formGroup]="advancedForm"
-    (ngSubmit)="advancedFieldsUpdate()"
-    novalidate
-  >
-    <h3 class="pt-3 text-center">{{ title }}</h3>
-    <!-- 職位 -->
+  @let changed = changedAdvancedFields();
+  <form class="profile-content profile-form" [class.has-changes]="changed.length > 0" [formGroup]="advancedForm" (ngSubmit)="advancedFieldsUpdate()" novalidate>
+    <h3 class="group-title">職務與權限</h3>
     <mat-form-field appearance="outline">
       <mat-label>職位</mat-label>
       <input type="text" matInput formControlName="jobTitle" />
-      <mat-icon matSuffix>badge</mat-icon>
-      <mat-hint>請輸入您的職位</mat-hint>
     </mat-form-field>
-    <!-- 職級 -->
     <mat-form-field appearance="outline">
       <mat-label>職級</mat-label>
       <input type="text" matInput formControlName="jobRank" />
-      <mat-icon matSuffix>military_tech</mat-icon>
-      <mat-hint>請輸入您的職級</mat-hint>
     </mat-form-field>
-    <!-- 角色 -->
     <mat-form-field appearance="outline">
       <mat-label>角色</mat-label>
       <mat-select formControlName="role">
@@ -273,124 +165,83 @@
         }
       </mat-select>
     </mat-form-field>
-    <!-- 到職日期 -->
+    <span aria-hidden="true"></span>
+    <h3 class="group-title">任職期間</h3>
     <mat-form-field appearance="outline">
       <mat-label>到職日期</mat-label>
-      <mtx-datetimepicker
-        #startDatePicker
-        type="date"
-        mode="auto"
-        multiYearSelector="month"
-      >
-      </mtx-datetimepicker>
-      <input
-        [mtxDatetimepicker]="startDatePicker"
-        formControlName="startDate"
-        matInput
-      />
-      <mtx-datetimepicker-toggle
-        [for]="startDatePicker"
-        matSuffix
-      ></mtx-datetimepicker-toggle>
+      <mtx-datetimepicker #startDatePicker type="date" mode="auto" multiYearSelector="month"></mtx-datetimepicker>
+      <input [mtxDatetimepicker]="startDatePicker" formControlName="startDate" matInput />
+      <mtx-datetimepicker-toggle [for]="startDatePicker" matSuffix></mtx-datetimepicker-toggle>
     </mat-form-field>
-    <!-- 離職日期 -->
     <mat-form-field appearance="outline">
       <mat-label>離職日期</mat-label>
-      <mtx-datetimepicker
-        #exitDatePicker
-        type="date"
-        mode="auto"
-        multiYearSelector="month"
-      >
-      </mtx-datetimepicker>
-      <input
-        [mtxDatetimepicker]="exitDatePicker"
-        formControlName="exitDate"
-        matInput
-      />
-      <mtx-datetimepicker-toggle
-        [for]="exitDatePicker"
-        matSuffix
-      ></mtx-datetimepicker-toggle>
+      <mtx-datetimepicker #exitDatePicker type="date" mode="auto" multiYearSelector="month"></mtx-datetimepicker>
+      <input [mtxDatetimepicker]="exitDatePicker" formControlName="exitDate" matInput />
+      <mtx-datetimepicker-toggle [for]="exitDatePicker" matSuffix></mtx-datetimepicker-toggle>
     </mat-form-field>
-    <button type="submit" mat-flat-button [disabled]="advancedForm.invalid">
-      更新
-    </button>
+    <div class="form-actions">
+      <span class="dirty-note" role="status">{{ changed.length ? "已修改 " + changed.length + " 個欄位" : "尚未修改" }}</span>
+      <button type="button" mat-button [disabled]="!changed.length || savingAdvanced()" (click)="resetAdvanced()">取消變更</button>
+      <button type="submit" mat-flat-button [disabled]="!changed.length || advancedForm.invalid || savingAdvanced()">
+        {{ savingAdvanced() ? "儲存中…" : "儲存變更" }}
+      </button>
+    </div>
   </form>
 </ng-template>
 
 <ng-template #remainingLeaveHoursContent>
-  <div class="profile-content d-flex flex-column gap-3">
-    <button type="button" mat-button disabled>
-      <mat-icon>local_cafe</mat-icon>
-      剩餘 {{ remainingLeaveHours() }} 小時
-    </button>
+  <div class="profile-content">
+    <div class="leave-summary">
+      <span class="label">剩餘特休</span>
+      <span class="value"><strong>{{ remainingLeaveHours() || 0 }}</strong> 小時</span>
+      @if (subsidyLimitStatus$ | async; as status) {
+        <span class="caption">週年期間 {{ status.period.periodStart | date: "yyyy/MM/dd" }} – {{ status.period.periodEnd | date: "yyyy/MM/dd" }}</span>
+      }
+    </div>
 
-    @if (isAdmin$ | async) {
-      <button type="button" mat-fab extended (click)="settlement()">
-        <mat-icon>favorite</mat-icon>
-        結算
-      </button>
+    @if (leaveTransactionHistory$ | async; as history) {
+      @if (history.data.length) {
+        <table class="leave-table">
+          <thead>
+            <tr><th scope="col">日期</th><th scope="col" class="numeric">異動</th><th scope="col">原因</th><th scope="col">操作者</th></tr>
+          </thead>
+          <tbody>
+            @for (row of history.data; track $index) {
+              <tr>
+                <td class="date">{{ row.date | firestoreTimestamp: "yyyy/MM/dd" }}</td>
+                <td class="numeric hours" [class.positive]="+row.hours > 0">{{ formatLeaveHours(row.hours) }}<span class="unit"> 小時</span></td>
+                <td class="reason">{{ row.reason }}</td>
+                <td class="actor">{{ row.actionBy | userName }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="empty-note">尚無特休異動紀錄。</p>
+      }
     }
 
-    <section class="table-container mat-elevation-z8">
-      <mat-table [dataSource]="(leaveTransactionHistory$ | async)!">
-        <!-- 日期 -->
-        <ng-container matColumnDef="date">
-          <mat-header-cell *matHeaderCellDef>日期</mat-header-cell>
-          <mat-cell *matCellDef="let element">{{
-            element.date | firestoreTimestamp
-          }}</mat-cell>
-        </ng-container>
-        <!-- 時數 -->
-        <ng-container matColumnDef="hours">
-          <mat-header-cell *matHeaderCellDef>時數</mat-header-cell>
-          <mat-cell *matCellDef="let element">{{ element.hours }}</mat-cell>
-        </ng-container>
-        <!-- 原因 -->
-        <ng-container matColumnDef="reason">
-          <mat-header-cell *matHeaderCellDef>原因</mat-header-cell>
-          <mat-cell *matCellDef="let element">{{ element.reason }}</mat-cell>
-        </ng-container>
-        <!-- 操作者 -->
-        <ng-container matColumnDef="actionBy">
-          <mat-header-cell *matHeaderCellDef>操作者</mat-header-cell>
-          <mat-cell *matCellDef="let element">{{
-            element.actionBy | userName
-          }}</mat-cell>
-        </ng-container>
-
-        <mat-header-row *matHeaderRowDef="displayedColumns"></mat-header-row>
-        <mat-row *matRowDef="let row; columns: displayedColumns"></mat-row>
-      </mat-table>
-    </section>
-
     @if (isAdmin$ | async) {
-      <form
-        class="d-flex flex-column gap-3"
-        [formGroup]="remainingLeaveHoursForm"
-        (ngSubmit)="leaveTransaction()"
-        novalidate
-      >
-        <h6 class="text-center">新增/扣除</h6>
-        <!-- 時數 -->
-        <mat-form-field appearance="outline">
-          <mat-label>時數</mat-label>
-          <input matInput type="number" step="0.5" formControlName="hours" />
-        </mat-form-field>
-        <!-- 原因 -->
-        <mat-form-field appearance="outline">
-          <mat-label>原因</mat-label>
-          <textarea matInput formControlName="reason"></textarea>
-        </mat-form-field>
-        <button
-          type="submit"
-          mat-flat-button
-          [disabled]="remainingLeaveHoursForm.invalid"
-        >
-          提交
-        </button>
-      </form>
+      <section class="admin-tools" aria-labelledby="leave-admin-title">
+        <h3 id="leave-admin-title"><mat-icon aria-hidden="true">shield</mat-icon>管理員工具<small>一般同仁不會看到此區塊</small></h3>
+        <form class="adjust-form" [formGroup]="remainingLeaveHoursForm" (ngSubmit)="leaveTransaction()" novalidate>
+          <mat-form-field appearance="outline" class="hours-field">
+            <mat-label>時數（±0.5）</mat-label>
+            <input matInput type="number" step="0.5" formControlName="hours" required />
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="reason-field">
+            <mat-label>原因</mat-label>
+            <input matInput formControlName="reason" maxlength="400" required />
+          </mat-form-field>
+          <button type="submit" mat-stroked-button [disabled]="remainingLeaveHoursForm.invalid || savingLeave()">
+            {{ savingLeave() ? "新增中…" : "新增異動" }}
+          </button>
+        </form>
+        <div class="settle-row">
+          <p>年度結算依年資計算時數，送出前會再確認。</p>
+          <button type="button" mat-stroked-button (click)="settlement()">年度結算…</button>
+        </div>
+      </section>
     }
   </div>
 </ng-template>
@@ -400,280 +251,137 @@
 </ng-template>
 
 <ng-template #confirmationDialog let-data>
-  <h2 mat-dialog-title>滿 {{ data.yearCompleted }} 年</h2>
-  <mat-dialog-content class="mat-typography">
-    <p>新增時數：{{ data.leaveDays * 8 }}</p>
+  <h2 mat-dialog-title>年度特休結算</h2>
+  <mat-dialog-content>
+    <p>滿 {{ data.yearCompleted }} 年，將新增 {{ data.leaveDays * 8 }} 小時特休。</p>
   </mat-dialog-content>
-  <mat-dialog-actions>
-    <button mat-button mat-dialog-close>不用了</button>
-    <button mat-button [mat-dialog-close]="true">確認</button>
+  <mat-dialog-actions align="end">
+    <button mat-button mat-dialog-close>取消</button>
+    <button mat-flat-button [mat-dialog-close]="true">確認結算</button>
   </mat-dialog-actions>
 </ng-template>
 
 <ng-template #subsidyLimitContent>
-  <div class="subsidy-limit-container p-3">
+  <div class="profile-content">
     @if (subsidyLimitStatus$ | async; as status) {
-      <!-- 期間資訊卡片 -->
-      <div class="period-info mb-4">
-        <h5 class="text-center mb-2">補助期間（週年紀念日）</h5>
-        <div class="text-center text-muted">
-          {{ status.period.periodStart | date: "yyyy/MM/dd" }} -
-          {{ status.period.periodEnd | date: "yyyy/MM/dd" }}
-        </div>
-        <div class="text-center mt-2">
-          <mat-chip-set>
-            <mat-chip [highlighted]="status.probationPassed">
-              {{ status.probationPassed ? "✓" : "✗" }} 試用期
-            </mat-chip>
-            <mat-chip [highlighted]="status.oneYearCompleted">
-              {{ status.oneYearCompleted ? "✓" : "✗" }} 1 年
-            </mat-chip>
-            <mat-chip
-              >年資：{{ status.yearsOfService | number: "1.1-1" }} 年</mat-chip
-            >
-          </mat-chip-set>
-        </div>
-      </div>
-
-      <!-- 補助額度列表 -->
-      <div class="subsidies-list">
+      <p class="period-line">
+        週年期間 {{ status.period.periodStart | date: "yyyy/MM/dd" }} – {{ status.period.periodEnd | date: "yyyy/MM/dd" }}
+        · 試用期{{ status.probationPassed ? "已通過" : "未通過" }} · {{ status.oneYearCompleted ? "已滿一年" : "未滿一年" }}
+        · 年資 {{ status.yearsOfService | number: "1.1-1" }} 年
+      </p>
+      <ul class="limit-list">
         @for (subsidy of status.subsidies; track subsidy.type) {
-          <div class="subsidy-card mat-elevation-z2 mb-3 p-3">
-            <!-- 標題與資格狀態 -->
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <h6 class="mb-0">
-                {{ subsidy.displayName }}
-                @if (!subsidy.eligible) {
-                  <mat-chip class="ms-2" color="warn">{{
-                    subsidy.ineligibleReason
-                  }}</mat-chip>
-                }
-              </h6>
-              <span
-                class="badge"
-                [class.bg-success]="subsidy.eligible"
-                [class.bg-secondary]="!subsidy.eligible"
-              >
-                {{ subsidy.eligible ? "符合資格" : "不符合資格" }}
-              </span>
+          <li class="limit-row">
+            <div class="limit-name">
+              <strong>{{ limitDisplayName(subsidy.type, subsidy.displayName) }}</strong>
+              @if (!subsidy.eligible) {
+                <span class="app-status">{{ ineligibleReasonLabel(subsidy.ineligibleReason) }}</span>
+              }
+              <small>{{ limitRuleNote(subsidy.type, subsidy.totalLimit, subsidy.annualLimit) }}</small>
             </div>
 
-            <!-- 備註說明（Training + AI Tool 共用池） -->
-            @if (subsidy.note) {
-              <div class="text-muted small mb-2">
-                <mat-icon class="small-icon">info</mat-icon>
-                {{ subsidy.note }}
-              </div>
-            }
-
-            <!-- 額度資訊 -->
-            @if (subsidy.laptopInstallmentInfo) {
-              <!-- 筆電補助：顯示領取進度 -->
-              <div class="laptop-info mb-2">
-                <div class="d-flex justify-content-between text-sm mb-1">
-                  <span
-                    >已領取：{{ subsidy.usedAmount | number: "1.0-0" }}</span
-                  >
-                  <span
-                    >核准：{{
-                      subsidy.laptopInstallmentInfo.approvedAmount
-                        | number: "1.0-0"
-                    }}</span
-                  >
+            @if (subsidy.type === subsidyType.Laptop) {
+              @if (subsidy.laptopInstallmentInfo; as info) {
+                <div class="limit-bar"><span [style.width.%]="getProgressPercentage(info.receivedCount, 36)"></span></div>
+                <div class="limit-value">
+                  <strong>已領 NT$ {{ subsidy.usedAmount | number: "1.0-0" }}</strong>
+                  <small>{{ info.receivedCount }} / 36 期 · 核准 NT$ {{ info.approvedAmount | number: "1.0-0" }}</small>
                 </div>
-                <div class="text-muted small">
-                  進度：{{ subsidy.laptopInstallmentInfo.receivedCount }}/36 期
-                </div>
-              </div>
-
-              <!-- 筆電補助進度條 -->
-              <mat-progress-bar
-                mode="determinate"
-                [value]="
-                  getProgressPercentage(
-                    subsidy.laptopInstallmentInfo.receivedCount,
-                    36
-                  )
-                "
-                [color]="
-                  getProgressColor(
-                    getProgressPercentage(
-                      subsidy.laptopInstallmentInfo.receivedCount,
-                      36
-                    )
-                  )
-                "
-              ></mat-progress-bar>
-
-              <!-- 領取率 -->
-              <div class="text-end text-muted small mt-1">
-                完成度：{{
-                  getProgressPercentage(
-                    subsidy.laptopInstallmentInfo.receivedCount,
-                    36
-                  ) | number: "1.0-0"
-                }}%
-              </div>
-            } @else if (subsidy.type === subsidyType.Laptop) {
-              <!-- 筆電補助：沒有正在領取的申請 -->
-              <div class="text-muted small">沒有進行中的筆電補助</div>
+              } @else {
+                <div class="limit-bar limit-bar--empty"></div>
+                <div class="limit-value"><small>沒有進行中的筆電補助</small></div>
+              }
             } @else if (subsidy.type === subsidyType.HealthCheck) {
-              <!-- 健檢補助：水桶模型，已使用為近兩年紀錄 -->
-              <div class="amount-info mb-2">
-                <div class="d-flex justify-content-between text-sm">
-                  <span
-                    >已使用：{{ subsidy.usedAmount | number: "1.0-0" }}</span
-                  >
-                  <span
-                    >可用餘額：{{
-                      subsidy.availableAmount | number: "1.0-0"
-                    }}</span
-                  >
-                  <span
-                    >累計上限：{{ subsidy.totalLimit | number: "1.0-0" }}</span
-                  >
-                </div>
+              <div class="limit-bar">
+                <span [style.width.%]="getProgressPercentage(subsidy.usedAmount, subsidy.usedAmount + subsidy.availableAmount)"></span>
               </div>
-
-              <!-- 進度條：已使用 / (已使用 + 可用) -->
-              <mat-progress-bar
-                mode="determinate"
-                [value]="
-                  getProgressPercentage(
-                    subsidy.usedAmount,
-                    subsidy.usedAmount + subsidy.availableAmount
-                  )
-                "
-                [color]="
-                  getProgressColor(
-                    getProgressPercentage(
-                      subsidy.usedAmount,
-                      subsidy.usedAmount + subsidy.availableAmount
-                    )
-                  )
-                "
-              ></mat-progress-bar>
-
-              <!-- 使用率 -->
-              <div class="text-end text-muted small mt-1">
-                已使用
-                {{
-                  getProgressPercentage(
-                    subsidy.usedAmount,
-                    subsidy.usedAmount + subsidy.availableAmount
-                  ) | number: "1.0-0"
-                }}%（每滿一年 +{{ subsidy.annualLimit | number: "1.0-0" }}，上限
-                {{ subsidy.totalLimit | number: "1.0-0" }}）
+              <div class="limit-value">
+                <strong>可用 NT$ {{ subsidy.availableAmount | number: "1.0-0" }}</strong>
+                <small>已用 NT$ {{ subsidy.usedAmount | number: "1.0-0" }}</small>
               </div>
             } @else if (subsidy.type === subsidyType.Training) {
-              <!-- Training + AI Tool：唯一共用池卡片與雙色使用量 -->
-              <div class="amount-info mb-2">
-                <div class="d-flex justify-content-between text-sm">
-                  <span
-                    >已使用：{{ subsidy.usedAmount | number: "1.0-0" }}</span
-                  >
-                  <span
-                    >可用：{{ subsidy.availableAmount | number: "1.0-0" }}</span
-                  >
-                  <span>總額：{{ subsidy.totalLimit | number: "1.0-0" }}</span>
-                </div>
+              <div class="limit-bar limit-bar--stacked" aria-hidden="true">
+                <span [style.width.%]="getProgressPercentage(subsidy.trainingOnlyUsedAmount || 0, subsidy.totalLimit)"></span>
+                <span class="ai" [style.width.%]="getProgressPercentage(subsidy.aiToolUsedAmount || 0, subsidy.totalLimit)"></span>
               </div>
-
-              <!-- 堆疊進度條 -->
-              <div class="stacked-progress-bar">
-                <div
-                  class="segment training-segment"
-                  [style.width.%]="
-                    getProgressPercentage(
-                      subsidy.trainingOnlyUsedAmount || 0,
-                      subsidy.totalLimit
-                    )
-                  "
-                ></div>
-                <div
-                  class="segment aitool-segment"
-                  [style.width.%]="
-                    getProgressPercentage(
-                      subsidy.aiToolUsedAmount || 0,
-                      subsidy.totalLimit
-                    )
-                  "
-                ></div>
-              </div>
-
-              <!-- 圖例與使用率 -->
-              <div
-                class="d-flex justify-content-between align-items-center text-muted small mt-1"
-              >
-                <div class="d-flex align-items-center gap-2">
-                  <span class="legend-dot training-color"></span>
-                  <span
-                    >Training
-                    {{
-                      subsidy.trainingOnlyUsedAmount || 0 | number: "1.0-0"
-                    }}</span
-                  >
-                  <span class="legend-dot aitool-color"></span>
-                  <span
-                    >AI Tool
-                    {{ subsidy.aiToolUsedAmount || 0 | number: "1.0-0" }}</span
-                  >
-                </div>
-                <span
-                  >使用率：{{
-                    getProgressPercentage(
-                      subsidy.usedAmount,
-                      subsidy.totalLimit
-                    ) | number: "1.0-0"
-                  }}%</span
-                >
+              <div class="limit-value">
+                <strong>可用 NT$ {{ subsidy.availableAmount | number: "1.0-0" }}</strong>
+                <small>訓練 {{ subsidy.trainingOnlyUsedAmount || 0 | number: "1.0-0" }} · AI 工具 {{ subsidy.aiToolUsedAmount || 0 | number: "1.0-0" }} · 總額 {{ subsidy.totalLimit | number: "1.0-0" }}</small>
               </div>
             } @else {
-              <!-- 其他補助：顯示一般額度資訊 -->
-              <div class="amount-info mb-2">
-                <div class="d-flex justify-content-between text-sm">
-                  <span
-                    >已使用：{{ subsidy.usedAmount | number: "1.0-0" }}</span
-                  >
-                  <span
-                    >可用：{{ subsidy.availableAmount | number: "1.0-0" }}</span
-                  >
-                  <span>總額：{{ subsidy.totalLimit | number: "1.0-0" }}</span>
-                </div>
-              </div>
-
-              <!-- 進度條 -->
-              <mat-progress-bar
-                mode="determinate"
-                [value]="
-                  getProgressPercentage(subsidy.usedAmount, subsidy.totalLimit)
-                "
-                [color]="
-                  getProgressColor(
-                    getProgressPercentage(
-                      subsidy.usedAmount,
-                      subsidy.totalLimit
-                    )
-                  )
-                "
-              ></mat-progress-bar>
-
-              <!-- 使用率 -->
-              <div class="text-end text-muted small mt-1">
-                使用率：{{
-                  getProgressPercentage(subsidy.usedAmount, subsidy.totalLimit)
-                    | number: "1.0-0"
-                }}%
+              <div class="limit-bar"><span [style.width.%]="getProgressPercentage(subsidy.usedAmount, subsidy.totalLimit)"></span></div>
+              <div class="limit-value">
+                <strong>可用 NT$ {{ subsidy.availableAmount | number: "1.0-0" }}</strong>
+                <small>已用 NT$ {{ subsidy.usedAmount | number: "1.0-0" }} · 總額 {{ subsidy.totalLimit | number: "1.0-0" }}</small>
               </div>
             }
-          </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty-note" role="status">尚未設定到職日期，無法計算補助額度。請洽管理員補上到職日期。</p>
+    }
+  </div>
+</ng-template>
+
+<ng-template #notificationContent>
+  @let state = notificationState();
+  <div class="profile-content">
+    <section class="notify-card" aria-labelledby="notify-title">
+      <span class="notify-icon" aria-hidden="true">
+        <mat-icon>{{ state === "enabled" ? "notifications_active" : state === "denied" ? "notifications_off" : "notifications" }}</mat-icon>
+      </span>
+      <div class="notify-text">
+        <h3 id="notify-title">
+          此裝置的通知
+          <span class="app-status" [class.approved]="state === 'enabled'" [class.rejected]="state === 'denied'">{{
+            notificationStateLabel[state]
+          }}</span>
+        </h3>
+        @switch (state) {
+          @case ("enabled") { <p>此裝置已啟用推播通知。</p> }
+          @case ("denied") { <p>瀏覽器已封鎖通知權限。請至網址列左側的網站設定，將「通知」改為允許後重新整理本頁。</p> }
+          @case ("paused") { <p>瀏覽器已允許通知，但此裝置目前已停用；重新啟用不會再跳出授權視窗。</p> }
+          @case ("unsupported") { <p>此瀏覽器或裝置目前不支援推播通知。iPhone／iPad 請先加入主畫面並從主畫面開啟（iOS 16.4 以上）。</p> }
+          @default { <p>開啟後，即使沒有開啟本網站，也能收到重要通知與提醒。</p> }
         }
       </div>
-    } @else {
-      <div class="text-center text-muted p-4">
-        <mat-icon>info</mat-icon>
-        <p>未設定到職日期。無法計算補助上限。</p>
+      @switch (state) {
+        @case ("enabled") {
+          <button type="button" mat-button (click)="disableNotifications()">停用此裝置的通知</button>
+        }
+        @case ("paused") {
+          <button type="button" mat-flat-button (click)="enableNotifications()">重新啟用</button>
+        }
+        @case ("default") {
+          <button type="button" mat-flat-button (click)="enableNotifications()">啟用通知</button>
+        }
+      }
+    </section>
+
+    <section class="pwa-guide" aria-labelledby="pwa-guide-title">
+      <h3 id="pwa-guide-title">加入主畫面，接收通知更穩定</h3>
+      <p>安裝到主畫面後，請從主畫面圖示開啟，再回到此頁啟用通知。</p>
+      <div class="pwa-guide-platforms">
+        <article class="pwa-guide-card">
+          <h4><mat-icon aria-hidden="true">phone_iphone</mat-icon>iPhone／iPad（iOS 16.4 以上）</h4>
+          <ol>
+            <li>以 Safari 開啟本網站</li>
+            <li>點選工具列「分享」</li>
+            <li>選擇「加入主畫面」</li>
+            <li>從主畫面圖示開啟後啟用通知</li>
+          </ol>
+        </article>
+        <article class="pwa-guide-card">
+          <h4><mat-icon aria-hidden="true">android</mat-icon>Android</h4>
+          <ol>
+            <li>以 Chrome 開啟本網站</li>
+            <li>點選右上角「更多」</li>
+            <li>選擇「安裝應用程式」或「加入主畫面」</li>
+            <li>從主畫面圖示開啟後啟用通知</li>
+          </ol>
+        </article>
       </div>
-    }
+    </section>
   </div>
 </ng-template>
