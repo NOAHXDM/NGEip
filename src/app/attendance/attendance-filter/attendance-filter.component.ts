@@ -17,12 +17,21 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { provideNativeDateAdapter } from '@angular/material/core';
+import { combineLatest, map } from 'rxjs';
 import { UserService } from '../../services/user.service';
+import { UserNamePipe } from '../../pipes/user-name.pipe';
+import {
+  CALLOUT_UNSET,
+  calloutOptions,
+  knownName,
+} from '../../utils/attendance-callout-filter';
 export interface AttendanceFilters {
   period: string;
   start: Date | null;
   end: Date | null;
   requesters: string[];
+  /** v13：加班通報人 UID；'__unset__' 代表未填通報人。 */
+  callouts: string[];
   sort: string;
 }
 @Component({
@@ -37,7 +46,7 @@ export interface AttendanceFilters {
     MatSelectModule,
     MatDatepickerModule,
   ],
-  providers: [provideNativeDateAdapter()],
+  providers: [provideNativeDateAdapter(), UserNamePipe],
   template: `<h2 mat-dialog-title>篩選申請紀錄</h2>
     <mat-dialog-content
       ><form [formGroup]="form">
@@ -86,6 +95,27 @@ export interface AttendanceFilters {
             }
           </mat-select></mat-form-field
         >
+        @if (calloutOptions$ | async; as opts) {
+          <mat-form-field appearance="outline"
+            ><mat-label>加班通報（未選表示全部）</mat-label
+            ><mat-select formControlName="callouts" multiple>
+              @if (opts.me) {
+                <mat-option [value]="opts.me.uid"
+                  >我（{{ opts.me.name }}）</mat-option
+                >
+              }
+              @for (user of opts.others; track user.uid) {
+                <mat-option [value]="user.uid"
+                  >{{ user.name }}{{ user.departed ? "（已離職）" : "" }}</mat-option
+                >
+              }
+              <mat-option [value]="calloutUnset"
+                >未填通報人<span class="option-hint">舊資料</span></mat-option
+              >
+            </mat-select
+            ><mat-hint>只列出由所選通報人通報的加班申請</mat-hint></mat-form-field
+          >
+        }
         <mat-form-field appearance="outline"
           ><mat-label>排序</mat-label
           ><mat-select formControlName="sort"
@@ -104,6 +134,11 @@ export interface AttendanceFilters {
     >`,
   styles: [
     `
+      .option-hint {
+        margin-left: 12px;
+        font-size: 13px;
+        color: var(--app-secondary);
+      }
       form {
         display: flex;
         flex-direction: column;
@@ -118,7 +153,20 @@ export class AttendanceFilterComponent {
     AttendanceFilters & { allowCustom: boolean; min: Date; max: Date }
   >(MAT_DIALOG_DATA);
   readonly ref = inject(MatDialogRef<AttendanceFilterComponent>);
-  readonly users$ = inject(UserService).getUsersWithinExitWindow();
+  private readonly userService = inject(UserService);
+  private readonly userNamePipe = inject(UserNamePipe);
+  readonly users$ = this.userService.getUsersWithinExitWindow();
+  readonly calloutUnset = CALLOUT_UNSET;
+  readonly calloutOptions$ = combineLatest([
+    this.users$,
+    this.userService.currentUser$,
+  ]).pipe(
+    map(([users, me]) =>
+      calloutOptions(users, me?.uid, this.data.callouts ?? [], (uid) =>
+        knownName(this.userNamePipe.transform(uid)),
+      ),
+    ),
+  );
   readonly form = new FormGroup({
     period: new FormControl(this.data.period, {
       nonNullable: true,
@@ -127,6 +175,7 @@ export class AttendanceFilterComponent {
     start: new FormControl(this.data.start),
     end: new FormControl(this.data.end),
     requesters: new FormControl(this.data.requesters, { nonNullable: true }),
+    callouts: new FormControl(this.data.callouts ?? [], { nonNullable: true }),
     sort: new FormControl(this.data.sort, { nonNullable: true }),
   });
   get valid() {

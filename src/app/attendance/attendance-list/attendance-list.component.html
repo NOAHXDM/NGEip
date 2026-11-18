@@ -17,9 +17,35 @@
       申請人 · {{ requesterButtonLabel
       }}<mat-icon iconPositionEnd>expand_more</mat-icon>
     </button>
-    <button class="filter-trigger" mat-button (click)="openFilterDialog()">
+    <!-- v13：加班通報人多選，規則同申請人選單（草稿於選單關閉時套用） -->
+    <button
+      class="desktop-only callout-trigger"
+      mat-button
+      [class.applied]="filterCalloutSet.size > 0"
+      [matMenuTriggerFor]="calloutMenu"
+      (menuOpened)="startCalloutDraft()"
+      (menuClosed)="applyCalloutDraft()"
+    >
+      加班通報 · {{ calloutButtonLabel
+      }}<mat-icon iconPositionEnd>expand_more</mat-icon>
+    </button>
+    <button
+      class="filter-trigger"
+      mat-button
+      (click)="openFilterDialog()"
+      [attr.aria-label]="
+        activeFilterCount
+          ? '篩選，已套用 ' + activeFilterCount + ' 個條件'
+          : null
+      "
+    >
       <mat-icon>tune</mat-icon><span class="mobile-only">篩選</span
       ><span class="desktop-only">排序</span>
+      @if (activeFilterCount) {
+        <span class="filter-badge mobile-only" aria-hidden="true">{{
+          activeFilterCount
+        }}</span>
+      }
     </button>
   </div>
   <mat-menu #periodMenu
@@ -58,6 +84,80 @@
       </button>
     }
   </mat-menu>
+  <mat-menu #calloutMenu class="app-callout-menu">
+    <div class="menu-context" aria-hidden="true">
+      <strong>加班通報人</strong>
+      <span>只列出由勾選者通報的加班申請</span>
+    </div>
+    <button
+      mat-menu-item
+      role="menuitemcheckbox"
+      [attr.aria-checked]="calloutDraft.size === 0"
+      (click)="$event.stopPropagation(); clearCalloutDraft()"
+    >
+      <mat-icon>{{
+        calloutDraft.size === 0 ? "check_box" : "check_box_outline_blank"
+      }}</mat-icon
+      ><span>所有通報人</span>
+    </button>
+    @if (calloutOptions$ | async; as opts) {
+      @if (opts.me; as me) {
+        <mat-divider />
+        <button
+          mat-menu-item
+          role="menuitemcheckbox"
+          [attr.aria-checked]="calloutDraft.has(me.uid)"
+          (click)="$event.stopPropagation(); toggleCalloutDraft(me.uid)"
+        >
+          <mat-icon>{{
+            calloutDraft.has(me.uid) ? "check_box" : "check_box_outline_blank"
+          }}</mat-icon
+          ><span>我（{{ me.name }}）</span>
+        </button>
+      }
+      <mat-divider />
+      @for (user of opts.others; track user.uid) {
+        <button
+          mat-menu-item
+          role="menuitemcheckbox"
+          [attr.aria-checked]="calloutDraft.has(user.uid)"
+          (click)="$event.stopPropagation(); toggleCalloutDraft(user.uid)"
+        >
+          <mat-icon>{{
+            calloutDraft.has(user.uid) ? "check_box" : "check_box_outline_blank"
+          }}</mat-icon
+          ><span
+            >{{ user.name }}{{ user.departed ? "（已離職）" : "" }}</span
+          >
+        </button>
+      }
+    }
+    <mat-divider />
+    <button
+      mat-menu-item
+      role="menuitemcheckbox"
+      [attr.aria-checked]="calloutDraft.has(calloutUnset)"
+      (click)="$event.stopPropagation(); toggleCalloutDraft(calloutUnset)"
+    >
+      <mat-icon>{{
+        calloutDraft.has(calloutUnset) ? "check_box" : "check_box_outline_blank"
+      }}</mat-icon
+      ><span>未填通報人</span><span class="menu-hint">舊資料</span>
+    </button>
+  </mat-menu>
+  @if (filterCalloutSet.size) {
+    <div class="active-filters mobile-only">
+      <button
+        class="filter-chip"
+        mat-button
+        (click)="clearCalloutFilter()"
+        [attr.aria-label]="'移除條件：加班通報 ' + calloutSummary"
+      >
+        <mat-icon>campaign</mat-icon>加班通報：{{ calloutSummary
+        }}<mat-icon iconPositionEnd>close</mat-icon>
+      </button>
+    </div>
+  }
   @if (notice(); as n) {
     <div class="list-notice" role="status">
       <div>
@@ -75,10 +175,23 @@
     <div class="filter-summary">
       <span
         >{{ summaryPeriod }} ·
-        {{
-          filterRequesterSet.size ? requesterSummary : "所有申請人"
-        }}</span
-      ><span>共 {{ source.filteredData.length }} 筆</span>
+        {{ filterRequesterSet.size ? requesterSummary : "所有申請人" }}
+        @if (filterCalloutSet.size) {
+          <span class="desktop-only">· 加班通報：{{ calloutSummary }}</span>
+        }
+      </span>
+      <span class="summary-end">
+        @if (filterCalloutSet.size) {
+          <button
+            class="desktop-only clear-callout"
+            mat-button
+            (click)="clearCalloutFilter()"
+          >
+            清除加班通報
+          </button>
+        }
+        <span>共 {{ source.filteredData.length }} 筆</span>
+      </span>
     </div>
     @if (loadError) {
       <div class="list-state" role="alert">
@@ -89,7 +202,11 @@
         </button>
       </div>
     } @else {
-      <div class="request-header" aria-hidden="true">
+      <div
+        class="request-header"
+        aria-hidden="true"
+        [hidden]="filterCalloutSet.size > 0 && !source.filteredData.length"
+      >
         <span>狀態</span><span>申請人</span><span>類型</span
         ><span>日期／時段</span><span class="numeric">時數</span
         ><span>原因</span><span></span>
@@ -108,9 +225,12 @@
           <span class="request-who"
             ><strong class="request-name">{{ row.userId | userName }}</strong
             ><span class="request-sep" aria-hidden="true"> · </span
-            ><span class="request-type">{{
-              row.type | attendanceType
-            }}</span></span
+            ><span class="request-type"
+              >{{ row.type | attendanceType }}
+              @if (calloutLine(row); as line) {
+                <span class="request-callout desktop-only">{{ line }}</span>
+              }
+            </span></span
           >
           <span class="request-dates"
             ><span class="request-day">{{
@@ -130,7 +250,11 @@
             }}</span></span
           >
           <span class="request-hours">{{ row.hours }} 小時</span
-          ><span class="request-reason">{{ row.reason }}</span>
+          >@if (calloutLine(row); as line) {
+            <span class="request-callout-line mobile-only"
+              ><mat-icon aria-hidden="true">campaign</mat-icon>{{ line }}</span
+            >
+          }<span class="request-reason">{{ row.reason }}</span>
           <button
             class="row-menu"
             mat-icon-button
@@ -148,14 +272,46 @@
           </button>
         </article>
       } @empty {
-        <div class="list-state" role="status">
-          <mat-icon aria-hidden="true">event_busy</mat-icon>
-          <h3>此期間沒有申請紀錄</h3>
-          <p>可調整日期或申請人篩選。</p>
-          <button mat-stroked-button (click)="openFilterDialog()">
-            調整篩選
-          </button>
-        </div>
+        @if (filterCalloutSet.size) {
+          <!-- v13：加班通報無結果，說明誰、哪段期間，並提供復原動作 -->
+          <div class="list-state" role="status">
+            <mat-icon aria-hidden="true">campaign</mat-icon>
+            @if (filterRequesterSet.size) {
+              <h3>沒有符合條件的加班申請</h3>
+            } @else {
+              <h3>{{ summaryPeriod }}沒有{{ calloutSummary }}通報的加班申請</h3>
+            }
+            <p>加班通報只比對加班申請。可改選期間，或清除這個條件。</p>
+            <div class="state-actions">
+              @if (filterRequesterSet.size) {
+                <button mat-stroked-button (click)="clearCalloutFilter()">
+                  清除加班通報
+                </button>
+                <button mat-button (click)="clearAllFilters()">
+                  清除所有條件
+                </button>
+              } @else {
+                @if (logsSearchOption !== "2") {
+                  <button mat-stroked-button (click)="dateRangeChange('2')">
+                    改看本月
+                  </button>
+                }
+                <button mat-button (click)="clearCalloutFilter()">
+                  清除加班通報
+                </button>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="list-state" role="status">
+            <mat-icon aria-hidden="true">event_busy</mat-icon>
+            <h3>此期間沒有申請紀錄</h3>
+            <p>可調整日期或申請人篩選。</p>
+            <button mat-stroked-button (click)="openFilterDialog()">
+              調整篩選
+            </button>
+          </div>
+        }
       }
     }
   } @else {

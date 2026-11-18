@@ -252,3 +252,168 @@ describe('AttendanceListComponent v10 篩選列與回饋', () => {
     expect(fixture.nativeElement.querySelector('.list-notice')).toBeNull();
   });
 });
+
+describe('AttendanceListComponent v13 加班通報篩選', () => {
+  let fixture: ComponentFixture<AttendanceListComponent>;
+  let component: AttendanceListComponent;
+  let prefs: Record<string, string>;
+
+  const rows = [
+    log({ id: 'leave', userId: 'u1', type: 4 }),
+    log({ id: 'ot-lin', userId: 'u3', type: 3, callout: 'u2', reason: '專案功能調整' }),
+    log({ id: 'ot-me', userId: 'u2', type: 3, callout: 'u1', reason: '上線支援' }),
+    log({ id: 'ot-none', userId: 'u3', type: 3, reason: '系統維護' }),
+  ];
+  const users = [
+    { uid: 'u1', name: '陳怡君', role: 'admin' },
+    { uid: 'u2', name: '林子安', role: 'user' },
+    { uid: 'u3', name: '王柏宇', role: 'user' },
+  ];
+
+  async function render(saved: Record<string, string> = {}, data = rows) {
+    prefs = { ...saved };
+    await TestBed.configureTestingModule({
+      imports: [AttendanceListComponent],
+      providers: [
+        provideNoopAnimations(),
+        {
+          provide: AttendanceService,
+          useValue: {
+            getCurrentDay: of(data),
+            getCurrentWeek: of(data),
+            getCurrentMonth: of(data),
+            typeList: [
+              { value: 3, text: '加班' },
+              { value: 4, text: '特休' },
+            ],
+          },
+        },
+        {
+          provide: ClientPreferencesService,
+          useValue: {
+            getPreference: (key: string) => prefs[key] ?? null,
+            setPreference: (key: string, value: string) => (prefs[key] = value),
+          },
+        },
+        { provide: SystemConfigService, useValue: { license$: of({ timeFilterRange: false }) } },
+        { provide: TimezoneService, useValue: { convertDateByClientTimezone: (t: any) => t.toDate() } },
+        {
+          provide: UserService,
+          useValue: {
+            list$: of(users),
+            currentUser$: of(users[0]),
+            getUsersWithinExitWindow: () => of(users),
+          },
+        },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(AttendanceListComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  const host = () => fixture.nativeElement as HTMLElement;
+  const rowIds = () =>
+    Array.from(host().querySelectorAll('.row-menu')).map((el) => el.getAttribute('data-row-id'));
+  const text = (selector: string) =>
+    (host().querySelector(selector)?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  const refresh = async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+
+  afterEach(() => {
+    document.querySelectorAll('.cdk-overlay-container').forEach((el) => (el.innerHTML = ''));
+  });
+
+  it('選單依序為所有通報人、我、同仁、未填通報人', async () => {
+    await render();
+    (host().querySelector('.callout-trigger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const menu = document.querySelector('.app-callout-menu') as HTMLElement;
+    expect(menu.querySelector('.menu-context')?.textContent).toContain('只列出由勾選者通報的加班申請');
+    const labels = Array.from(menu.querySelectorAll('[mat-menu-item]')).map((el) =>
+      (el.textContent ?? '').replace(/\s+/g, '').replace(/^[a-z_]+/, ''),
+    );
+    expect(labels).toEqual(['所有通報人', '我（陳怡君）', '林子安', '王柏宇', '未填通報人舊資料']);
+  });
+
+  it('勾選只改草稿，選單關閉時才套用並記住條件', async () => {
+    await render();
+    expect(rowIds().length).toBe(4);
+    component.startCalloutDraft();
+    component.toggleCalloutDraft('u2');
+    await refresh();
+    expect(rowIds().length).toBe(4);
+    component.applyCalloutDraft();
+    await refresh();
+    expect(rowIds()).toEqual(['ot-lin']);
+    expect(prefs['filterCallouts']).toBe(JSON.stringify(['u2']));
+    expect(component.calloutButtonLabel).toBe('林子安');
+    expect(text('.filter-summary')).toContain('加班通報：林子安');
+    expect(text('.filter-summary')).toContain('共 1 筆');
+  });
+
+  it('篩選中加班列顯示「通報 姓名」，未篩選時不顯示', async () => {
+    await render();
+    expect(host().querySelector('.request-callout')).toBeNull();
+    component.applyCalloutFilter(['u1', 'u2', component.calloutUnset]);
+    await refresh();
+    const lines = Array.from(host().querySelectorAll('.request-callout')).map((el) => el.textContent?.trim());
+    expect(lines).toEqual(['通報 林子安', '通報 陳怡君', '通報 未填']);
+    expect(component.calloutButtonLabel).toBe('3 人');
+    expect(component.calloutSummary).toBe('我、林子安、未填通報人');
+  });
+
+  it('與申請人條件為 AND；清除加班通報保留申請人', async () => {
+    await render();
+    component.applyFilter(['王柏宇']);
+    component.applyCalloutFilter(['u2', component.calloutUnset]);
+    await refresh();
+    expect(rowIds()).toEqual(['ot-lin', 'ot-none']);
+    component.applyFilter(['林子安']);
+    await refresh();
+    expect(rowIds()).toEqual([]);
+    component.clearCalloutFilter();
+    await refresh();
+    expect([...component.filterRequesterSet]).toEqual(['林子安']);
+    expect(rowIds()).toEqual(['ot-me']);
+    expect(prefs['filterCallouts']).toBe('[]');
+  });
+
+  it('從偏好還原條件，手機篩選徽章與條件 chip 反映啟用數', async () => {
+    await render({ filterCallouts: JSON.stringify(['u1']) });
+    expect(rowIds()).toEqual(['ot-me']);
+    expect(component.activeFilterCount).toBe(1);
+    expect(text('.filter-badge')).toBe('1');
+    expect(host().querySelector('.filter-trigger')?.getAttribute('aria-label')).toBe('篩選，已套用 1 個條件');
+    expect(text('.filter-chip')).toContain('加班通報：我');
+    (host().querySelector('.filter-chip') as HTMLButtonElement).click();
+    await refresh();
+    expect(rowIds().length).toBe(4);
+    expect(host().querySelector('.filter-chip')).toBeNull();
+    expect(host().querySelector('.filter-badge')).toBeNull();
+  });
+
+  it('無符合資料時隱藏表頭，說明期間與通報人並提供復原動作', async () => {
+    await render({ logsSearchOption: '0', filterCallouts: JSON.stringify(['u3']) });
+    expect(rowIds()).toEqual([]);
+    expect((host().querySelector('.request-header') as HTMLElement).hidden).toBeTrue();
+    expect(text('.list-state h3')).toBe('今天沒有王柏宇通報的加班申請');
+    const actions = Array.from(host().querySelectorAll('.state-actions button')).map((el) => el.textContent?.trim());
+    expect(actions).toEqual(['改看本月', '清除加班通報']);
+    component.applyFilter(['王柏宇']);
+    await refresh();
+    expect(text('.list-state h3')).toBe('沒有符合條件的加班申請');
+    (Array.from(host().querySelectorAll('.state-actions button')).find((el) =>
+      el.textContent?.includes('清除所有條件'),
+    ) as HTMLButtonElement).click();
+    await refresh();
+    expect(component.filterRequesterSet.size).toBe(0);
+    expect(component.filterCalloutSet.size).toBe(0);
+    expect(rowIds().length).toBe(4);
+  });
+});

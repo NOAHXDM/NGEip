@@ -13,10 +13,83 @@
   flex: 1;
 }
 .period-trigger,
-.requester-trigger {
+.requester-trigger,
+.callout-trigger {
   background: var(--app-tonal);
 }
+// v13：套用中的加班通報條件以外框＋粗體標示，不改實心以免與「新增申請」爭層級。
+.callout-trigger.applied {
+  box-shadow: inset 0 0 0 1.5px var(--app-primary);
+  font-weight: 600;
+}
+.callout-trigger[aria-expanded="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--app-primary);
+}
+// Material 將內容投影進 label，徽章相對 label 定位，偏移到按鈕右上角外緣。
+.filter-badge {
+  position: absolute;
+  top: -14px;
+  right: -22px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 2px solid var(--app-background);
+  background: var(--app-primary);
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+.active-filters {
+  margin-top: 12px;
+}
+.filter-chip {
+  --mat-text-button-container-height: 40px;
+  border-radius: 8px;
+  background: var(--app-tonal);
+  color: var(--app-primary);
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+.summary-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.clear-callout {
+  --mat-text-button-container-height: 32px;
+  margin-block: -8px;
+}
+.request-callout {
+  display: block;
+  font-size: 13px;
+  color: var(--app-secondary);
+}
+.request-callout-line {
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--app-secondary);
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
 .filter-trigger {
+  overflow: visible;
   color: var(--app-primary);
 }
 .mobile-only {
@@ -207,6 +280,16 @@
     grid-column: 2;
     grid-row: 3;
     justify-self: end;
+  }
+  // v13：篩選加班通報時，在日期列下方加「通報 姓名」，原因與「⋯」順移一列。
+  .request-callout-line.mobile-only {
+    display: flex;
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .request-callout-line ~ .request-reason,
+  .request-callout-line ~ .row-menu {
+    grid-row: 4;
   }
 }
 @media (max-width: 359px) {
