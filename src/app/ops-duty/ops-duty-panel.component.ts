@@ -1,6 +1,7 @@
 import {
   afterNextRender,
   Component,
+  computed,
   ElementRef,
   inject,
   Injector,
@@ -36,6 +37,27 @@ export class OpsDutyPanelComponent implements OnInit {
   readonly errorMessage = signal('');
   /** 桌面側欄（≥1200px）預設展開完整班表；單欄版面（<1200px）預設只顯示摘要列。 */
   readonly expanded = signal(OpsDutyPanelComponent.isWideLayout());
+  /**
+   * 摘要列固定一行（v10 稿「早班 林子安」）：早班超過兩人時只列前兩位並註明總人數，
+   * 完整名單留在讀屏標籤與展開後的班表。
+   */
+  readonly summaryText = computed(() => {
+    if (this.loading()) return '正在載入…';
+    if (this.errorMessage()) return '載入失敗，展開重試';
+    const early = this.roster()?.earlyShift ?? [];
+    if (!early.length) return '早班 無';
+    return early.length > 2
+      ? `早班 ${early.slice(0, 2).join('、')} 等 ${early.length} 人`
+      : `早班 ${early.join('、')}`;
+  });
+
+  readonly summaryAriaLabel = computed(() => {
+    const early = this.roster()?.earlyShift ?? [];
+    return this.loading() || this.errorMessage() || !early.length
+      ? `今日值班，${this.summaryText()}`
+      : `今日值班，早班 ${early.join('、')}`;
+  });
+
   private readonly summaryButton =
     viewChild<ElementRef<HTMLButtonElement>>('summaryButton');
   private readonly closeButton =

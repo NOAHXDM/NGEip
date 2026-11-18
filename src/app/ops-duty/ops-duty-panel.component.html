@@ -24,18 +24,15 @@
     type="button"
     (click)="toggle()"
     [attr.aria-expanded]="expanded()"
+    [attr.aria-label]="summaryAriaLabel()"
     aria-controls="duty-content"
   >
-    <mat-icon>calendar_month</mat-icon
-    ><span
-      >今日值班<br /><strong>{{
-        loading()
-          ? "正在載入…"
-          : errorMessage()
-            ? "載入失敗，展開重試"
-            : "早班 " + (roster()?.earlyShift?.join("、") || "無")
-      }}</strong></span
-    ><mat-icon>{{ expanded() ? "expand_less" : "chevron_right" }}</mat-icon>
+    <mat-icon aria-hidden="true">calendar_month</mat-icon
+    ><span class="summary-text"
+      >今日值班<strong>{{ summaryText() }}</strong></span
+    ><mat-icon aria-hidden="true">{{
+      expanded() ? "expand_less" : "chevron_right"
+    }}</mat-icon>
   </button>
   <div id="duty-content" class="duty-content" [class.expanded]="expanded()">
     @if (loading()) {
