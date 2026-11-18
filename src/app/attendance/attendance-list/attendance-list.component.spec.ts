@@ -104,6 +104,17 @@ describe('AttendanceListComponent v11 列操作', () => {
     expect(chip.textContent).toContain('待審核');
   });
 
+  it('表頭與資料列同樣左右內縮 16px，欄位對齊（v10 home 稿）', async () => {
+    await render([log({})]);
+    const host = fixture.nativeElement as HTMLElement;
+    const header = getComputedStyle(host.querySelector('.request-header')!);
+    const row = getComputedStyle(host.querySelector('.request-row')!);
+    expect(header.paddingLeft).toBe('16px');
+    expect(header.paddingRight).toBe('16px');
+    expect(row.paddingLeft).toBe(header.paddingLeft);
+    expect(row.paddingRight).toBe(header.paddingRight);
+  });
+
   it('觸發鈕以對象命名「更多操作」', async () => {
     await render([log({})]);
     const trigger = fixture.nativeElement.querySelector('.row-menu');

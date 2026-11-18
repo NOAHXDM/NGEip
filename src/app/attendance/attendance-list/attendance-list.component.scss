@@ -95,14 +95,15 @@
   align-items: center;
   gap: 12px;
 }
+// v10 home 稿：表頭底色內文字與各列內容同樣內縮 16px，欄位對齊。
 .request-header {
-  padding: 12px 0;
+  padding: 12px 16px;
   border-radius: 12px;
   background: var(--app-background);
   font-size: 14px;
 }
 .request-row {
-  padding: 16px 0;
+  padding: 16px;
   border-bottom: 1px solid var(--app-divider);
 }
 // 桌面：申請人與類型為兩欄，wrapper 不產生盒子。
