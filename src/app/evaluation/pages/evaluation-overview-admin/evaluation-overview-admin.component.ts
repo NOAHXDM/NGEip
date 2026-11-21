@@ -11,13 +11,12 @@ import { MatMenuModule } from '@angular/material/menu';
  *  - 受評者摘要表格：
  *    - 預設：評核人數、總分與標記；屬性及職業原型放在展開明細
  *    - 可展開查看該受評者的所有考評表明細
- *  - 「開啟排名視圖」toggle：
+ *  - 「開啟排名視圖」切換：
  *    - 排序欄位選擇（totalScore/EXE/INS/ADP/COL/STB/INN）
  *    - 升降冪選擇
  *    - 顯示名次
- *  - 「結束並發布」按鈕（週期 status=closed 後停用）
- *  - 「重新結算職業原型」：支援週期全量與單一受評者
- *    - 單一受評者操作位於卡片展開區，並顯示最近一次重算時間
+ *  - 「週期操作」選單：結束並發布（週期 status=closed 後停用）、重新結算加總平均分數、重新結算職業原型
+ *  - 單一受評者的職業原型重算位於展開明細，並顯示最近一次重算時間
  *  - 空狀態引導
  */
 
@@ -33,12 +32,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatExpansionModule } from '@angular/material/expansion';
 import { DecimalPipe } from '@angular/common';
 
 import {
@@ -101,11 +97,8 @@ interface EvaluateeCard {
     MatIconModule,
     MatProgressBarModule,
     MatProgressSpinnerModule,
-    MatSlideToggleModule,
     MatDividerModule,
     MatTooltipModule,
-    MatChipsModule,
-    MatExpansionModule,
     CareerArchetypeBadgeComponent,
     FirestoreTimestampPipe,
   ],

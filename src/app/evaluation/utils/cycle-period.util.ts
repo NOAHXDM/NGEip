@@ -40,8 +40,8 @@ export function isStartOutsideYear(
 }
 
 /**
- * 表單層級驗證器：將錯誤標在截止日（deadlineBeforeStart）與開始日（startOutsideYear）。
- * 以 FormGroup 錯誤回傳，欄位層級另由元件以 hasError 判斷顯示。
+ * 表單層級驗證器：回傳 deadlineBeforeStart／startOutsideYear 兩種 FormGroup 錯誤。
+ * 元件再把錯誤同步到截止日與開始日欄位，讓 mat-error 顯示在對應欄位下方。
  */
 export function cyclePeriodValidator(
   keys: { start: string; deadline: string; year?: string },

@@ -31,9 +31,7 @@
 
 ## /SystemConfig
 
-沿用登入保護；頁內操作再依原條件顯示。
-
-注意：系統菜單管理員可見不等於路由有adminGuard；本版不改這項現況。
+authGuard＋adminGuard（v10 稿當時僅有登入保護，後續已補上 adminGuard，Firestore rules 亦限制僅管理員可寫入）。
 
 主頁與分支：[system-config](system-config.svg), [system-validation](system-validation.svg)
 

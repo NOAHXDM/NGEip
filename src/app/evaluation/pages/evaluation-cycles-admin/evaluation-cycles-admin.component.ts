@@ -65,8 +65,8 @@ const DATE_PROVIDERS = [
 
 const FORM_DIALOG_STYLES = `
   :host { display: block; color: var(--app-text); }
-  .dialog-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 8px; }
-  .dialog-title h2 { margin: 0; padding: 0; }
+  /* 與其他 Dialog 相同：保留 mat-dialog-title 內距，✕ 置於右上 */
+  .dialog-header { display: flex; align-items: center; justify-content: space-between; padding-right: 12px; }
   .dialog-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -76,7 +76,7 @@ const FORM_DIALOG_STYLES = `
   }
   mat-form-field { width: 100%; }
   .context { display: grid; gap: 12px; margin: 4px 0 20px; }
-  .context dt { font-size: 14px; color: var(--app-secondary); }
+  .context dt { font-size: 14px; font-weight: 400; color: var(--app-secondary); }
   .context dd { margin: 2px 0 0; font-weight: 600; }
   .submit-error { margin: 4px 0 0; color: var(--app-error); }
   mat-dialog-actions button { min-height: 48px; min-width: 88px; }
@@ -104,7 +104,7 @@ const FORM_DIALOG_STYLES = `
   ],
   providers: DATE_PROVIDERS,
   template: `
-    <div class="dialog-title">
+    <div class="dialog-header">
       <h2 mat-dialog-title>新增考核週期</h2>
       <button mat-icon-button type="button" aria-label="關閉" [disabled]="isSubmitting()" (click)="cancel()">
         <mat-icon>close</mat-icon>
@@ -286,7 +286,7 @@ export interface UpdateDeadlineDialogData {
   ],
   providers: DATE_PROVIDERS,
   template: `
-    <div class="dialog-title">
+    <div class="dialog-header">
       <h2 mat-dialog-title>修改截止日期</h2>
       <button mat-icon-button type="button" aria-label="關閉" [disabled]="isSubmitting()" (click)="cancel()">
         <mat-icon>close</mat-icon>

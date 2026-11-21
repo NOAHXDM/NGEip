@@ -25,7 +25,7 @@
               </mat-select>
             </mat-form-field>
 
-            <!-- 結束並發布按鈕 -->
+            <!-- 週期操作選單：結束並發布、重新結算 -->
             @if (selectedCycle()) {
               <button mat-flat-button [matMenuTriggerFor]="operations">週期操作<mat-icon iconPositionEnd>expand_more</mat-icon></button>
               <mat-menu #operations>
@@ -213,7 +213,7 @@
                   </div>
                 </div>
 
-                <!-- 展開考評表明細按鈕 -->
+                <!-- 單一受評者職業原型重算 -->
                 <div class="expand-section">
                   <div class="expand-actions-row">
 
@@ -250,8 +250,7 @@
                   </div>
                 </div>
 
-                <!-- 考評表明細（展開後） -->
-                @if (card.isExpanded) {
+                <!-- 考評表明細（本列已位於展開區，不需再判斷 isExpanded） -->
                   <mat-divider class="form-divider" />
 
                   @if (!card.formsLoaded) {
@@ -309,7 +308,6 @@
                       }
                     </div>
                   }
-                }
                   </td></tr>
                 }
               }

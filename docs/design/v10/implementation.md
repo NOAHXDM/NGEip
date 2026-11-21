@@ -31,7 +31,7 @@ FINISH：unreviewed and undocumented is unfinished; this build ends with the fin
 | Login／Register | 核定插圖、雙欄／單欄、驗證與忙碌／錯誤狀態、授權載入區分 |
 | CodeLab | 登入／註冊／重設分頁、忙碌／結果回饋；已登入時顯示登出 |
 | Users | 桌面摘要與手機標籤卡、完整詳情、共同欄位／方向排序狀態 |
-| SystemConfig | 白色表單、忙碌與錯誤回饋，原授權與出勤規則 |
+| SystemConfig | 兩欄欄位與 48px 選項列、載入／失敗狀態、欄位錯誤與忙碌回饋，原授權與出勤規則；路由加上 adminGuard |
 | MyProfile | 置中內容、膠囊分頁、桌面雙欄／手機單欄表單、可操作頭像 |
 | Subsidy/List | 表單與歷程保留、手機卡、篩選區及無資料狀態 |
 | Subsidy/Stats | 年度與我的／系統統計，手機重排 |
@@ -40,7 +40,7 @@ FINISH：unreviewed and undocumented is unfinished; this build ends with the fin
 | evaluation/tasks | 待填／已填、唯讀完整預覽、原焦點還原 |
 | evaluation/tasks/:assignmentId/form | 十題及整體回饋保留；手機評分兩列、至少48px觸控高度 |
 | evaluation/my-report | 六項0–10分數及精確值、歷史數值表、手動閱讀評語 |
-| evaluation/admin/cycles | 桌面週期摘要表／手機卡片、週期操作選單、原指派與發布流程 |
+| evaluation/admin/cycles | 已改為 v11：狀態 chip、完成率進度條、列「⋯」選單、發布確認 Dialog、手機 Extended FAB |
 | evaluation/admin/overview | 完成率、摘要表／手機卡片、按需展開完整明細、週期操作選單，沿用權限 |
 
 ## 實作適配決策
