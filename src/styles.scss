@@ -285,6 +285,8 @@ app-subsidy-list .subsidy-tabs .mdc-tab { min-width: auto; padding-inline: 20px;
 .subsidy-row-menu .danger-item .mat-icon,
 .app-row-menu .danger-item,
 .app-row-menu .danger-item .mat-icon { color: var(--app-error); }
+// 停用項目註明原因（例：已關閉週期）
+.app-row-menu .menu-label small { display: block; font-size: 12px; line-height: 1.3; color: var(--app-secondary); }
 
 // v13 首頁加班通報選單：表頭說明篩選範圍；勾選項目以主色勾選框標示。
 .app-callout-menu.mat-mdc-menu-panel { min-width: 280px; max-width: 320px; border-radius: 16px; }

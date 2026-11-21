@@ -1,61 +1,101 @@
-<div class="container d-flex justify-content-center align-items-center py-2">
-  <form
-    class="d-flex flex-column gap-3"
-    [formGroup]="configForm"
-    (ngSubmit)="updateLicense()"
-    novalidate
-  >
-    <header class="app-page-heading">
-      <h1>系統設定</h1>
-      <p>維護授權與出勤規則</p>
-    </header>
-    <!-- 目前在職人數由 users 集合即時計算，不儲存於 systemConfig/license -->
-    <mat-form-field appearance="outline">
-      <mat-label>目前在職人數</mat-label>
-      <input type="number" matInput formControlName="currentUsers" />
-      <mat-icon matSuffix>person</mat-icon>
-      <mat-hint>依未設定離職日的使用者即時計算</mat-hint>
-    </mat-form-field>
-    <!-- 最大使用者數 -->
-    <mat-form-field appearance="outline">
-      <mat-label>最大使用者數</mat-label>
-      <input type="number" matInput formControlName="maxUsers" />
-      <mat-icon matSuffix>person</mat-icon>
-      <mat-hint>上限</mat-hint>
-    </mat-form-field>
-    <!-- 初始結算年份 -->
-    <mat-form-field appearance="outline">
-      <mat-label>初始結算年份</mat-label>
-      <input type="number" matInput formControlName="initialSettlementYear" />
-      <mat-icon matSuffix>123</mat-icon>
-      <mat-hint>請輸入年份</mat-hint>
-    </mat-form-field>
+<header class="app-page-heading">
+  <h1>系統設定</h1>
+  <p>人數上限、結算年份與加班抵銷規則</p>
+</header>
 
-    <mat-slide-toggle formControlName="timeFilterRange"
-      >時間篩選範圍</mat-slide-toggle
+@switch (loadState()) {
+  @case ("loading") {
+    <div class="config-state" role="status">
+      <mat-progress-bar mode="indeterminate" />
+      <p>正在載入系統設定…</p>
+    </div>
+  }
+  @case ("error") {
+    <div class="config-state" role="alert">
+      <p>載入系統設定失敗，請確認連線後重試。</p>
+      <button mat-stroked-button type="button" (click)="reload()">
+        重新載入
+      </button>
+    </div>
+  }
+  @default {
+    <form
+      class="config-form"
+      [formGroup]="configForm"
+      (ngSubmit)="updateLicense()"
+      novalidate
     >
+      <div class="field-grid">
+        <!-- 目前在職人數由 users 集合即時計算，不儲存於 systemConfig/license -->
+        <mat-form-field appearance="outline">
+          <mat-label>目前在職人數</mat-label>
+          <input type="number" matInput formControlName="currentUsers" />
+          <mat-hint>依未設定離職日的使用者即時計算</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>最大使用者數</mat-label>
+          <input
+            type="number"
+            matInput
+            formControlName="maxUsers"
+            min="1"
+            max="10000"
+            step="1"
+          />
+          @if (configForm.controls.maxUsers.invalid) {
+            <mat-error>{{ maxUsersError() }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>初始結算年份</mat-label>
+          <input
+            type="number"
+            matInput
+            formControlName="initialSettlementYear"
+            min="2000"
+            max="2100"
+            step="1"
+          />
+          @if (configForm.controls.initialSettlementYear.invalid) {
+            <mat-error>請輸入 2000–2100 之間的年份。</mat-error>
+          }
+        </mat-form-field>
+      </div>
 
-    <section formArrayName="overtimePriorityReplacedByLeave">
-      <h6>加班抵銷事假</h6>
-      @for (reasonPriority of reasonPriorityList; track reasonPriority.value) {
-        <p>
-          <mat-checkbox [formControlName]="$index">{{
-            reasonPriority.text
-          }}</mat-checkbox>
-        </p>
+      <mat-checkbox
+        class="option-row"
+        [class.checked]="configForm.controls.timeFilterRange.value"
+        formControlName="timeFilterRange"
+        >時間篩選範圍</mat-checkbox
+      >
+
+      <fieldset class="options" formArrayName="overtimePriorityReplacedByLeave">
+        <legend>加班抵銷事假</legend>
+        @for (reasonPriority of reasonPriorityList; track reasonPriority.value) {
+          <mat-checkbox
+            class="option-row"
+            [class.checked]="
+              configForm.controls.overtimePriorityReplacedByLeave.at($index)
+                .value
+            "
+            [formControlName]="$index"
+            >{{ reasonPriority.text }}</mat-checkbox
+          >
+        }
+      </fieldset>
+
+      @if (saveError()) {
+        <p role="alert" class="save-error">{{ saveError() }}</p>
       }
-    </section>
-    <hr />
-
-    @if (saveError) {
-      <p role="alert" class="text-danger">{{ saveError }}</p>
-    }
-    <button
-      type="submit"
-      mat-flat-button
-      [disabled]="configForm.invalid || saving"
-    >
-      更新
-    </button>
-  </form>
-</div>
+      <div class="actions">
+        <button
+          type="submit"
+          mat-flat-button
+          [disabled]="configForm.invalid || configForm.pristine || saving()"
+        >
+          {{ saving() ? "更新中…" : "更新" }}
+        </button>
+      </div>
+    </form>
+  }
+}

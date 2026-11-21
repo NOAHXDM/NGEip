@@ -1,22 +1,70 @@
+// v10 system-config：標題位於頁面底色上；桌面欄位兩欄、選項列 48px，勾選時淡藍底。
 :host {
   display: block;
-  max-width: 896px;
-  margin: auto;
 }
-.container {
-  padding: 32px;
-  background: white;
-  border-radius: 24px;
+.config-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 636px;
+  margin: 0 auto;
 }
-form {
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+  row-gap: 16px;
+}
+mat-form-field {
   width: 100%;
 }
-h6 {
-  font-size: 22px;
-  margin: 24px 0;
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+legend {
+  margin-bottom: 12px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--app-text);
+}
+.option-row {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding-left: 4px;
+  border-radius: 12px;
+  background: var(--app-surface);
+}
+.option-row.checked {
+  background: var(--app-tonal);
+}
+.save-error {
+  margin: 8px 0 0;
+  color: var(--app-error);
+}
+.actions {
+  margin-top: 16px;
+}
+.actions button {
+  min-width: 96px;
+  height: 48px;
+}
+.config-state {
+  max-width: 636px;
+  margin: 0 auto;
+  padding: 24px;
+  background: var(--app-surface);
+  border-radius: 24px;
+  color: var(--app-secondary);
 }
 @media (max-width: 767px) {
-  .container {
-    padding: 24px 16px;
+  .field-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

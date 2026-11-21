@@ -30,7 +30,7 @@
     <app-ops-duty-panel class="duty" />
     <section class="colleagues app-surface">
       <h2>同仁</h2>
-      @for (user of (userList$ | async)?.slice(0, 4); track user.uid) {
+      @for (user of colleagues$ | async; track user.uid) {
         <app-user-card-easy [user]="user" />
       }
       <a mat-button routerLink="/Users">查看所有同仁</a>

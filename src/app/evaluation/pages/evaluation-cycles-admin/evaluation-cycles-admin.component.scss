@@ -1,6 +1,136 @@
-@use '../../../admin-summary-table' as summary;
-@include summary.styles;
-:host { display: block; }
-.page-actions { margin-bottom: 24px; }
-.page-note { padding: 16px; color: var(--app-primary); background: var(--app-tonal); border-radius: 16px; }
-small { display: block; color: var(--app-secondary); margin-top: 4px; }
+// v11 考核週期管理：狀態 chip、完成率進度條、列尾「⋯」；手機為三行卡片＋Extended FAB。
+:host {
+  display: block;
+}
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.new-cycle {
+  flex: none;
+  height: 48px;
+}
+.cycle-surface {
+  background: var(--app-surface);
+  border-radius: 24px;
+  padding: 8px 16px 16px;
+}
+.cycle-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th {
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--app-secondary);
+  border-bottom: 1px solid var(--app-divider);
+}
+td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--app-divider);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+.cell-name strong {
+  display: block;
+  font-weight: 600;
+}
+.cell-name small {
+  display: block;
+  margin-top: 2px;
+  color: var(--app-secondary);
+  font-size: 14px;
+}
+.cell-period,
+.progress-text {
+  font-variant-numeric: tabular-nums;
+}
+.cell-progress {
+  min-width: 180px;
+}
+.progress-text {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.progress-text .rate {
+  color: var(--app-secondary);
+  font-size: 14px;
+}
+mat-progress-bar {
+  border-radius: 999px;
+}
+.cell-menu {
+  width: 48px;
+  text-align: right;
+}
+.row-menu[aria-expanded="true"] {
+  background: var(--app-tonal);
+}
+.empty-cell {
+  padding: 32px;
+  text-align: center;
+  color: var(--app-secondary);
+}
+.loading {
+  padding: 24px;
+  background: var(--app-surface);
+  border-radius: 24px;
+  color: var(--app-secondary);
+}
+
+@media (max-width: 767px) {
+  .new-cycle {
+    position: fixed;
+    right: 24px;
+    bottom: calc(100px + env(safe-area-inset-bottom));
+    z-index: 99;
+    height: 56px;
+    border-radius: 16px;
+    box-shadow: 0 6px 10px rgb(0 0 0 / 18%);
+  }
+  .cycle-surface {
+    padding: 0 16px;
+    // 預留 FAB 空間，避免遮住最後一張卡片的「⋯」
+    margin-bottom: 88px;
+  }
+  thead {
+    display: none;
+  }
+  table,
+  tbody {
+    display: block;
+  }
+  .cycle-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 6px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--app-divider);
+  }
+  tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .cycle-row td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .cell-name { grid-column: 1; grid-row: 1; }
+  .cell-status { grid-column: 2; grid-row: 1; justify-self: end; }
+  .cell-period { grid-column: 1 / -1; grid-row: 2; color: var(--app-secondary); font-size: 14px; }
+  .cell-progress { grid-column: 1; grid-row: 3; min-width: 0; align-self: center; }
+  .cell-menu { grid-column: 2; grid-row: 3; width: auto; }
+  .empty-cell {
+    display: block;
+  }
+}

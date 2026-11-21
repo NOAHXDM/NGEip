@@ -72,11 +72,35 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // 授權設定：註冊流程需在登入前讀取 maxUsers，因此讀取維持公開；
+    // 寫入僅限管理員，或 App 初始化時以預設值建立／清除舊欄位 currentUsers。
+    function validLicenseSettings(data) {
+      return data.maxUsers is int && data.maxUsers >= 1 && data.maxUsers <= 10000 &&
+        data.initialSettlementYear is int &&
+        data.initialSettlementYear >= 2000 && data.initialSettlementYear <= 2100 &&
+        data.timeFilterRange is bool &&
+        data.overtimePriorityReplacedByLeave is list &&
+        data.overtimePriorityReplacedByLeave.size() <= 5;
+    }
+
     match /systemConfig/license {
-      allow read, write: if true;
-      
-      allow update: if
-        'maxUsers' in request.resource.data ? isAdmin() : true
+      allow read: if true;
+
+      // 僅允許以 createLicenseIfNotExists 的預設值建立，避免任意人建立高上限授權。
+      allow create: if request.resource.data.keys().hasOnly([
+          'maxUsers', 'lastUpdated', 'initialSettlementYear',
+          'timeFilterRange', 'overtimePriorityReplacedByLeave'
+        ]) &&
+        request.resource.data.maxUsers == 10 &&
+        request.resource.data.timeFilterRange == false &&
+        request.resource.data.overtimePriorityReplacedByLeave.size() == 0 &&
+        validLicenseSettings(request.resource.data);
+
+      allow update: if (isAdmin() && validLicenseSettings(request.resource.data)) ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['currentUsers']) &&
+         !('currentUsers' in request.resource.data));
+
+      allow delete: if false;
     }
 
     function validAttachmentCount(data) {
@@ -504,7 +528,8 @@ service cloud.firestore {
       allow create, delete: if isAdmin();
       allow update: if isAdmin() ||
         (isSignedIn() &&
-         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completedAssignments']));
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completedAssignments']) &&
+         request.resource.data.completedAssignments == resource.data.completedAssignments + 1);
     }
 
     // 評核指派：評核者讀自己的指派 or 管理者；隨機快選與手動建立/刪除僅管理者；更新評核者自己 or 管理者
