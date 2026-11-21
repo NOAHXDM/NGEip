@@ -41,7 +41,7 @@ FINISH：unreviewed and undocumented is unfinished; this build ends with the fin
 | evaluation/tasks/:assignmentId/form | 十題及整體回饋保留；手機評分兩列、至少48px觸控高度 |
 | evaluation/my-report | 六項0–10分數及精確值、歷史數值表、手動閱讀評語 |
 | evaluation/admin/cycles | 已改為 v11：狀態 chip、完成率進度條、列「⋯」選單、發布確認 Dialog、手機 Extended FAB |
-| evaluation/admin/overview | 完成率、摘要表／手機卡片、按需展開完整明細、週期操作選單，沿用權限 |
+| evaluation/admin/overview | 已改為 v11：頁首 outlined 週期操作選單、完成率進度條、Segmented 分數模式、整列展開明細（v10 overview-detail）、確認 Dialog，沿用權限 |
 
 ## 實作適配決策
 

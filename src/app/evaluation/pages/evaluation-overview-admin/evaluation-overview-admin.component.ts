@@ -1,438 +1,398 @@
-import { MatMenuModule } from '@angular/material/menu';
 /**
- * EvaluationOverviewAdminComponent（T033）
+ * EvaluationOverviewAdminComponent（v11）
  *
- * 管理者評核總覽頁面。
- * 路由：/evaluation/admin/overview
+ * 管理者評核總覽頁面。路由：/evaluation/admin/overview（authGuard＋adminGuard）
  *
- * 功能：
- *  - 週期選擇下拉（MatSelect）
- *  - 完成率進度條（completedAssignments / totalAssignments）
- *  - 受評者摘要表格：
- *    - 預設：評核人數、總分與標記；屬性及職業原型放在展開明細
- *    - 可展開查看該受評者的所有考評表明細
- *  - 「開啟排名視圖」切換：
- *    - 排序欄位選擇（totalScore/EXE/INS/ADP/COL/STB/INN）
- *    - 升降冪選擇
- *    - 顯示名次
- *  - 「週期操作」選單：結束並發布（週期 status=closed 後停用）、重新結算加總平均分數、重新結算職業原型
- *  - 單一受評者的職業原型重算位於展開明細，並顯示最近一次重算時間
- *  - 空狀態引導
+ * 版面（v11 overview／overview-operations，明細沿用 v10 overview-detail）：
+ *  - 頁首右側 outlined「週期操作」選單：重新結算加總平均分數…、重新結算職業原型…、結束並發布…
+ *  - 週期選擇、完成率（文字＋進度條）、原始／Z-score Segmented Button、排名視圖
+ *  - 摘要表整列點擊展開明細（尾端箭頭）；手機為卡片
+ *  - 所有重算／發布皆以確認 Dialog 執行，失敗保留 Dialog 並顯示原因
+ *
+ * 讀取成本：
+ *  - 週期清單只監聽一次（toSignal）；受評者姓名取自 UserService.list$ 的共用快取，
+ *    不再逐筆讀取 users 文件。
+ *  - 考評表於展開時才讀取並快取；重算後只重載快照，保留已展開列與已讀取的考評表。
  */
 
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { firstValueFrom } from 'rxjs';
-import { Firestore, doc, getDoc } from '@angular/fire/firestore';
-
-import { MatCardModule } from '@angular/material/card';
-import { MatSelectModule } from '@angular/material/select';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatSnackBar } from '@angular/material/snack-bar';
-import { DecimalPipe } from '@angular/common';
-
+import { DatePipe, DecimalPipe } from '@angular/common';
 import {
-  AttributeKey,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatDialog } from '@angular/material/dialog';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { firstValueFrom, map } from 'rxjs';
+
+import { UserService } from '../../../services/user.service';
+import {
+  ActionConfirmDialogComponent,
+  ActionConfirmDialogData,
+  ActionConfirmResult,
+} from '../../components/action-confirm-dialog/action-confirm-dialog.component';
+import { CareerArchetypeBadgeComponent } from '../../components/career-archetype-badge/career-archetype-badge.component';
+import {
+  CycleStatus,
   EvaluationCycle,
   EvaluationForm,
   UserAttributeSnapshot,
 } from '../../models/evaluation.models';
 import { EvaluationCycleService } from '../../services/evaluation-cycle.service';
-import { UserAttributeSnapshotService } from '../../services/user-attribute-snapshot.service';
 import { EvaluationFormService } from '../../services/evaluation-form.service';
-import { CareerArchetypeBadgeComponent } from '../../components/career-archetype-badge/career-archetype-badge.component';
-import { FirestoreTimestampPipe } from '../../../pipes/firestore-timestamp.pipe';
+import { UserAttributeSnapshotService } from '../../services/user-attribute-snapshot.service';
+import { completionRate } from '../../utils/cycle-period.util';
+import {
+  CyclePublishConfirmDialogComponent,
+  CyclePublishConfirmDialogData,
+} from '../evaluation-cycles-admin/cycle-publish-confirm-dialog.component';
+import { CYCLE_STATUS_VIEW } from '../../utils/cycle-status';
+import {
+  ATTRIBUTE_KEYS,
+  ATTRIBUTE_LABELS,
+  MIN_VALID_EVALUATORS,
+  SORT_FIELDS,
+  ScoreMode,
+  SortField,
+  SortOrder,
+  anomalyLabels,
+  attributeBarPercent,
+  displayAttribute,
+  displayTotal,
+  hasAnomaly,
+  scoreGroups,
+  sortSnapshots,
+} from './overview-view.util';
 
-// ── 排序欄位定義 ──────────────────────────────────────────────────────────────
+type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 
-type SortField = 'totalScore' | AttributeKey;
-
-const SORT_FIELDS: { value: SortField; label: string }[] = [
-  { value: 'totalScore', label: '總分' },
-  { value: 'EXE', label: 'EXE 執行力' },
-  { value: 'INS', label: 'INS 洞察力' },
-  { value: 'ADP', label: 'ADP 應變力' },
-  { value: 'COL', label: 'COL 協作力' },
-  { value: 'STB', label: 'STB 穩定力' },
-  { value: 'INN', label: 'INN 創新力' },
-];
-
-const ATTRIBUTE_KEYS: AttributeKey[] = [
-  'EXE',
-  'INS',
-  'ADP',
-  'COL',
-  'STB',
-  'INN',
-];
-
-// ── 受評者卡片資料結構 ────────────────────────────────────────────────────────
-
-interface EvaluateeCard {
-  snapshot: UserAttributeSnapshot;
-  evaluateeName: string;
-  forms?: EvaluationForm[];
-  formsLoaded: boolean;
-  isExpanded: boolean;
+export interface FormsState {
+  status: 'loading' | 'ready' | 'error';
+  forms: EvaluationForm[];
 }
 
-// ── 元件 ──────────────────────────────────────────────────────────────────────
+export interface OverviewRow {
+  snapshot: UserAttributeSnapshot;
+  name: string;
+}
 
 @Component({
   selector: 'app-evaluation-overview-admin',
   standalone: true,
   imports: [
+    DatePipe,
     DecimalPipe,
-    MatCardModule,
-    MatMenuModule,
-    MatSelectModule,
-    MatFormFieldModule,
     MatButtonModule,
-    MatIconModule,
-    MatProgressBarModule,
-    MatProgressSpinnerModule,
+    MatButtonToggleModule,
     MatDividerModule,
-    MatTooltipModule,
+    MatIconModule,
+    MatMenuModule,
+    MatProgressBarModule,
     CareerArchetypeBadgeComponent,
-    FirestoreTimestampPipe,
   ],
   templateUrl: './evaluation-overview-admin.component.html',
   styleUrl: './evaluation-overview-admin.component.scss',
-
 })
-export class EvaluationOverviewAdminComponent implements OnInit {
+export class EvaluationOverviewAdminComponent {
   private readonly cycleService = inject(EvaluationCycleService);
   private readonly snapshotService = inject(UserAttributeSnapshotService);
   private readonly formService = inject(EvaluationFormService);
+  private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
-  private readonly firestore = inject(Firestore);
 
   readonly sortFields = SORT_FIELDS;
   readonly attributeKeys = ATTRIBUTE_KEYS;
-  readonly questionKeys = [
-    'q1',
-    'q2',
-    'q3',
-    'q4',
-    'q5',
-    'q6',
-    'q7',
-    'q8',
-    'q9',
-    'q10',
-  ] as const;
+  readonly attributeLabels = ATTRIBUTE_LABELS;
+  readonly minValidEvaluators = MIN_VALID_EVALUATORS;
 
-  // ── 狀態 ──────────────────────────────────────────────────────────────────
+  // ── 狀態 ──────────────────────────────────────────────────────────────
 
-  selectedCycleId = signal<string | null>(null);
-  isLoadingSnapshots = signal(false);
-  isClosing = signal(false);
-  isRecalculating = signal(false);
-  isRecalculatingArchetypes = signal(false);
-  recalculatingEvaluateeUid = signal<string | null>(null);
-  rankingViewEnabled = signal(false);
-  showRawScores = signal(false);
-  sortField = signal<SortField>('totalScore');
-  sortOrder = signal<'asc' | 'desc'>('desc');
+  readonly selectedCycleId = signal<string | null>(null);
+  readonly loadState = signal<LoadState>('idle');
+  readonly snapshots = signal<UserAttributeSnapshot[]>([]);
+  readonly expanded = signal<ReadonlySet<string>>(new Set());
+  readonly formsByUser = signal<ReadonlyMap<string, FormsState>>(new Map());
+  readonly scoreMode = signal<ScoreMode>('zscore');
+  readonly rankingView = signal(false);
+  readonly sortField = signal<SortField>('totalScore');
+  readonly sortOrder = signal<SortOrder>('desc');
 
-  // ── 資料 ──────────────────────────────────────────────────────────────────
+  /** 每次載入遞增；較舊的請求回來時直接丟棄，避免快速切換週期時資料錯置 */
+  private loadToken = 0;
 
-  cycles = toSignal(this.cycleService.getCycles(), {
+  // ── 資料 ──────────────────────────────────────────────────────────────
+
+  readonly cycles = toSignal(this.cycleService.getCycles(), {
     initialValue: [] as EvaluationCycle[],
   });
-  private readonly _evaluateeCards = signal<EvaluateeCard[]>([]);
-  evaluateeCards = this._evaluateeCards.asReadonly();
 
-  // ── 衍生計算 ──────────────────────────────────────────────────────────────
+  private readonly userNames = toSignal(
+    inject(UserService).list$.pipe(
+      map((users) => new Map(users.map((user) => [user.uid ?? '', user.name]))),
+    ),
+    { initialValue: new Map<string, string>() },
+  );
 
-  selectedCycle = computed<EvaluationCycle | null>(() => {
+  readonly selectedCycle = computed<EvaluationCycle | null>(() => {
     const id = this.selectedCycleId();
-    if (!id) return null;
-    return this.cycles().find((c) => c.id === id) ?? null;
+    return this.cycles().find((cycle) => cycle.id === id) ?? null;
   });
 
-  completionRate = computed<number>(() => {
+  readonly completion = computed(() => {
     const cycle = this.selectedCycle();
-    if (!cycle || !cycle.totalAssignments) return 0;
-    return (cycle.completedAssignments / cycle.totalAssignments) * 100;
+    return cycle ? completionRate(cycle.completedAssignments, cycle.totalAssignments) : 0;
   });
 
-  /** 排序後的受評者卡片 */
-  sortedCards = computed<EvaluateeCard[]>(() => {
-    const cards = [...this._evaluateeCards()];
-    if (!this.rankingViewEnabled()) return cards;
+  readonly rows = computed<OverviewRow[]>(() =>
+    sortSnapshots(
+      this.snapshots().map((snapshot) => ({ snapshot, name: this.nameOf(snapshot.userId) })),
+      {
+        ranking: this.rankingView(),
+        field: this.sortField(),
+        order: this.sortOrder(),
+        mode: this.scoreMode(),
+      },
+    ),
+  );
 
-    const field = this.sortField();
-    const order = this.sortOrder();
+  readonly sortFieldLabel = computed(
+    () => SORT_FIELDS.find((field) => field.value === this.sortField())?.label ?? '總分',
+  );
 
-    return cards.sort((a, b) => {
-      let aVal: number;
-      let bVal: number;
-      const useRaw = this.showRawScores();
-
-      if (field === 'totalScore') {
-        aVal = useRaw
-          ? (a.snapshot.rawTotalScore ?? a.snapshot.totalScore ?? 0)
-          : (a.snapshot.totalScore ?? 0);
-        bVal = useRaw
-          ? (b.snapshot.rawTotalScore ?? b.snapshot.totalScore ?? 0)
-          : (b.snapshot.totalScore ?? 0);
-      } else {
-        const aAttrs = useRaw
-          ? (a.snapshot.rawAttributes ?? a.snapshot.attributes)
-          : a.snapshot.attributes;
-        const bAttrs = useRaw
-          ? (b.snapshot.rawAttributes ?? b.snapshot.attributes)
-          : b.snapshot.attributes;
-        aVal = aAttrs?.[field] ?? 0;
-        bVal = bAttrs?.[field] ?? 0;
-      }
-
-      return order === 'desc' ? bVal - aVal : aVal - bVal;
-    });
-  });
-
-  // ── 生命週期 ──────────────────────────────────────────────────────────────
-
-  ngOnInit(): void {
-    // 自動選擇第一個週期
-    this.cycleService.getCycles().subscribe((cycles) => {
-      if (cycles.length > 0 && !this.selectedCycleId()) {
-        this.onCycleChange(cycles[0].id);
-      }
+  constructor() {
+    // 週期清單載入後自動選擇第一個週期（只在尚未選擇時）。
+    effect(() => {
+      const cycles = this.cycles();
+      untracked(() => {
+        if (cycles.length && !this.selectedCycleId()) this.selectCycle(cycles[0].id);
+      });
     });
   }
 
-  // ── 事件處理 ──────────────────────────────────────────────────────────────
+  // ── 顯示輔助 ──────────────────────────────────────────────────────────
 
-  async onCycleChange(cycleId: string): Promise<void> {
+  nameOf(uid: string): string {
+    return this.userNames().get(uid) ?? '未知使用者';
+  }
+
+  statusOf(status: CycleStatus) {
+    return CYCLE_STATUS_VIEW[status] ?? CYCLE_STATUS_VIEW.active;
+  }
+
+  total(snapshot: UserAttributeSnapshot): number {
+    return displayTotal(snapshot, this.scoreMode());
+  }
+
+  attribute(snapshot: UserAttributeSnapshot, key: (typeof ATTRIBUTE_KEYS)[number]): number {
+    return displayAttribute(snapshot, key, this.scoreMode());
+  }
+
+  barPercent(value: number): number {
+    return attributeBarPercent(value);
+  }
+
+  formsOf(uid: string): FormsState | undefined {
+    return this.formsByUser().get(uid);
+  }
+
+  rowHasAnomaly(uid: string): boolean {
+    const state = this.formsOf(uid);
+    return state?.status === 'ready' && hasAnomaly(state.forms);
+  }
+
+  anomalies(form: EvaluationForm): string[] {
+    return anomalyLabels(form);
+  }
+
+  scoreGroups(form: EvaluationForm): [string, string] {
+    return scoreGroups(form.scores as unknown as Record<string, number>);
+  }
+
+  isExpanded(uid: string): boolean {
+    return this.expanded().has(uid);
+  }
+
+  // ── 週期與快照 ────────────────────────────────────────────────────────
+
+  selectCycle(cycleId: string): void {
+    if (cycleId === this.selectedCycleId() && this.loadState() !== 'error') return;
     this.selectedCycleId.set(cycleId);
-    this.isLoadingSnapshots.set(true);
-    this._evaluateeCards.set([]);
-
-    try {
-      const snapshots = await firstValueFrom(
-        this.snapshotService.getAllSnapshotsByCycle(cycleId),
-      );
-
-      const cards: EvaluateeCard[] = await Promise.all(
-        snapshots.map(async (snapshot) => {
-          // 嘗試從 users 集合取得受評者姓名
-          const userName = await this.fetchUserName(snapshot.userId);
-          return {
-            snapshot,
-            evaluateeName: userName,
-            formsLoaded: false,
-            isExpanded: false,
-          };
-        }),
-      );
-
-      this._evaluateeCards.set(cards);
-    } finally {
-      this.isLoadingSnapshots.set(false);
-    }
+    this.expanded.set(new Set());
+    this.formsByUser.set(new Map());
+    void this.loadSnapshots();
   }
 
-  async toggleExpandCard(card: EvaluateeCard): Promise<void> {
-    card.isExpanded = !card.isExpanded;
-
-    if (card.isExpanded && !card.formsLoaded) {
-      const cycleId = this.selectedCycleId();
-      if (!cycleId) return;
-
-      const forms = await firstValueFrom(
-        this.formService.getFormsByEvaluatee(cycleId, card.snapshot.userId),
-      );
-      card.forms = forms;
-      card.formsLoaded = true;
-    }
-
-    // 觸發更新
-    this._evaluateeCards.set([...this._evaluateeCards()]);
-  }
-
-  async closeAndPublish(): Promise<void> {
+  /** 重新載入目前週期的快照；保留已展開列與已讀取的考評表 */
+  async loadSnapshots(): Promise<void> {
     const cycleId = this.selectedCycleId();
     if (!cycleId) return;
-
-    const confirmed = window.confirm(
-      `確定要結束並發布週期「${this.selectedCycle()?.name}」嗎？\n` +
-        `此操作將計算所有受評者的最終 Z-score 校正分數，且無法復原。`,
-    );
-    if (!confirmed) return;
-
-    this.isClosing.set(true);
+    const token = ++this.loadToken;
+    this.loadState.set('loading');
     try {
-      await this.cycleService.closeAndPublish(cycleId);
-      this.snackBar.open(
-        '週期已成功結束並發布！快照狀態已更新為 final。',
-        '關閉',
-        {
-          duration: 5000,
-        },
-      );
-      // 重新載入資料
-      await this.onCycleChange(cycleId);
-    } catch (error) {
-      const msg =
-        error instanceof Error ? error.message : '發布失敗，請稍後再試';
-      this.snackBar.open(`❌ ${msg}`, '關閉', { duration: 8000 });
-    } finally {
-      this.isClosing.set(false);
+      const snapshots = await firstValueFrom(this.snapshotService.getAllSnapshotsByCycle(cycleId));
+      if (token !== this.loadToken) return;
+      this.snapshots.set(snapshots);
+      this.loadState.set('ready');
+    } catch (err) {
+      if (token !== this.loadToken) return;
+      console.error('載入考評快照失敗：', err);
+      this.snapshots.set([]);
+      this.loadState.set('error');
     }
   }
+
+  // ── 明細 ──────────────────────────────────────────────────────────────
+
+  toggleRow(uid: string): void {
+    const next = new Set(this.expanded());
+    if (next.has(uid)) {
+      next.delete(uid);
+    } else {
+      next.add(uid);
+      const state = this.formsOf(uid);
+      if (!state || state.status === 'error') void this.loadForms(uid);
+    }
+    this.expanded.set(next);
+  }
+
+  async loadForms(uid: string): Promise<void> {
+    const cycleId = this.selectedCycleId();
+    if (!cycleId) return;
+    this.setForms(uid, { status: 'loading', forms: [] });
+    try {
+      const forms = await firstValueFrom(this.formService.getFormsByEvaluatee(cycleId, uid));
+      if (cycleId !== this.selectedCycleId()) return;
+      this.setForms(uid, { status: 'ready', forms });
+    } catch (err) {
+      if (cycleId !== this.selectedCycleId()) return;
+      console.error('載入考評表失敗：', err);
+      this.setForms(uid, { status: 'error', forms: [] });
+    }
+  }
+
+  private setForms(uid: string, state: FormsState): void {
+    const next = new Map(this.formsByUser());
+    next.set(uid, state);
+    this.formsByUser.set(next);
+  }
+
+  // ── 排名視圖 ──────────────────────────────────────────────────────────
 
   toggleSortOrder(): void {
     this.sortOrder.set(this.sortOrder() === 'desc' ? 'asc' : 'desc');
   }
 
-  hasAnomaly(card: EvaluateeCard): boolean {
-    if (!card.forms || card.forms.length === 0) return false;
-    return card.forms.some(
-      (f) =>
-        f.anomalyFlags.reciprocalHighScore || f.anomalyFlags.outlierEvaluator,
+  // ── 週期操作（確認 Dialog） ─────────────────────────────────────────
+
+  recalculateRawScores(): void {
+    const cycle = this.selectedCycle();
+    if (!cycle) return;
+    this.runConfirmed(
+      {
+        title: '重新結算加總平均分數',
+        scope: cycle.name,
+        message: '將從已提交的考評表重新計算所有受評者的原始平均分數，並覆寫目前的加總平均結果。',
+        confirmLabel: '確認重算',
+        busyLabel: '重算中…',
+        errorMessage: '重新結算失敗，結果維持原狀。請確認連線後重試。',
+        action: () => this.cycleService.recalculateRawScores(cycle.id),
+      },
+      () => '加總平均分數已重新結算',
     );
   }
 
-  /** 依 toggle 取得卡片的顯示總分 */
-  getDisplayTotalScore(card: EvaluateeCard): number {
-    if (this.showRawScores()) {
-      return card.snapshot.rawTotalScore ?? card.snapshot.totalScore ?? 0;
-    }
-    return card.snapshot.totalScore ?? 0;
-  }
-
-  /** 依 toggle 取得卡片的單一屬性分數 */
-  getDisplayAttrValue(card: EvaluateeCard, key: AttributeKey): number {
-    if (this.showRawScores()) {
-      return (
-        card.snapshot.rawAttributes?.[key] ??
-        card.snapshot.attributes?.[key] ??
-        0
-      );
-    }
-    return card.snapshot.attributes?.[key] ?? 0;
-  }
-
-  /** 觸發重新結算加總平均分數 */
-  async recalculateRawScores(): Promise<void> {
-    const cycleId = this.selectedCycleId();
-    if (!cycleId) return;
-
-    const confirmed = window.confirm(
-      `確定要重新結算週期「${this.selectedCycle()?.name}」的加總平均分數嗎？\n` +
-        `此操作將從考評表重新計算所有受評者的原始平均分數。`,
+  recalculateCareerArchetypes(): void {
+    const cycle = this.selectedCycle();
+    if (!cycle) return;
+    this.runConfirmed(
+      {
+        title: '重新結算職業原型',
+        scope: cycle.name,
+        message: '將依目前分數重新判定所有受評者的職業原型，並覆寫目前結果。',
+        confirmLabel: '確認重算',
+        busyLabel: '重算中…',
+        errorMessage: '重新結算失敗，結果維持原狀。請確認連線後重試。',
+        action: () => this.cycleService.recalculateCareerArchetypes(cycle.id),
+      },
+      () => '職業原型已重新結算',
     );
-    if (!confirmed) return;
+  }
 
-    this.isRecalculating.set(true);
-    try {
-      await this.cycleService.recalculateRawScores(cycleId);
-      this.snackBar.open('加總平均分數已重新結算完成！', '關閉', {
-        duration: 5000,
+  recalculateArchetypeFor(row: OverviewRow, trigger?: HTMLElement): void {
+    const cycle = this.selectedCycle();
+    if (!cycle) return;
+    this.runConfirmed<boolean>(
+      {
+        title: '重算此人職業原型',
+        scope: `${row.name} · ${cycle.name}`,
+        message: '只依此受評者目前的分數重新判定職業原型，不影響其他人。',
+        confirmLabel: '確認重算',
+        busyLabel: '重算中…',
+        errorMessage: '重算失敗，結果維持原狀。請確認連線後重試。',
+        action: () =>
+          this.cycleService.recalculateCareerArchetypeForEvaluatee(cycle.id, row.snapshot.userId),
+      },
+      (updated) =>
+        updated
+          ? `已重算「${row.name}」的職業原型`
+          : `「${row.name}」缺少可用的考評表或快照，未進行更新`,
+      trigger,
+    );
+  }
+
+  closeAndPublish(): void {
+    const cycle = this.selectedCycle();
+    if (!cycle || cycle.status === 'closed') return;
+    this.dialog
+      .open(CyclePublishConfirmDialogComponent, {
+        width: '520px',
+        maxWidth: 'calc(100vw - 32px)',
+        data: {
+          cycleId: cycle.id,
+          cycleName: cycle.name,
+          completedAssignments: cycle.completedAssignments,
+          totalAssignments: cycle.totalAssignments,
+        } satisfies CyclePublishConfirmDialogData,
+      })
+      .afterClosed()
+      .subscribe((published) => {
+        if (!published) return;
+        this.notify(`已結束並發布「${cycle.name}」`);
+        void this.loadSnapshots();
       });
-      await this.onCycleChange(cycleId);
-    } catch (error) {
-      const msg =
-        error instanceof Error ? error.message : '結算失敗，請稍後再試';
-      this.snackBar.open(`❌ ${msg}`, '關閉', { duration: 8000 });
-    } finally {
-      this.isRecalculating.set(false);
-    }
   }
 
-  /** 觸發重新結算職業原型 */
-  async recalculateCareerArchetypes(): Promise<void> {
-    const cycleId = this.selectedCycleId();
-    if (!cycleId) return;
-
-    const confirmed = window.confirm(
-      `確定要重新結算週期「${this.selectedCycle()?.name}」的職業原型嗎？\n` +
-        `此操作將依據目前分數重新判定所有受評者的職業原型。`,
-    );
-    if (!confirmed) return;
-
-    this.isRecalculatingArchetypes.set(true);
-    try {
-      await this.cycleService.recalculateCareerArchetypes(cycleId);
-      this.snackBar.open('職業原型已重新結算完成！', '關閉', {
-        duration: 5000,
+  private runConfirmed<T>(
+    data: ActionConfirmDialogData<T>,
+    successMessage: (result: T) => string,
+    restoreFocusTo?: HTMLElement,
+  ): void {
+    this.dialog
+      .open<ActionConfirmDialogComponent<T>, ActionConfirmDialogData<T>, ActionConfirmResult<T>>(
+        ActionConfirmDialogComponent,
+        { width: '520px', maxWidth: 'calc(100vw - 32px)', data },
+      )
+      .afterClosed()
+      .subscribe((outcome) => {
+        if (outcome) {
+          this.notify(successMessage(outcome.result));
+          void this.loadSnapshots();
+        }
+        if (restoreFocusTo) setTimeout(() => restoreFocusTo.focus());
       });
-      await this.onCycleChange(cycleId);
-    } catch (error) {
-      const msg =
-        error instanceof Error ? error.message : '結算失敗，請稍後再試';
-      this.snackBar.open(`❌ ${msg}`, '關閉', { duration: 8000 });
-    } finally {
-      this.isRecalculatingArchetypes.set(false);
-    }
   }
 
-  /** 觸發單一受評者的職業原型重算 */
-  async recalculateCareerArchetypeForEvaluatee(
-    card: EvaluateeCard,
-  ): Promise<void> {
-    const cycleId = this.selectedCycleId();
-    if (!cycleId) return;
-
-    const confirmed = window.confirm(
-      `確定只重算「${card.evaluateeName}」在週期「${this.selectedCycle()?.name}」的職業原型嗎？`,
-    );
-    if (!confirmed) return;
-
-    this.recalculatingEvaluateeUid.set(card.snapshot.userId);
-    try {
-      const updated =
-        await this.cycleService.recalculateCareerArchetypeForEvaluatee(
-          cycleId,
-          card.snapshot.userId,
-        );
-
-      if (updated) {
-        this.snackBar.open(
-          `已完成「${card.evaluateeName}」職業原型重算。`,
-          '關閉',
-          {
-            duration: 5000,
-          },
-        );
-      } else {
-        this.snackBar.open(
-          `「${card.evaluateeName}」缺少可用表單或快照，未進行更新。`,
-          '關閉',
-          { duration: 7000 },
-        );
-      }
-
-      await this.onCycleChange(cycleId);
-    } catch (error) {
-      const msg =
-        error instanceof Error ? error.message : '重算失敗，請稍後再試';
-      this.snackBar.open(`❌ ${msg}`, '關閉', { duration: 8000 });
-    } finally {
-      this.recalculatingEvaluateeUid.set(null);
-    }
-  }
-
-  // ── 私有輔助 ──────────────────────────────────────────────────────────────
-
-  private async fetchUserName(uid: string): Promise<string> {
-    try {
-      const userDoc = await getDoc(doc(this.firestore, 'users', uid));
-      if (userDoc.exists()) {
-        const data = userDoc.data();
-        return (data['displayName'] ?? data['name'] ?? uid) as string;
-      }
-    } catch {
-      // 無法取得，使用 uid 作為 fallback
-    }
-    return uid;
+  private notify(message: string): void {
+    this.snackBar.open(message, '關閉', { duration: 5000, verticalPosition: 'top' });
   }
 }

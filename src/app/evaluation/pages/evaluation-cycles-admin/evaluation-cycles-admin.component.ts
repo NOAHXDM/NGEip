@@ -42,7 +42,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Timestamp } from '@angular/fire/firestore';
 import { Observable } from 'rxjs';
 
-import { CycleStatus, EvaluationCycle } from '../../models/evaluation.models';
+import { EvaluationCycle } from '../../models/evaluation.models';
+import { CYCLE_STATUS_VIEW } from '../../utils/cycle-status';
 import { EvaluationCycleService } from '../../services/evaluation-cycle.service';
 import {
   completionRate,
@@ -369,16 +370,6 @@ export class UpdateDeadlineDialogComponent {
     }
   }
 }
-
-// =====================================================================
-// 狀態對應表
-// =====================================================================
-
-export const CYCLE_STATUS_VIEW: Record<CycleStatus, { label: string; icon: string; tone: string }> = {
-  active: { label: '進行中', icon: 'radio_button_checked', tone: 'approved' },
-  expired_pending: { label: '已截止，待確認', icon: 'hourglass_bottom', tone: 'pending' },
-  closed: { label: '已關閉', icon: 'lock', tone: '' },
-};
 
 // =====================================================================
 // 主頁面：考核週期管理
