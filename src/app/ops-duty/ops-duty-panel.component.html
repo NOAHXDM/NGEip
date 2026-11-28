@@ -1,65 +1,141 @@
-@if (visible()) {
-<aside class="ops-duty-panel" cdkDrag cdkDragBoundary="body" aria-label="今日維運值班面板">
+<aside
+  class="ops-duty-panel"
+  [class.collapsed]="!expanded()"
+  aria-label="今日維運值班面板"
+>
   <header class="panel-header">
-    <span class="panel-drag-area" cdkDragHandle title="拖曳以移動面板">
-      <span class="panel-title"><mat-icon>engineering</mat-icon> Ops Duty</span>
-      <span class="drag-hint" aria-hidden="true"><mat-icon>drag_indicator</mat-icon></span>
-    </span>
-    <button class="close-button" type="button" aria-label="關閉 Ops Duty 面板" (click)="close()">
+    <span class="panel-title"
+      ><mat-icon>engineering</mat-icon> 今日值班</span
+    >
+    <button
+      #closeButton
+      class="close-button"
+      type="button"
+      aria-label="收合今日值班"
+      (click)="close()"
+    >
       <mat-icon>close</mat-icon>
     </button>
   </header>
 
-  @if (loading()) {
-    <div class="panel-state" role="status">正在載入今日班表…</div>
-  } @else if (errorMessage()) {
-    <div class="panel-state panel-error" role="alert">{{ errorMessage() }}</div>
-    <button class="retry-button" type="button" (click)="refresh()">重新載入</button>
-  } @else if (roster(); as data) {
-    <div class="date-row">
-      <mat-icon>today</mat-icon>
-      <div>
-        <strong>{{ data.dateLabel }}</strong>
-        <small>{{ data.sheetName }}</small>
+  <button
+    #summaryButton
+    class="duty-summary"
+    type="button"
+    (click)="toggle()"
+    [attr.aria-expanded]="expanded()"
+    [attr.aria-label]="summaryAriaLabel()"
+    aria-controls="duty-content"
+  >
+    <mat-icon aria-hidden="true">calendar_month</mat-icon
+    ><span class="summary-text"
+      >今日值班<strong>{{ summaryText() }}</strong></span
+    ><mat-icon aria-hidden="true">{{
+      expanded() ? "expand_less" : "chevron_right"
+    }}</mat-icon>
+  </button>
+  <div id="duty-content" class="duty-content" [class.expanded]="expanded()">
+    @if (loading()) {
+      <div class="panel-state" role="status">正在載入今日班表…</div>
+    } @else if (errorMessage()) {
+      <div class="panel-state panel-error" role="alert">
+        {{ errorMessage() }}
       </div>
-    </div>
+      <button class="retry-button" type="button" (click)="refresh()">
+        重新載入
+      </button>
+    } @else if (roster(); as data) {
+      <div class="date-row">
+        <mat-icon>today</mat-icon>
+        <div>
+          <strong>{{ data.dateLabel }}</strong>
+          <small>{{ data.sheetName }}</small>
+        </div>
+      </div>
 
-    <dl class="shift-list">
-      <div>
-        <dt><span class="shift-dot early"></span>早班</dt>
-        <dd>
-          @for (name of data.earlyShift; track name; let last = $last) {
-            @if (telegramUrl(name); as url) {
-              <a class="telegram-link" [href]="url" target="_blank" rel="noopener noreferrer">{{ name }}</a>
-            } @else { {{ name }} }@if (!last) {、}
-          } @empty { 無 }
-        </dd>
-      </div>
-      <div>
-        <dt><span class="shift-dot middle"></span>中班</dt>
-        <dd>
-          @for (name of data.middleShift; track name; let last = $last) {
-            @if (telegramUrl(name); as url) {
-              <a class="telegram-link" [href]="url" target="_blank" rel="noopener noreferrer">{{ name }}</a>
-            } @else { {{ name }} }@if (!last) {、}
-          } @empty { 無 }
-        </dd>
-      </div>
-      <div>
-        <dt><span class="shift-dot oncall"></span>On-call</dt>
-        <dd>
-          @for (name of data.onCall; track name; let last = $last) {
-            @if (telegramUrl(name); as url) {
-              <a class="telegram-link" [href]="url" target="_blank" rel="noopener noreferrer">{{ name }}</a>
-            } @else { {{ name }} }@if (!last) {、}
-          } @empty { 無 }
-        </dd>
-      </div>
-    </dl>
+      <dl class="shift-list">
+        <div>
+          <dt>早班</dt>
+          <dd>
+            @for (name of data.earlyShift; track name; let last = $last) {
+              @if (telegramUrl(name); as url) {
+                <a
+                  class="telegram-link"
+                  [href]="url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >{{ name }}</a
+                >
+              } @else {
+                {{ name }}
+              }
+              @if (!last) {
+                、
+              }
+            } @empty {
+              無
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>中班</dt>
+          <dd>
+            @for (name of data.middleShift; track name; let last = $last) {
+              @if (telegramUrl(name); as url) {
+                <a
+                  class="telegram-link"
+                  [href]="url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >{{ name }}</a
+                >
+              } @else {
+                {{ name }}
+              }
+              @if (!last) {
+                、
+              }
+            } @empty {
+              無
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>On-call</dt>
+          <dd>
+            @for (name of data.onCall; track name; let last = $last) {
+              @if (telegramUrl(name); as url) {
+                <a
+                  class="telegram-link"
+                  [href]="url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >{{ name }}</a
+                >
+              } @else {
+                {{ name }}
+              }
+              @if (!last) {
+                、
+              }
+            } @empty {
+              無
+            }
+          </dd>
+        </div>
+      </dl>
 
-    <a class="source-link" [href]="data.sourceUrl" target="_blank" rel="noopener noreferrer">
-      <mat-icon>open_in_new</mat-icon> 查看資料來源
-    </a>
-  }
+      <a
+        class="source-link"
+        [href]="data.sourceUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <mat-icon>open_in_new</mat-icon> 查看資料來源
+      </a>
+    }
+    <button class="mobile-close" type="button" (click)="close()">
+      收合值班表
+    </button>
+  </div>
 </aside>
-}

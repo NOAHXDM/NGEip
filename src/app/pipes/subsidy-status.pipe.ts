@@ -7,9 +7,9 @@ import { SubsidyStatus } from '../services/subsidy.service';
 })
 export class SubsidyStatusPipe implements PipeTransform {
   private statusMap: Record<SubsidyStatus, string> = {
-    pending: 'Pending',
-    approved: 'Approved',
-    rejected: 'Rejected',
+    pending: '待審核',
+    approved: '已核准',
+    rejected: '已拒絕',
   };
 
   transform(value: SubsidyStatus): string {

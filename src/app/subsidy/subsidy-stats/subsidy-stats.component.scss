@@ -1,83 +1,148 @@
-.table-container {
-  overflow-x: auto;
-  margin-top: 1rem;
+// v10/v11 補助統計：年度在頁首、摘要用純文字數值、表格數字靠右；排行入口同級。
+.stats-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
 }
-
-mat-card {
-  overflow: hidden;
+.year-field {
+  width: 160px;
+  flex-shrink: 0;
 }
-
-mat-card-header {
-  padding: 1rem;
-  background-color: #f5f5f5;
-  border-bottom: 1px solid #e0e0e0;
+.stats-workspace {
+  background: var(--app-surface);
+  border-radius: 24px;
+  padding: 8px 24px 24px;
+  min-width: 0;
 }
-
-mat-card-content {
-  padding: 1rem;
+h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 32px 0 12px;
 }
-
-h4 {
-  margin-top: 1rem;
-  margin-bottom: 0.5rem;
-  color: #333;
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 16px 24px;
+  margin: 24px 0 0;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--app-divider);
+  dt {
+    font-size: 14px;
+    color: var(--app-secondary);
+  }
+  dd {
+    margin: 4px 0 0;
+    font-size: 22px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
 }
-
-.text-center {
-  text-align: center;
-}
-
-.text-muted {
-  color: #666;
-}
-
-mat-icon {
-  vertical-align: middle;
-}
-
-.ranking-footer {
-  background-color: #f5f5f5;
-  padding: 1.5rem;
-  border-top: 2px solid #e0e0e0;
-  margin-top: 0;
-
-  .footer-title {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
-    font-size: 1.1rem;
-    font-weight: 500;
-    color: #333;
-
-    mat-icon {
-      color: #1976d2;
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  thead th {
+    background: var(--app-background);
+    color: var(--app-secondary);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 12px 16px;
+    text-align: left;
+    &:first-child {
+      border-radius: 12px 0 0 12px;
+    }
+    &:last-child {
+      border-radius: 0 12px 12px 0;
     }
   }
+  tbody th,
+  tfoot th {
+    font-weight: 500;
+    text-align: left;
+  }
+  tbody th,
+  tbody td,
+  tfoot th,
+  tfoot td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--app-divider);
+  }
+  tfoot th,
+  tfoot td {
+    font-weight: 600;
+    border-bottom: 0;
+  }
+  // Angular 樣式封裝會提高 thead 規則權重，數值欄需明確指定
+  thead th.numeric,
+  .numeric {
+    text-align: right;
+  }
+  thead th:first-child {
+    width: 40%;
+  }
+  tr.zero {
+    color: var(--app-secondary);
+  }
+}
+.empty-note {
+  margin: 0;
+  color: var(--app-secondary);
+}
+.ranking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
 
-  .ranking-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-
-    button {
+@media (max-width: 767px) {
+  .stats-heading {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .stats-workspace {
+    padding: 0 16px 16px;
+  }
+  .summary dd {
+    font-size: 18px;
+  }
+  // 手機：每列一行，標題左、主要數值右；次要欄位以標籤附在下方
+  .stats-table {
+    thead {
+      display: none;
+    }
+    tr {
       display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.5rem 1rem;
-      transition: all 0.3s ease;
-
-      mat-icon {
-        font-size: 20px;
-        width: 20px;
-        height: 20px;
-      }
-
-      &:hover {
-        background-color: rgba(25, 118, 210, 0.1);
-        transform: translateY(-2px);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-      }
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 2px 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--app-divider);
+    }
+    tbody th,
+    tbody td,
+    tfoot th,
+    tfoot td {
+      padding: 0;
+      border: 0;
+    }
+    th[scope="row"] {
+      flex: 1 1 auto;
+    }
+    td[data-label]::before {
+      content: attr(data-label) " ";
+      color: var(--app-secondary);
+      font-size: 13px;
+    }
+    td:empty {
+      display: none;
+    }
+  }
+  .ranking-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    button {
+      width: 100%;
     }
   }
 }

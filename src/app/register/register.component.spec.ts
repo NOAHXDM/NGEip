@@ -1,0 +1,45 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Subject } from 'rxjs';
+import { UserService } from '../services/user.service';
+import {
+  SystemConfigService,
+  License,
+} from '../services/system-config.service';
+import { RegisterComponent } from './register.component';
+
+describe('RegisterComponent license and failure states', () => {
+  it('distinguishes pending license and releases busy state on error', () => {
+    const license$ = new Subject<License>();
+    const result = new Subject<void>();
+    const createUser = jasmine.createSpy().and.returnValue(result);
+    TestBed.configureTestingModule({
+      imports: [RegisterComponent],
+      providers: [
+        { provide: SystemConfigService, useValue: { license$ } },
+        { provide: UserService, useValue: { createUser } },
+        { provide: Router, useValue: { navigate: jasmine.createSpy() } },
+        { provide: MatSnackBar, useValue: { open: jasmine.createSpy() } },
+      ],
+    }).overrideComponent(RegisterComponent, { set: { template: '' } });
+    const component =
+      TestBed.createComponent(RegisterComponent).componentInstance;
+    component.registerForm.setValue({
+      email: 'test@example.test',
+      password: 'test-password',
+      name: '同仁',
+    });
+    expect(component.licenseState).toBe('loading');
+    component.register();
+    expect(createUser).not.toHaveBeenCalled();
+    license$.next({ maxUsers: 10 } as License);
+    component.register();
+    component.register();
+    expect(createUser).toHaveBeenCalledTimes(1);
+    result.error(new Error('offline'));
+    expect(component.inProgress).toBeFalse();
+    expect(component.errorMessage).toContain('建立帳號失敗');
+    expect(component.registerForm.value.name).toBe('同仁');
+  });
+});

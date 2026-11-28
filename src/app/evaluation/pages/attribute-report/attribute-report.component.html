@@ -1,0 +1,205 @@
+<header class="app-page-heading">
+  <h1>我的職場屬性報告</h1>
+  <p>理解本期表現與長期變化</p>
+</header>
+
+@if (isLoading()) {
+  <section class="report-workspace"><p class="app-empty" role="status">載入報告資料中…</p></section>
+} @else if (!hasSnapshots()) {
+  <section class="report-workspace">
+    <p class="app-empty" role="status">尚無考核歷史資料，您的屬性報告將在第一次考核結束後顯示。</p>
+  </section>
+} @else {
+  <section class="report-workspace" aria-label="本期屬性報告">
+    <div class="report-toolbar">
+      <mat-form-field appearance="outline" class="cycle-selector" subscriptSizing="dynamic">
+        <mat-label>考核週期</mat-label>
+        <mat-select [value]="selectedCycleId()" (selectionChange)="onCycleChange($event.value)">
+          @for (snapshot of allSnapshots(); track snapshot.cycleId) {
+            <mat-option [value]="snapshot.cycleId">
+              {{ getCycleLabel(snapshot.cycleId) }}{{ snapshot.status === "final" ? "（已發布）" : "（預覽）" }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <!-- 原始／校正為二選一的檢視模式，不會觸發運算 -->
+      <mat-button-toggle-group
+        class="score-mode"
+        [value]="showRawScores() ? 'raw' : 'z'"
+        (change)="showRawScores.set($event.value === 'raw')"
+        aria-label="分數模式"
+      >
+        <mat-button-toggle value="z">Z-score 校正</mat-button-toggle>
+        <mat-button-toggle value="raw">加總平均</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+
+    @if (currentSnapshot(); as snapshot) {
+      <div class="notes">
+        @if (snapshot.status === "preview") {
+          <p class="note note--warn" role="status">
+            <mat-icon aria-hidden="true">schedule</mat-icon>預覽資料 · 最終結果尚未發布
+          </p>
+        }
+        @if (snapshot.validEvaluatorCount < 5) {
+          <p class="note note--warn" role="status">
+            <mat-icon aria-hidden="true">info</mat-icon>評核人數不足（{{ snapshot.validEvaluatorCount }} 人），結果僅供參考
+          </p>
+        }
+        @if (showRawScores() && !hasRawData()) {
+          <p class="note note--error" role="alert">
+            <mat-icon aria-hidden="true">error_outline</mat-icon>此週期尚無加總平均分數，請聯繫管理者進行結算。
+          </p>
+        }
+      </div>
+
+      <h2>六大屬性{{ showRawScores() ? "（加總平均）" : "（Z-score 校正）" }}</h2>
+      <ul class="attributes" aria-label="六大屬性分數，範圍 0 到 10，6 分為及格線">
+        @for (key of attributeKeys; track key) {
+          <li class="attribute-row">
+            <span class="attr-name"
+              ><span class="attr-key">{{ key }}</span> {{ getAttributeLabel(key) }}</span
+            >
+            <span class="attr-score" [class.below-passing]="safeNum(displayAttributes()[key]) < 6">{{
+              safeScore(displayAttributes()[key])
+            }}</span>
+            <meter
+              class="attr-meter"
+              min="0"
+              max="10"
+              low="6"
+              optimum="10"
+              [value]="safeNum(displayAttributes()[key])"
+              [attr.aria-label]="getAttributeLabel(key) + ' ' + safeScore(displayAttributes()[key]) + ' 分'"
+            ></meter>
+          </li>
+        }
+      </ul>
+      <div class="scale" aria-hidden="true"><span>0</span><span class="passing">及格 6</span><span>10</span></div>
+
+      <dl class="summary">
+        <div>
+          <dt>綜合總分</dt>
+          <dd>{{ safeScore(displayTotalScore()) }}<small> / 60</small></dd>
+        </div>
+        <div>
+          <dt>有效評核人數</dt>
+          <dd>{{ snapshot.validEvaluatorCount }} 人</dd>
+        </div>
+        <div>
+          <dt>職業原型</dt>
+          <dd><app-career-archetype-badge [archetypes]="snapshot.careerArchetypes" /></dd>
+        </div>
+      </dl>
+    }
+  </section>
+}
+
+@if (!isLoading()) {
+  <!-- 漸進揭露：評語、趨勢、歷程按需展開；面板內容延遲建立，使用者歷程未展開時不讀取 Firestore -->
+  <mat-accordion class="report-details" multi>
+    @if (currentSnapshot()) {
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>評語與回饋</mat-panel-title>
+          <mat-panel-description
+            >整體評語 {{ currentComments().length }} 則 · 具體回饋 {{ feedbackInsightCount() }} 則</mat-panel-description
+          >
+        </mat-expansion-panel-header>
+        <ng-template matExpansionPanelContent>
+          @if (currentComments().length > 0 || currentFeedbackInsights().length > 0) {
+            <div #insightsScrollPanel class="insights-scroll-panel" tabindex="0" aria-label="評語與回饋內容">
+              @if (currentComments().length > 0) {
+                <h3>整體評語</h3>
+                @for (comment of currentComments(); track $index) {
+                  <div class="insight-item">
+                    <div class="feedback-meta">整體評語 {{ $index + 1 }}</div>
+                    <div class="feedback-text">{{ comment }}</div>
+                  </div>
+                }
+              }
+              @if (currentFeedbackInsights().length > 0) {
+                <h3>具體回饋</h3>
+                @for (insight of currentFeedbackInsights(); track insight.questionKey + insight.feedback + $index) {
+                  <div class="insight-item">
+                    <div class="feedback-meta">{{ insight.questionLabel }} · {{ insight.attributeLabel }}</div>
+                    <div class="feedback-text">{{ insight.feedback }}</div>
+                  </div>
+                }
+              }
+            </div>
+          } @else {
+            <p class="panel-empty">本期尚無可顯示的整體評語與具體回饋。</p>
+          }
+        </ng-template>
+      </mat-expansion-panel>
+    }
+
+    @if (hasSnapshots()) {
+    <mat-expansion-panel>
+      <mat-expansion-panel-header>
+        <mat-panel-title>歷史趨勢與職等說明</mat-panel-title>
+        <mat-panel-description>{{ trendData().length }} 個週期</mat-panel-description>
+      </mat-expansion-panel-header>
+      <ng-template matExpansionPanelContent>
+        @if (trendData().length > 0) {
+          <div class="trend-chart">
+            <app-trend-line-chart
+              [data]="trendData()"
+              [width]="560"
+              [height]="280"
+              [selectedCycleLabel]="selectedCycleId() ?? ''"
+            />
+          </div>
+          <div class="history-table-wrap">
+            <table class="history-table">
+              <caption>歷史屬性分數（0–10）{{ showRawScores() ? "· 加總平均" : "· Z-score 校正" }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">週期</th>
+                  @for (key of attributeKeys; track key) {
+                    <th scope="col" class="numeric">{{ key }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (period of trendData(); track period.cycleLabel) {
+                  <tr>
+                    <th scope="row">{{ period.cycleLabel }}</th>
+                    @for (key of attributeKeys; track key) {
+                      <td class="numeric" [attr.data-label]="key">{{ safeScore(period.scores[key]) }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="panel-empty">尚無歷史趨勢資料。</p>
+        }
+        <h3>{{ rankDescription()?.title ?? "職等達標說明" }}</h3>
+        <p class="rank-desc">{{ rankDescription()?.description ?? "職等未設定，無法顯示達標說明。" }}</p>
+      </ng-template>
+    </mat-expansion-panel>
+    }
+
+    <!-- 尚無報告時，歷程是頁面唯一內容，預設展開 -->
+    <mat-expansion-panel [expanded]="!hasSnapshots()">
+      <mat-expansion-panel-header>
+        <mat-panel-title>使用者歷程</mat-panel-title>
+        <mat-panel-description>入職至今的事件與文件</mat-panel-description>
+      </mat-expansion-panel-header>
+      <ng-template matExpansionPanelContent>
+        @if (currentUser() === undefined) {
+          <p class="panel-empty" role="status">使用者歷程載入中…</p>
+        } @else if (currentUser()?.uid; as uid) {
+          <app-user-journey-timeline [userId]="uid" [eventPermissions]="personalEventPermissions" [showHeading]="false" />
+        } @else {
+          <!-- GitHub issue #27：登入失效時給明確提示，而非空白 -->
+          <p class="panel-empty" role="alert">登入狀態已失效，請重新登入後查看使用者歷程。</p>
+        }
+      </ng-template>
+    </mat-expansion-panel>
+  </mat-accordion>
+}

@@ -1,9 +1,7 @@
-import { AsyncPipe, CurrencyPipe } from '@angular/common';
+import { AsyncPipe, DecimalPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
-import { MatCardModule } from '@angular/material/card';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatTableModule } from '@angular/material/table';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,7 +13,6 @@ import {
   UserTotalSubsidy,
   SystemSubsidySummary,
   SystemMealStats,
-  AllTopUsers,
 } from '../../services/subsidy-stats.service';
 import { UserService } from '../../services/user.service';
 import { SubsidyTypePipe } from '../../pipes/subsidy-type.pipe';
@@ -29,11 +26,9 @@ import {
   standalone: true,
   imports: [
     AsyncPipe,
-    CurrencyPipe,
-    MatCardModule,
+    DecimalPipe,
     MatSelectModule,
     MatFormFieldModule,
-    MatTableModule,
     MatTabsModule,
     MatIconModule,
     MatButtonModule,
@@ -48,7 +43,6 @@ export class SubsidyStatsComponent {
   readonly dialog = inject(MatDialog);
 
   readonly currentUser$ = this.userService.currentUser$;
-  readonly isAdmin$ = this.userService.isAdmin$;
 
   // 年度選擇器
   currentYear = new Date().getFullYear();
@@ -61,18 +55,20 @@ export class SubsidyStatsComponent {
   // 系統統計資料
   systemSubsidyStats$: Observable<SystemSubsidySummary>;
   systemMealStats$: Observable<SystemMealStats[]>;
-  topUsers$: Observable<AllTopUsers>;
 
-  // 表格欄位
-  subsidyTypeColumns = ['type', 'count', 'totalAmount', 'userCount'];
-  mealMonthColumns = [
-    'yearMonth',
-    'userCount',
-    'totalMealCount',
-    'totalAmount',
-    'averagePerUser',
+  readonly rankings: { type: RankingDialogData['type']; label: string; icon: string }[] = [
+    { type: 'laptop', label: '筆電補助', icon: 'laptop' },
+    { type: 'healthCheck', label: '健康檢查', icon: 'health_and_safety' },
+    { type: 'training', label: '訓練課程', icon: 'school' },
+    { type: 'aiTool', label: 'AI 工具', icon: 'smart_toy' },
+    { type: 'travel', label: '旅遊補助', icon: 'flight' },
+    { type: 'meal', label: '餐費補助', icon: 'restaurant' },
   ];
-  rankingColumns = ['rank', 'userId', 'count', 'totalAmount'];
+
+  /** 2026-11 → 2026/11 */
+  formatMonth(yearMonth: string): string {
+    return (yearMonth ?? '').replace('-', '/');
+  }
 
   constructor() {
     // 監聽年度變更，重新載入個人統計
@@ -93,7 +89,6 @@ export class SubsidyStatsComponent {
     this.systemMealStats$ = this.statsService.getSystemMealStatsByYear(
       this.selectedYear()
     );
-    this.topUsers$ = this.statsService.getAllTopUsers(this.selectedYear());
   }
 
   /**
@@ -113,7 +108,6 @@ export class SubsidyStatsComponent {
     // 重新載入系統統計
     this.systemSubsidyStats$ = this.statsService.getSystemAllSubsidyStats(year);
     this.systemMealStats$ = this.statsService.getSystemMealStatsByYear(year);
-    this.topUsers$ = this.statsService.getAllTopUsers(year);
   }
 
   /**
@@ -142,6 +136,8 @@ export class SubsidyStatsComponent {
   openRankingDialog(type: RankingDialogData['type']) {
     this.dialog.open(SubsidyRankingDialogComponent, {
       width: '700px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
       data: {
         type,
         year: this.selectedYear(),

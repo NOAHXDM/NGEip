@@ -1,13 +1,13 @@
 import { AsyncPipe } from '@angular/common';
 import { Component, Inject, Optional } from '@angular/core';
-import { STEPPER_GLOBAL_OPTIONS } from '@angular/cdk/stepper';
 import {
   MAT_DIALOG_DATA,
+  MatDialogClose,
   MatDialogContent,
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatStepperModule } from '@angular/material/stepper';
+import { MatButtonModule } from '@angular/material/button';
 import { Observable } from 'rxjs';
 
 import { SubsidyAuditTrail, SubsidyService } from '../../services/subsidy.service';
@@ -26,17 +26,12 @@ import { getAttachmentAuditContentLabel } from '../../utils/attachment-format';
     SubsidyStatusPipe,
     MatDialogTitle,
     MatDialogContent,
+    MatDialogClose,
+    MatButtonModule,
     MatIconModule,
-    MatStepperModule,
   ],
   templateUrl: './subsidy-history.component.html',
   styleUrl: './subsidy-history.component.scss',
-  providers: [
-    {
-      provide: STEPPER_GLOBAL_OPTIONS,
-      useValue: { displayDefaultIndicatorType: false },
-    },
-  ],
 })
 export class SubsidyHistoryComponent {
   auditTrailList$: Observable<SubsidyAuditTrail[]>;

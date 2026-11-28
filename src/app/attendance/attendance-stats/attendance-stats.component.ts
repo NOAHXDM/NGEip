@@ -1,20 +1,30 @@
-import { Component, inject, signal, ViewChild } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { MatSelectModule } from '@angular/material/select';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { AsyncPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import {
-  MatChipListbox,
-  MatChipSelectionChange,
-  MatChipsModule,
-} from '@angular/material/chips';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatTableModule } from '@angular/material/table';
 import { Timestamp } from '@angular/fire/firestore';
 
 import { format } from 'date-fns';
-import { map, Observable, of, Subscription, switchMap, take, tap } from 'rxjs';
+import {
+  catchError,
+  finalize,
+  map,
+  Observable,
+  of,
+  switchMap,
+  take,
+  tap,
+} from 'rxjs';
 
-import { AttendanceService, AttendanceType, ATTENDANCE_TYPE_LABELS } from '../../services/attendance.service';
+import {
+  AttendanceService,
+  AttendanceType,
+  ATTENDANCE_TYPE_LABELS,
+} from '../../services/attendance.service';
 import {
   UserAttendanceStatsModel,
   AttendanceStatsService,
@@ -25,16 +35,18 @@ import { UserNamePipe } from '../../pipes/user-name.pipe';
 import { UserService } from '../../services/user.service';
 import { TimezoneService } from '../../services/timezone.service';
 import { FirestoreTimestampPipe } from '../../pipes/firestore-timestamp.pipe';
+import { AttendanceSettleConfirmComponent } from './attendance-settle-confirm.component';
 
 @Component({
   selector: 'app-attendance-stats',
   standalone: true,
   imports: [
     MatButtonModule,
-    MatCardModule,
-    MatChipsModule,
+    MatSelectModule,
+    MatFormFieldModule,
     MatSnackBarModule,
-    MatTableModule,
+    MatDialogModule,
+    MatIconModule,
     AsyncPipe,
     UserNamePipe,
     FirestoreTimestampPipe,
@@ -50,13 +62,14 @@ export class AttendanceStatsComponent {
   displayedColumns: string[];
   list$?: Observable<UserAttendanceStatsModel[]>;
   listLastUpdated?: Timestamp;
-  @ViewChild(MatChipListbox) chipList?: MatChipListbox;
   quickPickOptions$: Observable<string[]>;
   quickPickOption?: string | null;
-  chipListInitialized?: Subscription;
   settlementDisabled = signal(false);
   readonly isAdmin$: Observable<boolean>;
   readonly userNamePipe = inject(UserNamePipe);
+  private readonly dialog = inject(MatDialog);
+  /** 最近一次載入的列；下載 CSV 直接使用，避免重新讀取 Firestore。 */
+  private lastRows: UserAttendanceStatsModel[] | null = null;
 
   constructor(
     private clientPreferencesService: ClientPreferencesService,
@@ -65,23 +78,23 @@ export class AttendanceStatsComponent {
     private userService: UserService,
     private systemConfigService: SystemConfigService,
     private timezoneService: TimezoneService,
-    private _snackBar: MatSnackBar
+    private _snackBar: MatSnackBar,
   ) {
     this.isAdmin$ = this.userService.isAdmin$;
     this.displayedColumns = [
       'Name',
-      ...this.attendanceService.typeList.map((item) => AttendanceType[item.value]),
+      ...this.attendanceService.typeList.map(
+        (item) => AttendanceType[item.value],
+      ),
     ];
     this.quickPickOptions$ = this.systemConfigService.license$.pipe(
       map((license) =>
         this.attendanceStatsService.getAllMonthsFromYear(
-          license.initialSettlementYear || new Date().getFullYear()
-        )
+          license.initialSettlementYear || new Date().getFullYear(),
+        ),
       ),
       map((options) =>
-        options.slice(
-          -(AttendanceStatsComponent.MAX_QUICK_PICK_OPTIONS - 1)
-        )
+        options.slice(-(AttendanceStatsComponent.MAX_QUICK_PICK_OPTIONS - 1)),
       ),
       tap((options) => {
         if (
@@ -94,33 +107,33 @@ export class AttendanceStatsComponent {
             AttendanceStatsComponent.CURRENT_QUICK_PICK_OPTION;
           this.clientPreferencesService.setPreference(
             'statQuickPickOption',
-            this.quickPickOption
+            this.quickPickOption,
           );
         }
-      })
+      }),
     );
     this.quickPickOption = this.clientPreferencesService.getPreference(
-      'statQuickPickOption'
+      'statQuickPickOption',
     );
   }
 
-  ngAfterViewChecked() {
-    if (this.chipList && !this.chipListInitialized) {
-      this.chipListInitialized = this.chipList.chipSelectionChanges.subscribe({
-        next: (change: MatChipSelectionChange) => {
-          if (change.selected) {
-            this.quickPickChanged(change.source.value);
-          }
-        },
-      });
-    }
+  readonly currentMonth = format(new Date(), 'yyyy/MM');
+  loadError = false;
+  ngOnInit() {
+    this.quickPickOptions$
+      .pipe(take(1))
+      .subscribe(() =>
+        this.quickPickChanged(this.quickPickOption || 'CURRENT'),
+      );
   }
 
   quickPickChanged(option: string) {
+    this.loadError = false;
+    this.lastRows = null;
     this.quickPickOption = option;
     this.clientPreferencesService.setPreference(
       'statQuickPickOption',
-      this.quickPickOption
+      this.quickPickOption,
     );
     this.settlementDisabled.set(option == 'CURRENT');
 
@@ -137,7 +150,12 @@ export class AttendanceStatsComponent {
             }
             this.listLastUpdated = summary.lastUpdated as Timestamp;
             return of(summary.stats);
-          })
+          }),
+          tap((rows) => (this.lastRows = rows)),
+          catchError(() => {
+            this.loadError = true;
+            return of([]);
+          }),
         );
     } else {
       this.list$ = this.attendanceStatsService
@@ -146,21 +164,61 @@ export class AttendanceStatsComponent {
           map((summary) => {
             this.listLastUpdated = undefined;
             return summary.stats;
-          })
+          }),
+          tap((rows) => (this.lastRows = rows)),
+          catchError(() => {
+            this.loadError = true;
+            return of([]);
+          }),
         );
     }
   }
 
+  settling = signal(false);
+
+  /** 顯示用的期別：本期顯示「2026/11 本期」，過去月份顯示 2026/10。 */
+  get periodLabel(): string {
+    return !this.quickPickOption ||
+      this.quickPickOption === AttendanceStatsComponent.CURRENT_QUICK_PICK_OPTION
+      ? `${this.currentMonth} 本期`
+      : this.quickPickOption.replace('-', '/');
+  }
+
+  /** 結算會覆寫該期統計，先以確認 Dialog 說明後果。 */
+  confirmSettlement() {
+    if (this.settling() || this.settlementDisabled()) return;
+    this.dialog
+      .open(AttendanceSettleConfirmComponent, {
+        data: { period: this.periodLabel },
+        width: '560px',
+        maxWidth: 'calc(100vw - 32px)',
+      })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (confirmed) this.settlement();
+      });
+  }
+
+  /** 抵銷只影響事假與加班；數值不同時才顯示抵銷前。 */
+  offsetBefore(row: any, column: string): number | null {
+    if (column !== 'PersonalLeave' && column !== 'Overtime') return null;
+    const before = row['_' + column];
+    return before != null && before !== row[column] ? before : null;
+  }
+
   settlement() {
+    if (this.settling() || this.settlementDisabled()) return;
     if (!this.quickPickOption) {
       return this.openSnackBar('請選擇月份。');
     }
 
+    this.settling.set(true);
     this.attendanceStatsService
       .updateAttendanceStatsMonthly(this.quickPickOption)
-      .pipe(take(1))
+      .pipe(take(1), finalize(() => this.settling.set(false)))
       .subscribe({
         next: () => this.openSnackBar('結算完成。'),
+        error: () => this.openSnackBar('結算失敗，請稍後再試。'),
       });
   }
 
@@ -173,43 +231,53 @@ export class AttendanceStatsComponent {
   }
 
   downloadCsv() {
-    this.list$
+    const rows$ = this.lastRows ? of(this.lastRows) : this.list$;
+    rows$
       ?.pipe(
         take(1),
         map((data) => {
           const filename = this.listLastUpdated
             ? format(
                 this.timezoneService.convertDateByClientTimezone(
-                  this.listLastUpdated
+                  this.listLastUpdated,
                 ),
-                'yyyy_MM_dd_HH_mm_ss'
+                'yyyy_MM_dd_HH_mm_ss',
               ) + '.csv'
             : format(new Date(), 'yyyy_MM_dd_HH_mm_ss') + '.csv';
-          const csvContent = this.convertToCsv(data);
+          // BOM 讓 Excel 以 UTF-8 開啟中文欄名。
+          const csvContent = '\ufeff' + this.convertToCsv(data);
           const blob = new Blob([csvContent], {
             type: 'text/csv;charset=utf-8;',
           });
           const link = document.createElement('a');
-
-          link.href = URL.createObjectURL(blob);
+          const url = URL.createObjectURL(blob);
+          link.href = url;
           link.download = filename;
           link.click();
-          URL.revokeObjectURL(link.href);
-        })
+          setTimeout(() => URL.revokeObjectURL(url));
+        }),
       )
       .subscribe();
   }
 
   getColumnLabel(column: string): string {
-    return column === 'Name' ? '姓名' : ATTENDANCE_TYPE_LABELS[AttendanceType[column as keyof typeof AttendanceType]] ?? column;
+    return column === 'Name'
+      ? '姓名'
+      : (ATTENDANCE_TYPE_LABELS[
+          AttendanceType[column as keyof typeof AttendanceType]
+        ] ?? column);
   }
 
   convertToCsv(data: UserAttendanceStatsModel[]) {
-    const headers = this.displayedColumns.map((column) => this.getColumnLabel(column)).join(',');
+    const headers = this.displayedColumns
+      .map((column) => this.getColumnLabel(column))
+      .join(',');
     const rows = data.map((row) => {
       return [
         `${this.userNamePipe.transform(row.userId)}`,
-        ...this.attendanceService.typeList.map((type) => `${row[AttendanceType[type.value]]}`),
+        ...this.attendanceService.typeList.map(
+          (type) => `${row[AttendanceType[type.value]]}`,
+        ),
       ].join(',');
     });
 

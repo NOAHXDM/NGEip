@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-17T01:10:00+08:00",
+  "title": "Design System: NGEip v10",
+  "extensions": {
+    "breakpoints": [
+      {
+        "name": "mobile",
+        "value": "767px"
+      },
+      {
+        "name": "home-single-column",
+        "value": "1199px"
+      }
+    ],
+    "shadows": [
+      {
+        "name": "work-card",
+        "value": "none",
+        "purpose": "白色工作卡片以邊界區分"
+      }
+    ]
+  },
+  "components": [],
+  "narrative": {
+    "northStar": "清楚完成企業日常工作",
+    "overview": "已核定 v10 Material 3 Expressive Azure & Blue；原羽毛標誌、白色工作面與可讀狀態。",
+    "keyCharacteristics": [
+      "48px 操作",
+      "手機三項導覽",
+      "完整詳情與歷程"
+    ],
+    "rules": [
+      {
+        "name": "資料完整規則",
+        "body": "摘要減少欄位時仍提供完整詳情與歷程。",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "保留鍵盤焦點及減少動態效果偏好"
+    ],
+    "donts": [
+      "不以假資料取代服務",
+      "不自動捲動考評回饋"
+    ]
+  }
+}

@@ -1,0 +1,106 @@
+<header class="app-page-heading page-header">
+  <div>
+    <h1>考核週期管理</h1>
+    <p>管理考核期間、指派與發布</p>
+  </div>
+  <!-- v11：桌面置於頁首右上；手機改為 Extended FAB -->
+  <button class="new-cycle" mat-flat-button type="button" (click)="openCreateDialog()">
+    <mat-icon>add</mat-icon>新增考核週期
+  </button>
+</header>
+
+@if (cycles$ | async; as cycles) {
+  <div class="cycle-surface">
+    <table class="cycle-table">
+      <thead>
+        <tr>
+          <th scope="col">週期</th>
+          <th scope="col">狀態</th>
+          <th scope="col">期間</th>
+          <th scope="col">完成率</th>
+          <th scope="col" aria-label="操作"></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (cycle of cycles; track cycle.id) {
+          <tr class="cycle-row">
+            <td class="cell-name">
+              <strong>{{ cycle.name }}</strong>
+              <small>{{ cycle.year }} · {{ cycle.type }}</small>
+            </td>
+            <td class="cell-status">
+              <span class="app-status" [class]="statusOf(cycle).tone">
+                <mat-icon aria-hidden="true">{{ statusOf(cycle).icon }}</mat-icon>
+                {{ statusOf(cycle).label }}
+              </span>
+            </td>
+            <td class="cell-period">
+              {{ periodLabel(cycle) }}
+            </td>
+            <td class="cell-progress">
+              <div class="progress-text">
+                <span class="count">{{ cycle.completedAssignments }} / {{ cycle.totalAssignments }}</span>
+                <span class="rate">{{ completionRate(cycle) }}%</span>
+              </div>
+              <mat-progress-bar
+                mode="determinate"
+                [value]="completionRate(cycle)"
+                [attr.aria-label]="cycle.name + ' 完成率 ' + completionRate(cycle) + '%'"
+              />
+            </td>
+            <td class="cell-menu">
+              <button
+                class="row-menu"
+                mat-icon-button
+                type="button"
+                [attr.data-cycle-id]="cycle.id"
+                [matMenuTriggerFor]="cycleMenu"
+                [matMenuTriggerData]="{ cycle: cycle }"
+                [attr.aria-label]="cycle.name + ' 的更多操作'"
+              >
+                <mat-icon>more_horiz</mat-icon>
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="empty-cell">目前尚無考核週期，請新增考核週期。</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+} @else {
+  <div class="loading" role="status">
+    <mat-progress-bar mode="indeterminate" />
+    <p>正在載入考核週期…</p>
+  </div>
+}
+
+<!-- v11 列操作：指派管理 → 修改截止日期 → 分隔線 → 結束並發布…（錯誤色）；已關閉停用並註明原因 -->
+<mat-menu #cycleMenu="matMenu" xPosition="before" class="app-row-menu">
+  <ng-template matMenuContent let-cycle="cycle">
+    <div class="menu-context" aria-hidden="true">
+      <strong>{{ cycle.name }}</strong>
+      <span>{{ statusOf(cycle).label }} · 截止 {{ cycle.deadline.toDate() | date: "yyyy/MM/dd" }}</span>
+    </div>
+    <button mat-menu-item (click)="openAssignmentDialog(cycle)">
+      <mat-icon>group</mat-icon>
+      <span>{{ cycle.status === "closed" ? "查看指派" : "指派管理" }}</span>
+    </button>
+    <button mat-menu-item [disabled]="cycle.status === 'closed'" (click)="openUpdateDeadlineDialog(cycle)">
+      <mat-icon>edit_calendar</mat-icon>
+      <span class="menu-label">修改截止日期@if (cycle.status === "closed") {<small>週期已關閉</small>}</span>
+    </button>
+    <mat-divider />
+    <button
+      mat-menu-item
+      class="danger-item"
+      [disabled]="cycle.status === 'closed'"
+      (click)="closeAndPublish(cycle)"
+    >
+      <mat-icon>send</mat-icon>
+      <span class="menu-label">結束並發布…@if (cycle.status === "closed") {<small>已發布</small>}</span>
+    </button>
+  </ng-template>
+</mat-menu>

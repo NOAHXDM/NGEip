@@ -1,6 +1,7 @@
+import { MealImportDialogComponent } from './meal-import-dialog.component';
 import { AsyncPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, OnInit, Inject } from '@angular/core';
+import { Component, OnInit, Inject, inject } from '@angular/core';
 import {
   FormArray,
   FormControl,
@@ -12,6 +13,7 @@ import { Timestamp } from '@angular/fire/firestore';
 import { MatButtonModule, MatIconButton } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
+  MatDialog,
   MatDialogActions,
   MatDialogContent,
   MatDialogRef,
@@ -24,7 +26,7 @@ import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatIconModule } from '@angular/material/icon';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { Observable, firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom, finalize } from 'rxjs';
 
 import {
   DailyMealRecord,
@@ -58,6 +60,9 @@ import { UserNamePipe } from '../../../pipes/user-name.pipe';
   styleUrl: './meal-daily-form.component.scss',
 })
 export class MealDailyFormComponent implements OnInit {
+  private readonly importDialog = inject(MatDialog);
+  saving = false;
+  saveError = '';
   mealForm = new FormGroup({
     date: new FormControl(new Date(), [Validators.required]),
     meals: new FormArray<FormGroup>([]),
@@ -77,7 +82,11 @@ export class MealDailyFormComponent implements OnInit {
     private http: HttpClient,
     private snackBar: MatSnackBar,
     @Inject(MAT_DIALOG_DATA)
-    protected data: { title: string; record?: DailyMealRecord; readOnly?: boolean }
+    protected data: {
+      title: string;
+      record?: DailyMealRecord;
+      readOnly?: boolean;
+    },
   ) {
     this.userList$ = this.userService.list$;
     this.isAdmin$ = this.userService.isAdmin$;
@@ -138,10 +147,17 @@ export class MealDailyFormComponent implements OnInit {
   }
 
   onSave() {
-    if (this.mealForm.invalid || this.mealsArray.length === 0) {
+    if (
+      this.saving ||
+      this.data.readOnly ||
+      this.mealForm.invalid ||
+      this.mealsArray.length === 0
+    ) {
       return;
     }
 
+    this.saving = true;
+    this.saveError = '';
     const formValue = this.mealForm.value;
     const date = formValue.date as Date;
     const dateId = this.mealService.formatDateId(date);
@@ -158,23 +174,27 @@ export class MealDailyFormComponent implements OnInit {
     const dailyTotal = this.calculateTotal();
 
     const recordData: Omit<DailyMealRecord, 'id' | 'createdAt' | 'updatedAt'> =
-    {
-      date: Timestamp.fromDate(date),
-      dayOfWeek,
-      meals,
-      dailyTotal,
-      userIds,
-    };
+      {
+        date: Timestamp.fromDate(date),
+        dayOfWeek,
+        meals,
+        dailyTotal,
+        userIds,
+      };
 
-    this.mealService.saveDailyMeal(dateId, recordData).subscribe({
-      next: () => {
-        this.dialogRef.close('每日餐費記錄已成功儲存！');
-      },
-      error: (error) => {
-        console.error('Error saving meal record:', error);
-        this.dialogRef.close('儲存餐費記錄失敗。');
-      },
-    });
+    this.mealService
+      .saveDailyMeal(dateId, recordData)
+      .pipe(finalize(() => (this.saving = false)))
+      .subscribe({
+        next: () => {
+          this.dialogRef.close('每日餐費記錄已成功儲存！');
+        },
+        error: (error) => {
+          console.error('Error saving meal record:', error);
+          this.saveError =
+            '儲存餐費記錄失敗，輸入已保留；請確認紀錄狀態後重試。';
+        },
+      });
   }
 
   onCancel() {
@@ -186,7 +206,16 @@ export class MealDailyFormComponent implements OnInit {
    * @param applyLimit 是否套用 $150 金額限制
    */
   async onImportFromSheet(applyLimit: boolean = true) {
-    const gid = prompt('請輸入 Google Sheet GID:');
+    if (this.data.readOnly) return;
+    const gid = await firstValueFrom(
+      this.importDialog
+        .open(MealImportDialogComponent, {
+          data: applyLimit,
+          width: '560px',
+          maxWidth: 'calc(100vw - 32px)',
+        })
+        .afterClosed(),
+    );
     if (!gid || !gid.trim()) {
       return;
     }
@@ -197,7 +226,9 @@ export class MealDailyFormComponent implements OnInit {
       this.snackBar.open(`正在匯入資料${limitText}...`, '', { duration: 2000 });
 
       // 呼叫 Google Sheets API
-      const response = await firstValueFrom(this.http.get(url, { responseType: 'text' }));
+      const response = await firstValueFrom(
+        this.http.get(url, { responseType: 'text' }),
+      );
 
       // 解析回應（Google Sheets 回傳的是 JSONP 格式）
       const jsonData = this.parseGoogleSheetsResponse(response);
@@ -215,13 +246,15 @@ export class MealDailyFormComponent implements OnInit {
       const selectedDateStr = this.formatDateId(selectedDate);
 
       // 過濾出符合選擇日期的訂單
-      const matchedOrders = orders.filter(order => order.date === selectedDateStr);
+      const matchedOrders = orders.filter(
+        (order) => order.date === selectedDateStr,
+      );
 
       if (matchedOrders.length === 0) {
         this.snackBar.open(
           `未找到日期 ${selectedDateStr} 的訂單資料，共找到 ${orders.length} 筆其他日期的資料`,
           '',
-          { duration: 5000 }
+          { duration: 5000 },
         );
         return;
       }
@@ -237,13 +270,17 @@ export class MealDailyFormComponent implements OnInit {
       this.snackBar.open(
         `成功匯入 ${matchedOrders.length} 筆 ${selectedDateStr} 的資料${limitText}`,
         '',
-        { duration: 3000 }
+        { duration: 3000 },
       );
     } catch (error) {
       console.error('匯入失敗:', error);
-      this.snackBar.open('匯入失敗，請確認 Sheet ID 是否正確且具有公開存取權限', '', {
-        duration: 5000
-      });
+      this.snackBar.open(
+        '匯入失敗，請確認 Sheet ID 是否正確且具有公開存取權限',
+        '',
+        {
+          duration: 5000,
+        },
+      );
     }
   }
 
@@ -292,7 +329,10 @@ export class MealDailyFormComponent implements OnInit {
    * @param jsonData Google Sheets API 回傳的 JSON 資料
    * @param applyLimit 是否套用 $150 金額限制
    */
-  private parseSheetData(jsonData: any, applyLimit: boolean = true): Array<{
+  private parseSheetData(
+    jsonData: any,
+    applyLimit: boolean = true,
+  ): Array<{
     date: string;
     userName: string;
     orderContent: string;
@@ -317,8 +357,7 @@ export class MealDailyFormComponent implements OnInit {
 
     // 第一列：日期與備註
     const dateRow = rows[0];
-    // 第二列：餐廳備註
-    const restaurantRow = rows[1];
+    // 第二列為餐廳備註，解析時略過
     // 第三列開始：訂餐資料
     const orderRows = rows.slice(2);
 
@@ -350,7 +389,7 @@ export class MealDailyFormComponent implements OnInit {
           date = new Date(
             parseInt(dateMatch[1]),
             parseInt(dateMatch[2]) - 1,
-            parseInt(dateMatch[3])
+            parseInt(dateMatch[3]),
           );
         }
       }
@@ -360,15 +399,16 @@ export class MealDailyFormComponent implements OnInit {
 
         // 取得對應的餐廳名稱（日期欄的下一欄）
         const restaurantCell = dateRow.c[col + 1];
-        const restaurant = restaurantCell?.v || restaurantCell?.f || '未命名店家';
+        const restaurant =
+          restaurantCell?.v || restaurantCell?.f || '未命名店家';
 
         dateColumns.push({
           col,
           date: dateStr,
           restaurant: String(restaurant).trim(),
-          nameCol: col,      // 員工名稱欄位與日期欄同欄
-          mealCol: col + 1,  // 餐點名稱欄位在日期欄的後一欄
-          priceCol: col + 2  // 價格欄位在日期欄的後兩欄
+          nameCol: col, // 員工名稱欄位與日期欄同欄
+          mealCol: col + 1, // 餐點名稱欄位在日期欄的後一欄
+          priceCol: col + 2, // 價格欄位在日期欄的後兩欄
         });
       }
     }
@@ -383,7 +423,9 @@ export class MealDailyFormComponent implements OnInit {
         const nameCell = row.c[dc.nameCol];
         if (nameCell && nameCell.v) {
           const cellStr = String(nameCell.v).trim();
-          if (['預估金額', '實際金額', '個人承擔', '公司承擔'].includes(cellStr)) {
+          if (
+            ['預估金額', '實際金額', '個人承擔', '公司承擔'].includes(cellStr)
+          ) {
             skipRow = true;
             break;
           }
@@ -418,7 +460,7 @@ export class MealDailyFormComponent implements OnInit {
               date: dc.date,
               userName: userName ? String(userName).trim() : '',
               orderContent,
-              amount
+              amount,
             });
           }
         }
@@ -432,13 +474,13 @@ export class MealDailyFormComponent implements OnInit {
    * 將訂單資料填入表單
    */
   private async populateFormWithOrders(
-    orders: Array<{ userName: string; orderContent: string; amount: number }>
+    orders: Array<{ userName: string; orderContent: string; amount: number }>,
   ) {
     const userList = await firstValueFrom(this.userList$);
 
     for (const order of orders) {
       // 根據使用者名稱查找 userId
-      const user = userList.find(u => u.name === order.userName);
+      const user = userList.find((u) => u.name === order.userName);
 
       if (!user) {
         console.warn(`找不到使用者: ${order.userName}`);
@@ -449,7 +491,7 @@ export class MealDailyFormComponent implements OnInit {
       this.addMeal({
         userId: user.uid!,
         orderContent: order.orderContent,
-        amount: order.amount
+        amount: order.amount,
       });
     }
   }

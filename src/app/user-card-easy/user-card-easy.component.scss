@@ -1,133 +1,30 @@
-.easy-card {
-  width: 100%;
-  height: 75px;
+.colleague {
+  border: 0;
+  background: transparent;
   display: flex;
-  flex-direction: row;
-  margin-bottom: 5px;
-  border: #c4c6d0 1px solid;
-  border-radius: 11px;
-  font-size: 14px;
-}
-
-mat-icon {
-  min-width: 18px;
-  width: 18px;
-  height: 18px;
-  text-align: center;
-  margin-right: 5px;
-  font-size: 18px;
-  color: #98b6d8;
-}
-
-.easy-card-left {
-  width: 20%;
-  display: flex;
-  justify-content: center;
+  gap: 16px;
   align-items: center;
-  position: relative;
-
-  .circle {
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    background-color: #ced6eb;
-    color: white;
-    font-weight: bold;
-    font-size: 20px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
-
-  .name {
-    position: absolute;
-    bottom: -11%;
-    color: #000;
-  }
+  width: 100%;
+  text-align: left;
+  color: var(--app-text);
+  padding: 16px 0;
+  border-radius: 12px;
 }
-
-.easy-card-middle {
-  width: 60%;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  padding: 5px 5px;
-
-  .email,
-  .phone,
-  .job,
-  .job-rank,
-  .job-title {
-    height: 18px;
-    color: #666;
-    display: flex;
-    align-items: center;
-
-    mat-icon {
-      flex-shrink: 0;
-    }
-
-    .info-job {
-      display: flex;
-
-      mat-icon:last-of-type {
-        margin-right: 0;
-      }
-
-      .job-title {
-        width: 114px;
-        overflow: hidden;
-        line-height: 18px;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-      }
-    }
-  }
-  .email {
-    span {
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-    }
-  }
-}
-
-.easy-card-right {
-  width: 20%;
-  padding: 5px 0px 5px 0px;
-
-  .work-from-home {
-    height: 18px;
-    font-weight: bold;
-  }
-
-  .local_cafe-layout {
-    height: 18px;
-    width: 18px;
-    margin-top: 26.11px;
-  }
-}
-
-.telegram-icon-link {
-  display: inline-grid;
-  flex: 0 0 auto;
-  width: 17px;
-  height: 17px;
-  margin-left: 7px;
-  color: #229ed9;
+img,
+.avatar {
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
+  object-fit: cover;
+}
+.avatar {
+  display: grid;
   place-items: center;
-
-  svg {
-    width: 17px;
-    height: 17px;
-    fill: currentColor;
-  }
-
-  &:hover,
-  &:focus-visible {
-    color: #087eaf;
-    outline: 2px solid rgb(34 158 217 / 35%);
-    outline-offset: 2px;
-  }
+  color: var(--app-primary);
+  background: var(--app-tonal);
+}
+small {
+  display: block;
+  font-size: 14px;
+  color: var(--app-secondary);
 }

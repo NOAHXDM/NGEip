@@ -1,0 +1,401 @@
+[
+  {
+    "route": "/CodeLab",
+    "file": "src/app/codelab/codelab.component.html",
+    "sha256": "755f0e537d1cd2c344f541cb632b511e0fd83c23cc6eca1636a04818a3efaae0",
+    "handlers": [
+      "forgotPassword()",
+      "login()",
+      "logout()",
+      "register()"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/CodeLab",
+    "file": "src/app/codelab/codelab.component.ts",
+    "sha256": "c0f42a3532416e0c8f73bcf59376d5d7b3c903ffbd791c9d980c75ccd0b8d56d",
+    "handlers": [],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/Users",
+    "file": "src/app/user-list/user-list.component.html",
+    "sha256": "b490d98b9e67369543463b6a4924934655eef436d9b6f97b26d650385ffe6475",
+    "handlers": [
+      "openUserProfileDialog(element)"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/Users",
+    "file": "src/app/user-list/user-list.component.ts",
+    "sha256": "80c14102dd07bbccdfaaa5cde766250062581b5db22c5f1a3d3563b512bc6520",
+    "handlers": [],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/Users",
+    "file": "src/app/user-profile/user-profile.component.html",
+    "sha256": "7fafd4cd9158c7bdd0138eab9420911039f18e45ee12d4941926cc5d9171a839",
+    "handlers": [
+      "advancedFieldsUpdate()",
+      "avatarUploading() ? null : avatarInput.click()",
+      "disableNotifications()",
+      "enableNotifications()",
+      "leaveTransaction()",
+      "normalFieldsUpdate()",
+      "onAvatarSelected($event)",
+      "settlement()"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/SystemConfig",
+    "file": "src/app/system-config/system-config.component.html",
+    "sha256": "1d6d4a929e08832d4bc0c4700798b1f1d37cfa6cbf3a23fd0e2f87069906a837",
+    "handlers": [
+      "updateLicense()"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/SystemConfig",
+    "file": "src/app/system-config/system-config.component.ts",
+    "sha256": "58fc68630f249f209bdd1408294305c8fc3ab4f10f46808670e7e1e887c50073",
+    "handlers": [],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/MyProfile",
+    "file": "src/app/user-profile/user-profile.component.html",
+    "sha256": "7fafd4cd9158c7bdd0138eab9420911039f18e45ee12d4941926cc5d9171a839",
+    "handlers": [
+      "advancedFieldsUpdate()",
+      "avatarUploading() ? null : avatarInput.click()",
+      "disableNotifications()",
+      "enableNotifications()",
+      "leaveTransaction()",
+      "normalFieldsUpdate()",
+      "onAvatarSelected($event)",
+      "settlement()"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/MyProfile",
+    "file": "src/app/user-profile/user-profile.component.ts",
+    "sha256": "66252bb353f7a072518340bd586203c1c7a83ebe9233af37b8279ed0f853f952",
+    "handlers": [],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/MyProfile",
+    "file": "src/app/services/subsidy-limit.service.ts",
+    "sha256": "f23572daa167a15a0a1e1d9b0528ac6e62c98e2018f00bc2b371cb8f802557b1",
+    "handlers": [],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/Subsidy/List",
+    "file": "src/app/subsidy/subsidy-list/subsidy-list.component.html",
+    "sha256": "dfda4098bc266fec9cb04b54905c08f8b8763deb53e004d19ce68b094728ba46",
+    "handlers": [
+      "clearFilters()",
+      "onTypeFilterChange($event.value)",
+      "openEditApplicationDialog(element)",
+      "openHistoryDialog(element)",
+      "openInstallmentDialog(element)",
+      "openNewApplicationDialog()",
+      "openStatusChangeDialog(element, 'approved')",
+      "openStatusChangeDialog(element, 'rejected')",
+      "toggleFilterPanel()"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/Subsidy/List",
+    "file": "src/app/subsidy/subsidy-application/subsidy-application.component.ts",
+    "sha256": "1f3c55085a9e95135c7f3a4fe94b82f216d350dff01038fa62253cee16f6005d",
+    "handlers": [],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/Subsidy/List",
+    "file": "src/app/subsidy/subsidy-application/subsidy-application.component.html",
+    "sha256": "03551139d32cd7a8938c10bd6bf404da4a75b18783818727428240ac1d27e788",
+    "handlers": [
+      "onSubmit()"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/Subsidy/List",
+    "file": "src/app/subsidy/subsidy-status-change/subsidy-status-change.component.html",
+    "sha256": "b0f4f795985c35a5970b0993ad3f66b9a6a26b227b47879e5c5a06bac9ac1f89",
+    "handlers": [
+      "updateStatus()"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/Subsidy/List",
+    "file": "src/app/subsidy/laptop-installment-dialog/laptop-installment-dialog.component.ts",
+    "sha256": "8a0a1cb6d171197c0f94b3ebc81b2b5b39639ff8606e4748a6239f66f675d5dc",
+    "handlers": [],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/Subsidy/List",
+    "file": "src/app/subsidy/laptop-installment-dialog/laptop-installment-dialog.component.html",
+    "sha256": "b8dbf4c78af3ebadf5404d3c26a30b0520c844d68b6a398839f9b13cf77750c6",
+    "handlers": [
+      "recordCustomInstallment()",
+      "recordNextInstallment()"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/Subsidy/List",
+    "file": "src/app/subsidy/subsidy-history/subsidy-history.component.html",
+    "sha256": "adcf20ecd93968b2527ddcc00d6a25efd297f19a7c612640bd9fb97576644437",
+    "handlers": [],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/Subsidy/Stats",
+    "file": "src/app/subsidy/subsidy-stats/subsidy-stats.component.html",
+    "sha256": "dc6dedc2170b1562a885aa537a8fe332b8c4c0edfb48ed485a57e32dd409b4ff",
+    "handlers": [
+      "onYearChange($event.value)",
+      "openRankingDialog('aiTool')",
+      "openRankingDialog('healthCheck')",
+      "openRankingDialog('laptop')",
+      "openRankingDialog('meal')",
+      "openRankingDialog('training')",
+      "openRankingDialog('travel')"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/Subsidy/Stats",
+    "file": "src/app/subsidy/subsidy-ranking-dialog/subsidy-ranking-dialog.component.html",
+    "sha256": "03898fa80b13f9c4d4ca36b138fdbb313b965c736670d9d8ba3152c9385d9a4f",
+    "handlers": [],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/Subsidy/Meals",
+    "file": "src/app/subsidy/meal-subsidy/meal-list/meal-list.component.html",
+    "sha256": "f1cf34c345a23eaf953008521ee153a90db678c59e787bf58bff8a8e5cc0268a",
+    "handlers": [
+      "clearFilters()",
+      "loadCurrentMonthMeals()",
+      "loadCurrentWeekMeals()",
+      "navigateToUserStats()",
+      "openEditMealDialog(element)",
+      "openNewMealDialog()",
+      "openViewMealDialog(element)",
+      "toggleFilterPanel()"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/Subsidy/Meals",
+    "file": "src/app/subsidy/meal-subsidy/meal-daily-form/meal-daily-form.component.html",
+    "sha256": "f104e58604e2b79d85c3cf63e8122e22f9c1863cc2d07860d48f9ed01e030193",
+    "handlers": [
+      "addMeal()",
+      "onCancel()",
+      "onImportFromSheet(false)",
+      "onImportFromSheet(true)",
+      "onSave()",
+      "removeMeal(i)"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/Subsidy/Meals",
+    "file": "src/app/subsidy/meal-subsidy/meal-daily-form/meal-daily-form.component.ts",
+    "sha256": "cb5a025407bc2aa9f9229e22daf6fc4072f5dd4b40ba01ad37986eecb57d3024",
+    "handlers": [],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/Subsidy/Meals/MyStats",
+    "file": "src/app/subsidy/meal-subsidy/user-meal-stats/user-meal-stats.component.html",
+    "sha256": "49d73bf4cfa329cc8791a53e1ec7dd6d83a0d22ad0675f02a6268891c14b61e4",
+    "handlers": [
+      "navigateToMealList()",
+      "openMonthDetails(element)"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/Subsidy/Meals/MyStats",
+    "file": "src/app/subsidy/meal-subsidy/month-details-dialog/month-details-dialog.component.html",
+    "sha256": "0eaa0c1ad0f85a44ea0a172dd9c3d01c26d48512d2f41c5a64437d3355579bc5",
+    "handlers": [],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/evaluation/tasks",
+    "file": "src/app/evaluation/pages/evaluation-tasks/evaluation-tasks.component.ts",
+    "sha256": "89bcbfc32991c3550bcdd6d7ec5ef7864ce5f0da6556763a8c6fe3d0c288ae1f",
+    "handlers": [
+      "navigateToForm(item.assignment.id)",
+      "viewSubmittedForm(item)"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/evaluation/tasks/:assignmentId/form",
+    "file": "src/app/evaluation/pages/evaluation-form/evaluation-form.component.ts",
+    "sha256": "224ae2ea99eeec2ce13e61e48e7d89dfdbb889e0fcb976ff0d481fd601112f97",
+    "handlers": [
+      "goBack()",
+      "submit()"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/evaluation/tasks/:assignmentId/form",
+    "file": "src/app/evaluation/components/evaluation-form-questions/evaluation-form-questions.component.ts",
+    "sha256": "106a1a3c953d305c085d176d0689797c0b13e74643bd9a5814f2fa4eb703a269",
+    "handlers": [
+      "onScoreChange(question.key, $event.value)"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/evaluation/my-report",
+    "file": "src/app/evaluation/pages/attribute-report/attribute-report.component.ts",
+    "sha256": "473641def65c0759954678515ada5f2ea883f8f81399c3b83e71d60c307f7f28",
+    "handlers": [
+      "onCycleChange($event.value)",
+      "showRawScores.set($event.checked)"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/evaluation/my-report",
+    "file": "src/app/journey-timeline/components/user-journey-timeline.component.html",
+    "sha256": "08962cb50d730e4e99e41f32c0010475bda36199462c42121b33fa14a97cce28",
+    "handlers": [
+      "deleteEvent(item.event)",
+      "loadMore()",
+      "openCreate()",
+      "openEdit(item.event)",
+      "reload()"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/evaluation/admin/cycles",
+    "file": "src/app/evaluation/pages/evaluation-cycles-admin/evaluation-cycles-admin.component.ts",
+    "sha256": "dcc4fb3e5743e000cc13da95833f46ad261b3a1891e5f864a3bafa2cfde6cc24",
+    "handlers": [
+      "closeAndPublish(cycle)",
+      "openAssignmentDialog(cycle)",
+      "openCreateDialog()",
+      "openUpdateDeadlineDialog(cycle)",
+      "submit()"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/evaluation/admin/cycles",
+    "file": "src/app/evaluation/pages/evaluation-cycles-admin/assignment-management-dialog.component.ts",
+    "sha256": "73e646f638949d1a80043a3c247963dba0ebea456f2c68ba9a946aefd42eb58b",
+    "handlers": [
+      "addAssignments()",
+      "deleteAssignment(row.id)",
+      "generateRandomPreview()",
+      "removePreviewEvaluatee(row)",
+      "saveRandomPreview()",
+      "updatePreviewEvaluators(row, $event.value)"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "route": "/evaluation/admin/overview",
+    "file": "src/app/evaluation/pages/evaluation-overview-admin/evaluation-overview-admin.component.ts",
+    "sha256": "2eb3aa5fabf4255efd01976c524b2ce6f8076368b8ddf0b9e61366e595bebc8f",
+    "handlers": [
+      "closeAndPublish()",
+      "onCycleChange($event.value)",
+      "rankingViewEnabled.set($event.checked)",
+      "recalculateCareerArchetypeForEvaluatee(card)",
+      "recalculateCareerArchetypes()",
+      "recalculateRawScores()",
+      "showRawScores.set($event.checked)",
+      "sortField.set($event.value)",
+      "toggleExpandCard(card)",
+      "toggleSortOrder()"
+    ],
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b"
+  },
+  {
+    "file": "src/app/services/attendance.service.ts",
+    "route": "本次變動與依賴",
+    "sha256": "83cdfe0b6c62c670cd551d6e9dbaed9555620d52ce542936b612a9d4c34816c9",
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b",
+    "handlers": []
+  },
+  {
+    "file": "src/app/attendance/attendance-stats/attendance-stats.component.ts",
+    "route": "本次變動與依賴",
+    "sha256": "5176f824cb6c5003291fdae39c86cbd076a8237ebc1914320b742d40dad77667",
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b",
+    "handlers": []
+  },
+  {
+    "file": "src/app/attendance/attendance-stats/attendance-stats.component.html",
+    "route": "本次變動與依賴",
+    "sha256": "092dc99f3ada4468c314e31bc40516fd989a32ddbecf7bb3ef8725280fbf6fd5",
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b",
+    "handlers": [
+      "downloadCsv()",
+      "settlement()"
+    ]
+  },
+  {
+    "file": "src/app/evaluation/components/evaluation-form-preview-dialog/evaluation-form-preview-dialog.component.ts",
+    "route": "本次變動與依賴",
+    "sha256": "dcbfb804c0ecf86351211f91b59d3eece704cbb3a2a9e5e23314813f5ca5857f",
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b",
+    "handlers": [
+      "load()"
+    ]
+  },
+  {
+    "file": "src/app/evaluation/components/evaluation-form-preview-dialog/evaluation-form-preview-dialog.component.spec.ts",
+    "route": "本次變動與依賴",
+    "sha256": "aae6dcb7b7b020865dc67e570354d2c299c6beaeb77ad87eb7a3916740bd1e7e",
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b",
+    "handlers": []
+  },
+  {
+    "file": "src/app/evaluation/services/evaluation-form.service.ts",
+    "route": "本次變動與依賴",
+    "sha256": "236a148d74bb1d38e90b2cb6f2f1b0881de963f8e6e53f4a42b0d1a7bcba4366",
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b",
+    "handlers": []
+  },
+  {
+    "file": "src/app/attendance/attendance.component.html",
+    "route": "本次變動與依賴",
+    "sha256": "0da999412a47c28f256a36782b1cdbc48d50893dc5b6c1b44ed1c4e4a56ec1ba",
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b",
+    "handlers": [
+      "save()"
+    ]
+  },
+  {
+    "file": "src/app/attendance/attendance.component.ts",
+    "route": "本次變動與依賴",
+    "sha256": "20213c554f60e9bb04c9dc6dced3e2fbf662b8c1330274861ee049a8f8f11dcb",
+    "commit": "0a31fb3a90b12736c6cfe85a86b51b811b68943b",
+    "handlers": []
+  }
+]

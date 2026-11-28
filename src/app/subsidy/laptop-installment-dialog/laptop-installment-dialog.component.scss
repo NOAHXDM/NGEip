@@ -1,5 +1,121 @@
-
-.table-container {
-  max-height: 400px;
-  overflow: auto;
+.dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding-right: 12px;
+  h2 {
+    padding-bottom: 0;
+  }
+}
+.subtitle {
+  margin: 0 24px;
+  color: var(--app-secondary);
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 8px 0 16px;
+  dt {
+    font-size: 13px;
+    color: var(--app-secondary);
+  }
+  dd {
+    margin: 2px 0 0;
+    font-size: 17px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.progress {
+  height: 8px;
+  border-radius: 4px;
+  background: #e1e9f4;
+  overflow: hidden;
+  span {
+    display: block;
+    height: 100%;
+    min-width: 8px;
+    border-radius: 4px;
+    background: var(--app-primary);
+  }
+}
+.progress-caption {
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--app-secondary);
+}
+.rule {
+  margin: 12px 0 16px;
+  font-size: 13px;
+  color: var(--app-secondary);
+}
+.done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--app-approved-bg);
+  color: var(--app-approved);
+}
+.installments {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  th {
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--app-secondary);
+    background: var(--app-background);
+    padding: 10px 12px;
+  }
+  td {
+    padding: 12px;
+    border-bottom: 1px solid var(--app-divider);
+  }
+  .numeric {
+    text-align: right;
+  }
+  .empty {
+    text-align: center;
+    color: var(--app-secondary);
+  }
+}
+@media (max-width: 599px) {
+  .stats dd {
+    font-size: 15px;
+  }
+  .installments thead {
+    display: none;
+  }
+  .installments tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--app-divider);
+  }
+  .installments td {
+    padding: 0;
+    border: 0;
+  }
+  .installments td[data-label="收款日期"],
+  .installments td[data-label="記錄人"] {
+    font-size: 13px;
+    color: var(--app-secondary);
+  }
+  .installments td[data-label="記錄人"]::before {
+    content: "記錄人 ";
+  }
+  mat-dialog-actions {
+    flex-direction: column-reverse;
+    align-items: stretch !important;
+    button {
+      width: 100%;
+      margin: 0 !important;
+    }
+  }
 }

@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from './guards/admin.guard';
 import { authGuard, noAuthGuard } from './guards/auth.guard';
 import { HomeComponent } from './home/home.component';
 import { LayoutComponent } from './layout/layout.component';
@@ -17,7 +18,11 @@ export const routes: Routes = [
     children: [
       { path: '', component: HomeComponent },
       { path: 'MyProfile', component: UserProfileComponent },
-      { path: 'SystemConfig', component: SystemConfigComponent },
+      {
+        path: 'SystemConfig',
+        component: SystemConfigComponent,
+        canActivate: [adminGuard],
+      },
       { path: 'Users', component: UserListComponent },
       {
         path: 'Subsidy',

@@ -1,12 +1,15 @@
 /* You can add global styles to this file, and also import other style files */
-@use '@angular/material' as mat;
+@use "@angular/material" as mat;
 @use "bootstrap/scss/bootstrap";
+@use "./app/user-profile/user-profile-sections";
 
 // Customize the entire app. Change :root to your selector if you want to scope the styles.
 :root {
-  @include mat.badge-overrides((
-    background-color: cadetblue,
-  ));
+  @include mat.badge-overrides(
+    (
+      background-color: cadetblue,
+    )
+  );
 }
 
 // Fix for mat-icon color attribute in Angular Material 20 (M3 theme)
@@ -27,7 +30,10 @@ mat-icon[color="warn"] {
 }
 
 mat-icon[color="disabled"] {
-  --mat-icon-color: var(--mat-sys-on-surface-variant, rgba(0, 0, 0, 0.38)) !important;
+  --mat-icon-color: var(
+    --mat-sys-on-surface-variant,
+    rgba(0, 0, 0, 0.38)
+  ) !important;
   color: var(--mat-sys-on-surface-variant, rgba(0, 0, 0, 0.38)) !important;
   opacity: 0.38;
 }
@@ -42,3 +48,268 @@ body {
 }
 
 @import "@ng-matero/extensions/prebuilt-themes/azure-blue.css";
+
+/* v10 Azure & Blue semantic tokens. */
+:root {
+  --app-primary: #005cbb;
+  --app-tonal: #d8e8ff;
+  --app-background: #f3f7fd;
+  --app-surface: #fff;
+  --app-text: #172b46;
+  --app-secondary: #52647b;
+  --app-outline: #748399;
+  --app-divider: #dce5f1;
+  --app-error: #ba1a1a;
+  --app-approved: #17613c;
+  --app-approved-bg: #d8f2e1;
+  --app-pending: #725300;
+  --app-pending-bg: #fff0cf;
+  --mat-sys-primary: var(--app-primary);
+  --mat-sys-primary-container: var(--app-tonal);
+  --mat-sys-on-surface: var(--app-text);
+  --mat-sys-on-surface-variant: var(--app-secondary);
+  --mat-sys-surface: var(--app-surface);
+  --mat-sys-surface-container-low: var(--app-background);
+  --mat-sys-outline: var(--app-outline);
+  --mat-sys-outline-variant: var(--app-divider);
+  --mat-sys-body-large-font: "Noto Sans TC", "PingFang TC", sans-serif;
+  --mat-sys-body-medium-font: "Noto Sans TC", "PingFang TC", sans-serif;
+  --mat-sys-label-large-font: "Noto Sans TC", "PingFang TC", sans-serif;
+  @include mat.button-overrides(
+    (
+      filled-container-height: 48px,
+      outlined-container-height: 48px,
+      text-container-height: 48px,
+      protected-container-height: 48px,
+    )
+  );
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: 12px,
+    )
+  );
+  @include mat.dialog-overrides(
+    (
+      container-shape: 24px,
+    )
+  );
+  @include mat.card-overrides(
+    (
+      elevated-container-color: #fff,
+      outlined-container-color: #fff,
+      elevated-container-elevation: none,
+    )
+  );
+}
+body {
+  background: var(--app-background);
+  color: var(--app-text);
+  font-family: "Noto Sans TC", "PingFang TC", sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+::selection {
+  background: var(--app-tonal);
+  color: var(--app-text);
+}
+input,
+textarea {
+  caret-color: var(--app-primary);
+}
+:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+a {
+  text-underline-offset: 3px;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+button {
+  touch-action: manipulation;
+}
+.mat-mdc-menu-item {
+  min-height: 48px !important;
+}
+.mat-mdc-dialog-content {
+  overflow-wrap: anywhere;
+}
+.mat-mdc-dialog-actions {
+  flex-shrink: 0;
+  gap: 8px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom)) !important;
+}
+.mat-mdc-tab-body-content {
+  overflow-x: hidden !important;
+}
+.mat-mdc-card {
+  --mdc-outlined-card-container-shape: 24px;
+  --mdc-elevated-card-container-shape: 24px;
+}
+.app-page-heading {
+  margin: 0 0 24px;
+}
+.app-page-heading h1 {
+  font-size: 36px;
+  line-height: 1.3;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+.app-page-heading p {
+  margin: 0;
+  color: var(--app-secondary);
+}
+.app-surface {
+  background: var(--app-surface);
+  border-radius: 24px;
+  padding: 24px;
+  min-width: 0;
+}
+.app-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  white-space: nowrap;
+  color: var(--app-secondary);
+  background: var(--app-background);
+}
+.app-status .mat-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
+.app-status.approved {
+  color: var(--app-approved);
+  background: var(--app-approved-bg);
+}
+.app-status.pending {
+  color: var(--app-pending);
+  background: var(--app-pending-bg);
+}
+.app-status.rejected {
+  color: var(--app-error);
+  background: #ffedea;
+}
+.app-empty {
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--app-secondary);
+}
+@media (max-width: 767px) {
+  .app-page-heading h1 {
+    font-size: 30px;
+  }
+  .app-surface {
+    padding: 16px;
+  }
+  .cdk-overlay-pane {
+    max-width: calc(100vw - 32px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+// 共用底部面板：手機版 Dialog 改由底部滑出（出勤篩選、補助篩選、餐費月明細）。
+@media (max-width: 767px) {
+  .cdk-overlay-pane.app-bottom-sheet-panel {
+    align-self: flex-end;
+    margin-bottom: env(safe-area-inset-bottom);
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .app-bottom-sheet-panel .mat-mdc-dialog-surface {
+    border-radius: 24px 24px 0 0;
+  }
+}
+
+@media (max-width: 767px) {
+  :is(app-subsidy-list, app-meal-list)
+    table.mat-mdc-table
+    > tbody {
+    display: block;
+    width: 100%;
+  }
+}
+
+.mat-mdc-card {
+  background: var(--app-surface);
+}
+
+app-layout .mat-mdc-card {
+  background-color: var(--app-surface);
+}
+
+// v12 個人資料：分頁改為底線樣式（見元件樣式），不再使用膠囊底色。
+app-user-profile .profile-tabs .mdc-tab { min-width: auto; padding-inline: 20px; }
+
+// v11 補助申請：分頁維持底線樣式；「⋯」選單以表頭重述對象，危險項目用錯誤色。
+app-subsidy-list .subsidy-tabs .mdc-tab { min-width: auto; padding-inline: 20px; }
+.subsidy-row-menu.mat-mdc-menu-panel,
+.app-row-menu.mat-mdc-menu-panel { min-width: 240px; max-width: 320px; border-radius: 16px; }
+.subsidy-row-menu .menu-context,
+.app-row-menu .menu-context {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px 10px;
+  border-bottom: 1px solid var(--app-divider);
+  margin-bottom: 4px;
+  font-size: 14px;
+  color: var(--app-secondary);
+}
+.subsidy-row-menu .menu-context strong,
+.app-row-menu .menu-context strong { color: var(--app-text); font-size: 15px; }
+.subsidy-row-menu .mat-mdc-menu-item .mat-icon,
+.app-row-menu .mat-mdc-menu-item .mat-icon { color: var(--app-secondary); }
+.subsidy-row-menu .danger-item,
+.subsidy-row-menu .danger-item .mat-icon,
+.app-row-menu .danger-item,
+.app-row-menu .danger-item .mat-icon { color: var(--app-error); }
+// 停用項目註明原因（例：已關閉週期）
+.app-row-menu .menu-label small { display: block; font-size: 12px; line-height: 1.3; color: var(--app-secondary); }
+
+// v13 首頁加班通報選單：表頭說明篩選範圍；勾選項目以主色勾選框標示。
+.app-callout-menu.mat-mdc-menu-panel { min-width: 280px; max-width: 320px; border-radius: 16px; }
+.app-callout-menu .menu-context {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px 10px;
+  border-bottom: 1px solid var(--app-divider);
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--app-secondary);
+}
+.app-callout-menu .menu-context strong { color: var(--app-text); font-size: 15px; }
+.app-callout-menu [aria-checked="true"] .mat-icon { color: var(--app-primary); }
+.app-callout-menu [aria-checked="true"] .mat-mdc-menu-item-text { font-weight: 600; }
+.app-callout-menu .mat-mdc-menu-item-text { display: flex; align-items: center; width: 100%; }
+.app-callout-menu .menu-hint { margin-left: auto; padding-left: 16px; font-size: 13px; color: var(--app-secondary); }
+
+// v11 同仁排序選單：欄位／方向分組
+.user-sort-menu .menu-group {
+  margin: 8px 16px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--app-secondary);
+}

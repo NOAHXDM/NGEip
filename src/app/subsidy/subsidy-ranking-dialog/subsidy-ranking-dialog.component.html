@@ -1,56 +1,35 @@
-<h2 mat-dialog-title>{{ title }}</h2>
+<div class="dialog-header">
+  <h2 mat-dialog-title>{{ title }}</h2>
+  <button mat-icon-button mat-dialog-close [attr.aria-label]="'關閉' + title"><mat-icon>close</mat-icon></button>
+</div>
 
 <mat-dialog-content>
   @if (rankings$ | async; as rankings) {
     @if (rankings.length > 0) {
-      <div class="table-container mat-elevation-z2">
-        <table mat-table [dataSource]="rankings" class="w-100">
-          <!-- Rank Column -->
-          <ng-container matColumnDef="rank">
-            <th mat-header-cell *matHeaderCellDef>排名</th>
-            <td mat-cell *matCellDef="let element; let i = index">
-              <div class="rank-cell">
-                @if (i < 3) {
-                  <mat-icon [style.color]="i === 0 ? '#FFD700' : (i === 1 ? '#C0C0C0' : '#CD7F32')">
-                    {{ i === 0 ? 'emoji_events' : 'workspace_premium' }}
-                  </mat-icon>
-                }
-                <span>{{ i + 1 }}</span>
-              </div>
-            </td>
-          </ng-container>
-
-          <!-- User Column -->
-          <ng-container matColumnDef="userId">
-            <th mat-header-cell *matHeaderCellDef>使用者</th>
-            <td mat-cell *matCellDef="let element">{{ element.userId | userName }}</td>
-          </ng-container>
-
-          <!-- Count Column -->
-          <ng-container matColumnDef="count">
-            <th mat-header-cell *matHeaderCellDef>{{ countLabel }}</th>
-            <td mat-cell *matCellDef="let element">{{ element.count }}</td>
-          </ng-container>
-
-          <!-- Total Amount Column -->
-          <ng-container matColumnDef="totalAmount">
-            <th mat-header-cell *matHeaderCellDef>總金額</th>
-            <td mat-cell *matCellDef="let element">{{ element.totalAmount | currency:'TWD':'symbol':'1.0-0' }}</td>
-          </ng-container>
-
-          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-        </table>
-      </div>
+      <table class="ranking-table">
+        <thead>
+          <tr>
+            <th class="rank">名次</th>
+            <th>姓名</th>
+            <th class="numeric">{{ countLabel }}</th>
+            <th class="numeric">總額 NT$</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (element of rankings; track element.userId; let i = $index) {
+            <tr>
+              <td class="rank">{{ i + 1 }}</td>
+              <th scope="row">{{ element.userId | userName }}</th>
+              <td class="numeric" [attr.data-label]="countLabel">{{ element.count }}</td>
+              <td class="numeric total" data-label="NT$">{{ element.totalAmount | number: "1.0-0" }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
     } @else {
-      <div class="text-center text-muted py-4">
-        <mat-icon style="font-size: 48px; width: 48px; height: 48px;" color="disabled">leaderboard</mat-icon>
-        <p>暫無排行資料</p>
-      </div>
+      <p class="empty" role="status">{{ data.year }} 年暫無排行資料。</p>
     }
+  } @else {
+    <p class="empty" role="status">載入中…</p>
   }
 </mat-dialog-content>
-
-<mat-dialog-actions align="end">
-  <button mat-button mat-dialog-close>關閉</button>
-</mat-dialog-actions>

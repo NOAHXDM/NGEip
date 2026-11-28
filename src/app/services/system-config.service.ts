@@ -50,7 +50,7 @@ export class SystemConfigService {
         };
         transaction.set(systemConfigRef, license);
       })
-    ).pipe(catchError((error) => of()));
+    ).pipe(catchError(() => of()));
   }
 
   updateLicense(

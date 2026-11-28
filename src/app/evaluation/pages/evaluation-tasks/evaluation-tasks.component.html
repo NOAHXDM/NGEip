@@ -1,0 +1,130 @@
+<header class="app-page-heading">
+  <h1>我的考評任務</h1>
+  <p>先確認對象與截止日，再進入考評；已完成的考評可隨時查看提交內容。</p>
+</header>
+
+<section class="tasks-workspace" aria-label="考評任務">
+  @if (isLoading()) {
+    <p class="app-empty" role="status">載入任務清單中…</p>
+  } @else {
+    <mat-tab-group class="tasks-tabs" [mat-stretch-tabs]="false" mat-align-tabs="start" animationDuration="0ms">
+      <mat-tab>
+        <ng-template mat-tab-label>
+          待填寫
+          @if (pendingAssignments().length) {
+            <span class="tab-badge" [attr.aria-label]="pendingAssignments().length + ' 項待填寫'">{{
+              pendingAssignments().length
+            }}</span>
+          }
+        </ng-template>
+
+        @if (pendingAssignments().length === 0) {
+          <p class="app-empty" role="status">目前沒有待填寫的考評任務。</p>
+        } @else {
+          <div class="task-list" role="table" aria-label="待填寫的考評任務">
+            <div class="task-head" role="row">
+              <span role="columnheader">受評者</span><span role="columnheader">週期</span
+              ><span role="columnheader">截止日</span><span role="columnheader">狀態</span
+              ><span role="columnheader" aria-label="操作"></span>
+            </div>
+            @for (item of pendingAssignments(); track item.assignment.id) {
+              <div class="task-row" role="row">
+                <span class="evaluatee" role="cell">
+                  <strong>{{ item.evaluateeName }}</strong>
+                  <small>{{ item.evaluateeJobTitle }} · {{ item.evaluateeJobRank }}</small>
+                </span>
+                <span class="cycle" role="cell">{{ item.cycleName }}</span>
+                <span class="date" role="cell">
+                  <span class="mobile-label">截止 </span
+                  >{{ item.deadline ? (item.deadline.toDate() | date: "yyyy/MM/dd") : "未設定" }}
+                </span>
+                <span class="status" role="cell">
+                  @if (item.isDeadlinePassed) {
+                    <span class="app-status rejected"><mat-icon aria-hidden="true">event_busy</mat-icon>已截止</span>
+                  } @else {
+                    <span class="app-status pending"><mat-icon aria-hidden="true">schedule</mat-icon>待填寫</span>
+                  }
+                </span>
+                <span class="actions" role="cell">
+                  @if (item.isDeadlinePassed) {
+                    <span class="closed-note">已截止，無法填寫</span>
+                  } @else {
+                    <button
+                      mat-flat-button
+                      (click)="navigateToForm(item.assignment.id)"
+                      [attr.aria-label]="'開始填寫' + item.evaluateeName + '的考評'"
+                    >
+                      開始填寫
+                    </button>
+                  }
+                </span>
+              </div>
+            }
+          </div>
+        }
+      </mat-tab>
+
+      <mat-tab>
+        <ng-template mat-tab-label>
+          已完成
+          @if (completedAssignments().length) {
+            <span class="tab-count">{{ completedAssignments().length }}</span>
+          }
+        </ng-template>
+
+        @if (completedAssignments().length === 0) {
+          <p class="app-empty" role="status">目前沒有已完成的考評任務。</p>
+        } @else {
+          <div class="task-list" role="table" aria-label="已完成的考評任務">
+            <div class="task-head" role="row">
+              <span role="columnheader">受評者</span><span role="columnheader">週期 · 截止</span
+              ><span role="columnheader">完成時間</span><span role="columnheader">狀態</span
+              ><span role="columnheader" aria-label="操作"></span>
+            </div>
+            @for (item of completedAssignments(); track item.assignment.id) {
+              <div class="task-row" role="row">
+                <span class="evaluatee" role="cell">
+                  <strong>{{ item.evaluateeName }}</strong>
+                  <small>{{ item.evaluateeJobTitle }} · {{ item.evaluateeJobRank }}</small>
+                </span>
+                <span class="cycle" role="cell"
+                  >{{ item.cycleName }}
+                  @if (item.deadline) {
+                    · {{ item.deadline.toDate() | date: "yyyy/MM/dd" }}
+                  }
+                </span>
+                <span class="date" role="cell">
+                  <span class="mobile-label">完成 </span
+                  >{{ item.assignment.completedAt ? (item.assignment.completedAt.toDate() | date: "yyyy/MM/dd HH:mm") : "—" }}
+                </span>
+                <span class="status" role="cell">
+                  <span class="app-status approved"
+                    ><mat-icon aria-hidden="true">check</mat-icon>{{ item.isDeadlinePassed ? "已填寫 · 已截止" : "已填寫" }}</span
+                  >
+                </span>
+                <span class="actions" role="cell">
+                  <button
+                    mat-stroked-button
+                    [attr.aria-label]="'查看對' + item.evaluateeName + '的考評內容'"
+                    (click)="viewSubmittedForm(item)"
+                  >
+                    查看內容
+                  </button>
+                  @if (!item.isDeadlinePassed) {
+                    <button
+                      mat-button
+                      [attr.aria-label]="'編輯對' + item.evaluateeName + '已填寫的考評'"
+                      (click)="navigateToForm(item.assignment.id)"
+                    >
+                      編輯
+                    </button>
+                  }
+                </span>
+              </div>
+            }
+          </div>
+        }
+      </mat-tab>
+    </mat-tab-group>
+  }
+</section>

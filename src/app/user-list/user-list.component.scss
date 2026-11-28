@@ -1,70 +1,167 @@
-.mat-mdc-header-cell,
-.mat-mdc-cell {
-  min-width: 120px;
-  box-sizing: border-box;
-  white-space: nowrap;
+// v11 同仁：白色工作區、整列點擊開啟詳情；手機改為單一卡片內的分隔列表。
+.user-workspace {
+  background: var(--app-surface);
+  border-radius: 24px;
+  padding: 16px 24px 24px;
+  min-width: 0;
 }
-
-.mat-column-startDate,
-.mat-column-birthday,
-.mat-column-exitDate {
-  min-width: 140px;
+.list-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
 }
-
-.mat-column-contactInfo,
-.mat-column-remainingLeaveHours {
-  min-width: 200px;
+.sort-trigger {
+  background: var(--app-tonal);
+  color: var(--app-primary);
 }
-
-.mat-column-remoteWorkEligibility {
-  min-width: 200px;
-
-  &.mat-mdc-cell {
-    height: 110px;
-  }
+.result-count {
+  color: var(--app-secondary);
+  font-size: 14px;
 }
-
-.example-element-row:not(.example-expanded-row):hover {
-  background: whitesmoke;
-}
-
-.mat-mdc-table-sticky-border-elem-top {
-  border-bottom: 1px solid #e0e0e0;
-}
-
-.mat-mdc-table-sticky-border-elem-left {
-  border-right: 1px solid #e0e0e0;
-}
-
-.mat-mdc-header-row,
-.mat-mdc-row {
-  min-width: 1500px;
-}
-
 .table-container {
-  overflow: scroll;
-  height: calc(100vh - 153px);
+  overflow-x: auto;
+}
+mat-table {
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+}
+mat-header-row {
+  min-height: 48px;
+  border-radius: 12px;
+  background: var(--app-background);
+  border: 0;
+}
+.mat-mdc-header-cell {
+  color: var(--app-secondary);
+  font-weight: 600;
+  border: 0;
+}
+.mat-mdc-cell,
+.mat-mdc-header-cell {
+  padding: 8px 12px;
+  min-width: 0;
+}
+.mat-mdc-cell {
+  border-color: var(--app-divider);
+}
+.mat-column-name {
+  flex: 1.6;
+  gap: 12px;
+}
+.mat-column-jobTitle {
+  flex: 1.6;
+}
+.mat-column-remainingLeaveHours {
+  flex: 0.9;
+}
+.numeric {
+  justify-content: flex-end;
+  text-align: right;
+}
+.mat-column-open {
+  flex: 0 0 48px;
+  justify-content: flex-end;
+  color: var(--app-secondary);
+}
+.user-row {
+  min-height: 64px;
+  cursor: pointer;
+  border-radius: 12px;
+  &:hover {
+    background: #eef4fc;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--app-primary);
+    outline-offset: -2px;
+  }
+  &.exited .mat-mdc-cell {
+    color: var(--app-secondary);
+  }
+}
+.avatar {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  object-fit: cover;
+  background: var(--app-tonal);
+  color: var(--app-primary);
+  font-weight: 600;
+}
+.name-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.exit-tag {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #eaeff6;
+  color: var(--app-secondary);
+  font-size: 12px;
+  line-height: 20px;
+}
+.mobile-summary {
+  display: none;
 }
 
-.telegram-icon-link {
-  display: inline-grid;
-  width: 21px;
-  height: 21px;
-  margin-top: 4px;
-  color: #229ed9;
-  border-radius: 50%;
-  place-items: center;
-
-  svg {
-    width: 21px;
-    height: 21px;
-    fill: currentColor;
+// 1024px 等平板寬度：收起生日與離職日期欄，避免橫向捲動（資料仍在詳情內）
+@media (max-width: 1199px) {
+  .mat-column-birthday,
+  .mat-column-exitDate {
+    display: none;
   }
+}
 
-  &:hover,
-  &:focus-visible {
-    color: #087eaf;
-    outline: 2px solid rgb(34 158 217 / 35%);
-    outline-offset: 2px;
+@media (max-width: 767px) {
+  .user-workspace {
+    padding: 0;
+    border: 1px solid var(--app-divider);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .list-toolbar {
+    padding: 12px 16px 0;
+  }
+  mat-header-row {
+    display: none;
+  }
+  mat-row.user-row {
+    display: flex;
+    min-height: 76px;
+    padding: 0 8px 0 16px;
+    border-radius: 0;
+  }
+  .mat-mdc-cell {
+    display: none;
+    border: 0;
+  }
+  .mat-mdc-cell.mat-column-name,
+  .mat-mdc-cell.mat-column-open {
+    display: flex;
+  }
+  .mat-column-name {
+    flex: 1;
+    padding-inline: 0;
+  }
+  .user-row:not(:last-of-type) .mat-column-name {
+    border-bottom: 1px solid var(--app-divider);
+  }
+  .avatar {
+    flex-basis: 40px;
+    width: 40px;
+    height: 40px;
+  }
+  .mobile-summary {
+    display: block;
+    flex-basis: 100%;
+    font-size: 14px;
+    color: var(--app-secondary);
   }
 }

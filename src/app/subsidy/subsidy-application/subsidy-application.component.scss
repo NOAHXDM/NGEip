@@ -1,8 +1,9 @@
-mat-dialog-content {
-  min-width: 400px;
-  max-width: 600px;
-}
-
-mat-form-field {
-  margin-bottom: 16px;
-}
+.application-heading { display: flex; justify-content: space-between; align-items: center; padding-right: 16px; }
+.application-heading h2 { margin: 0; }
+mat-dialog-content { min-width: 0; max-width: none; }
+form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; padding-top: 12px; }
+mat-form-field { margin: 0; min-width: 0; }
+app-attachment-list, form > p { grid-column: 1 / -1; }
+mat-dialog-actions { padding: 16px 24px 24px; gap: 8px; }
+mat-dialog-actions > button:first-child { background: var(--app-tonal); }
+@media (max-width: 767px) { form { grid-template-columns: minmax(0, 1fr); } }

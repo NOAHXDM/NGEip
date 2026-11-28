@@ -8,7 +8,6 @@ import { AttributeReportComponent } from '../../evaluation/pages/attribute-repor
 import { EvaluationCycleService } from '../../evaluation/services/evaluation-cycle.service';
 import { UserAttributeSnapshotService } from '../../evaluation/services/user-attribute-snapshot.service';
 import { CareerArchetypeBadgeComponent } from '../../evaluation/components/career-archetype-badge/career-archetype-badge.component';
-import { RadarChartComponent } from '../../evaluation/components/radar-chart/radar-chart.component';
 import { TrendLineChartComponent } from '../../evaluation/components/trend-line-chart/trend-line-chart.component';
 import { User } from '../../services/user.service';
 import { UserService } from '../../services/user.service';
@@ -23,18 +22,7 @@ import { UserJourneyTimelineComponent } from '../components/user-journey-timelin
 class FakeUserJourneyTimelineComponent {
   @Input({ required: true }) userId = '';
   @Input({ required: true }) eventPermissions!: JourneyEventPermissions;
-}
-
-@Component({
-  selector: 'app-radar-chart',
-  standalone: true,
-  template: '',
-})
-class FakeRadarChartComponent {
-  @Input() axes: unknown;
-  @Input() maxValue: unknown;
-  @Input() size: unknown;
-  @Input() showWarning: unknown;
+  @Input() showHeading = true;
 }
 
 @Component({
@@ -125,7 +113,6 @@ describe('報告時間軸嵌入回歸', () => {
         remove: {
           imports: [
             UserJourneyTimelineComponent,
-            RadarChartComponent,
             TrendLineChartComponent,
             CareerArchetypeBadgeComponent,
           ],
@@ -133,7 +120,6 @@ describe('報告時間軸嵌入回歸', () => {
         add: {
           imports: [
             FakeUserJourneyTimelineComponent,
-            FakeRadarChartComponent,
             FakeTrendLineChartComponent,
             FakeCareerArchetypeBadgeComponent,
           ],

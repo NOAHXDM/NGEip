@@ -9,7 +9,6 @@ import {
   query,
   runTransaction,
   serverTimestamp,
-  setDoc,
   Timestamp,
   where,
   FieldValue,
@@ -186,33 +185,6 @@ export class MealSubsidyService {
    */
   formatDateId(date: Date): string {
     return format(date, 'yyyy-MM-dd');
-  }
-
-  /**
-   * 取得當週的餐點記錄
-   */
-  getCurrentWeekMeals(): Observable<DailyMealRecord[]> {
-    const now = new Date();
-    const dayOfWeek = now.getDay();
-    const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek; // 週日算上週
-    const monday = new Date(now);
-    monday.setDate(now.getDate() + diff);
-    monday.setHours(0, 0, 0, 0);
-
-    const nextMonday = new Date(monday);
-    nextMonday.setDate(monday.getDate() + 7);
-
-    return this.searchByDateRange(monday, nextMonday);
-  }
-
-  /**
-   * 取得當月的餐點記錄
-   */
-  getCurrentMonthMeals(): Observable<DailyMealRecord[]> {
-    const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const startOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-    return this.searchByDateRange(startOfMonth, startOfNextMonth);
   }
 }
 

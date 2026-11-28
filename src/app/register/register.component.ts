@@ -13,7 +13,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { take } from 'rxjs';
+import { finalize, take } from 'rxjs';
 
 import {
   License,
@@ -44,25 +44,36 @@ export class RegisterComponent {
     password: new FormControl('', [Validators.required]),
     name: new FormControl('', [Validators.required]),
   });
+  errorMessage = '';
   passwordVisible = signal(false);
   license?: License;
+  licenseState: 'loading' | 'active' | 'inactive' | 'error' = 'loading';
 
   constructor(
     private systemConfigService: SystemConfigService,
     private userService: UserService,
     private _snackBar: MatSnackBar,
-    private _router: Router
+    private _router: Router,
   ) {
     this.systemConfigService.license$.pipe(takeUntilDestroyed()).subscribe({
-      next: (license) => (this.license = license),
+      next: (license) => {
+        this.license = license;
+        this.licenseState = license ? 'active' : 'inactive';
+      },
+      error: () => {
+        this.licenseState = 'error';
+      },
     });
   }
 
   register() {
+    if (this.inProgress || this.registerForm.invalid) {
+      this.registerForm.markAllAsTouched();
+      return;
+    }
+    this.errorMessage = '';
     if (!this.license) {
-      this.openSnackBar(
-        '您的授權尚未啟用，請先啟用後再繼續。'
-      );
+      this.openSnackBar('您的授權尚未啟用，請先啟用後再繼續。');
       return;
     }
 
@@ -70,10 +81,17 @@ export class RegisterComponent {
     const { email, password, name } = this.registerForm.value;
     this.userService
       .createUser(email!, password!, name!)
-      .pipe(take(1))
+      .pipe(
+        take(1),
+        finalize(() => {
+          this.inProgress = false;
+        }),
+      )
       .subscribe({
         next: () => this._router.navigate(['/']),
-        error: (error) => this.openSnackBar(error.message),
+        error: () => {
+          this.errorMessage = '建立帳號失敗，請確認輸入資料或稍後再試。';
+        },
         complete: () => (this.inProgress = false),
       });
   }

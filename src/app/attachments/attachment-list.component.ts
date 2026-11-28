@@ -4,7 +4,10 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 
 import { AttachmentMetadata, MAX_ATTACHMENT_COUNT } from './attachment.models';
-import { ATTACHMENT_ERROR_MESSAGES, validateAttachmentSelection } from '../utils/attachment-validation';
+import {
+  ATTACHMENT_ERROR_MESSAGES,
+  validateAttachmentSelection,
+} from '../utils/attachment-validation';
 import { formatAttachmentSize } from '../utils/attachment-format';
 import { AttachmentPreviewDialogComponent } from './attachment-preview-dialog.component';
 
@@ -35,9 +38,17 @@ export class AttachmentListComponent {
     const files = Array.from(input.files ?? []);
     input.value = '';
     // attachments 已由父元件排除標記刪除項，因此無需再扣除 removedCount。
-    const errors = await validateAttachmentSelection(files, this.attachments.length + this.pendingFiles.length, 0);
+    const errors = await validateAttachmentSelection(
+      files,
+      this.attachments.length + this.pendingFiles.length,
+      0,
+    );
     if (errors.size) {
-      this.error = [...new Set([...errors.values()].map((e) => ATTACHMENT_ERROR_MESSAGES[e]))].join(' ');
+      this.error = [
+        ...new Set(
+          [...errors.values()].map((e) => ATTACHMENT_ERROR_MESSAGES[e]),
+        ),
+      ].join(' ');
       return;
     }
     this.error = '';
@@ -45,11 +56,19 @@ export class AttachmentListComponent {
   }
 
   previewAttachment(attachment: AttachmentMetadata): void {
-    this.dialog.open(AttachmentPreviewDialogComponent, { data: { attachment }, width: '80vw', maxWidth: '900px' });
+    this.dialog.open(AttachmentPreviewDialogComponent, {
+      data: { attachment },
+      width: '896px',
+      maxWidth: 'min(900px, calc(100vw - 32px))',
+    });
   }
 
   previewFile(file: File): void {
-    this.dialog.open(AttachmentPreviewDialogComponent, { data: { file }, width: '80vw', maxWidth: '900px' });
+    this.dialog.open(AttachmentPreviewDialogComponent, {
+      data: { file },
+      width: '896px',
+      maxWidth: 'min(900px, calc(100vw - 32px))',
+    });
   }
 
   removePending(file: File): void {

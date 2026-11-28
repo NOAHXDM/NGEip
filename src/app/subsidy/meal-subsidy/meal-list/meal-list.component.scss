@@ -1,94 +1,166 @@
-.table-container {
-  overflow-x: auto;
-  margin-top: 16px;
+@use "../../../responsive-table" as responsive;
+@include responsive.styles;
 
-  table {
-    min-width: 600px;
+// v11：期間用 Segmented、我的統計為頁面跳轉、整列查看詳情。
+.meal-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+.heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.new-meal {
+  height: 52px;
+}
+.meal-workspace {
+  background: var(--app-surface);
+  border-radius: 24px;
+  padding: 24px;
+  min-width: 0;
+}
+.period-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+.period-toggle {
+  --mat-standard-button-toggle-height: 40px;
+  border-radius: 20px;
+}
+.custom-range {
+  width: 280px;
+}
+.range-label {
+  color: var(--app-secondary);
+}
+.range-total {
+  margin-left: auto;
+  color: var(--app-secondary);
+  font-size: 14px;
+}
+.table-container {
+  margin-top: 16px;
+}
+table {
+  width: 100%;
+}
+th.numeric,
+td.numeric {
+  text-align: right;
+}
+td.mat-column-actions,
+th.mat-column-actions {
+  width: 64px;
+  text-align: right;
+}
+.row-chevron {
+  color: var(--app-secondary);
+  vertical-align: middle;
+}
+.row-menu[aria-expanded="true"] {
+  background: var(--app-tonal);
+  color: var(--app-primary);
+}
+.meal-row {
+  cursor: pointer;
+  &:hover {
+    background: #eef4fc;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--app-primary);
+    outline-offset: -2px;
   }
 }
-
-mat-card-header {
-  gap: 16px;
-  padding: 16px;
+.weekday-inline,
+.mobile-unit {
+  display: none;
 }
 
-mat-form-field {
-  margin-bottom: 0 !important;
-}
-
-// 背景遮罩樣式
-.filter-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.3);
-  z-index: 999;
-  animation: fadeIn 0.3s ease-out;
-}
-
-// 浮動過濾器面板樣式
-.filter-panel {
-  position: absolute;
-  top: 80px;
-  right: 16px;
-  width: 320px;
-  background: white;
-  border-radius: 8px;
-  z-index: 1000;
-  animation: slideIn 0.3s ease-out;
-
-  .filter-panel-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 16px;
-    border-bottom: 1px solid #e0e0e0;
-
-    h3 {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 500;
-      color: #333;
+@media (max-width: 767px) {
+  .heading-actions {
+    display: contents;
+  }
+  .stats-link {
+    flex-shrink: 0;
+  }
+  .new-meal {
+    position: fixed;
+    right: 24px;
+    bottom: calc(100px + env(safe-area-inset-bottom));
+    z-index: 99;
+    box-shadow: 0 6px 16px rgb(23 43 70 / 18%);
+  }
+  .meal-workspace {
+    background: transparent;
+    padding: 0 0 88px;
+  }
+  .period-toggle {
+    width: 100%;
+    mat-button-toggle {
+      flex: 1;
     }
   }
-
-  .filter-panel-content {
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+  .custom-range {
+    width: 100%;
   }
-}
-
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
+  .range-total {
+    margin-left: 0;
   }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  .table-container table.mat-mdc-table {
+    background: transparent;
   }
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
+  // 卡片兩行：日期 星期＋⋯／餐數 · 金額
+  tr.mat-mdc-row {
+    display: grid !important;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      "date date menu"
+      "count total menu";
+    align-items: center;
+    column-gap: 4px;
+    padding: 12px 8px 12px 16px !important;
+    margin: 12px 0 !important;
+    border-radius: 16px !important;
   }
-
-  to {
-    opacity: 1;
+  td.mat-mdc-cell {
+    display: block !important;
+    padding: 2px 0 !important;
+    min-height: 0 !important;
+    text-align: left !important;
+    &::before {
+      display: none;
+    }
   }
-}
-
-// 響應式設計
-@media (max-width: 768px) {
-  .filter-panel {
-    width: calc(100% - 32px);
-    right: 16px;
-    left: 16px;
+  td.mat-column-date {
+    grid-area: date;
+    font-size: 16px;
+  }
+  td.mat-column-dayOfWeek {
+    display: none !important;
+  }
+  td.mat-column-mealCount {
+    grid-area: count;
+    color: var(--app-secondary);
+  }
+  td.mat-column-dailyTotal {
+    grid-area: total;
+    color: var(--app-secondary);
+  }
+  td.mat-column-actions {
+    grid-area: menu;
+    width: auto;
+  }
+  .weekday-inline,
+  .mobile-unit {
+    display: inline;
+    white-space: pre;
+  }
+  .empty-table-row td::before {
+    display: none;
   }
 }

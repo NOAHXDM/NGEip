@@ -1,284 +1,144 @@
-<div class="container-fluid mt-4">
-  <mat-card appearance="outlined">
-    <mat-card-header class="d-flex justify-content-between align-items-center">
-      <h2 class="mb-0">補助統計</h2>
+<header class="app-page-heading stats-heading">
+  <div>
+    <h1>補助統計</h1>
+    <p>查看年度補助與餐費統計</p>
+  </div>
+  <mat-form-field appearance="outline" class="year-field" subscriptSizing="dynamic">
+    <mat-label>年度</mat-label>
+    <mat-select [value]="selectedYear()" (selectionChange)="onYearChange($event.value)">
+      @for (year of yearOptions; track year) {
+        <mat-option [value]="year">{{ year }} 年</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</header>
 
-      <!-- 年度選擇器 -->
-      <mat-form-field appearance="outline" style="width: 150px;">
-        <mat-label>年度</mat-label>
-        <mat-select [value]="selectedYear()" (selectionChange)="onYearChange($event.value)">
-          @for (year of yearOptions; track year) {
-            <mat-option [value]="year">{{ year }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-    </mat-card-header>
+<section class="stats-workspace" aria-label="補助統計">
+  <!-- 原兩個 Tab 未加管理員限制，沿用 -->
+  <mat-tab-group class="stats-tabs" [mat-stretch-tabs]="false" mat-align-tabs="start" animationDuration="0ms">
+    <mat-tab label="我的統計">
+      @if (userStats$ | async; as stats) {
+        <dl class="summary">
+          <div><dt>年度總額</dt><dd>NT$ {{ stats.grandTotal | number: "1.0-0" }}</dd></div>
+          <div><dt>補助</dt><dd>NT$ {{ stats.totalSubsidyAmount | number: "1.0-0" }}</dd></div>
+          <div><dt>餐費</dt><dd>NT$ {{ stats.totalMealAmount | number: "1.0-0" }}</dd></div>
+          <div><dt>餐數</dt><dd>{{ stats.totalMealCount | number }} 餐</dd></div>
+        </dl>
 
-    <mat-card-content>
-      <!-- Tab 切換：個人統計 / 系統統計 -->
-      <mat-tab-group>
-        <!-- 個人統計 -->
-        <mat-tab label="我的統計">
-          @if (userStats$ | async; as stats) {
-            <div class="mt-3">
-              <!-- 總覽卡片 -->
-              <div class="row g-3 mb-4">
-                <div class="col-md-3">
-                  <mat-card appearance="outlined" class="text-center">
-                    <mat-card-content>
-                      <mat-icon style="font-size: 48px; width: 48px; height: 48px;" color="primary">account_balance_wallet</mat-icon>
-                      <h3 class="mb-0 mt-2">{{ stats.grandTotal | currency:'TWD':'symbol':'1.0-0' }}</h3>
-                      <p class="text-muted mb-0">補助總額</p>
-                    </mat-card-content>
-                  </mat-card>
-                </div>
-                <div class="col-md-3">
-                  <mat-card appearance="outlined" class="text-center">
-                    <mat-card-content>
-                      <mat-icon style="font-size: 48px; width: 48px; height: 48px;" color="primary">receipt</mat-icon>
-                      <h3 class="mb-0 mt-2">{{ stats.totalSubsidyAmount | currency:'TWD':'symbol':'1.0-0' }}</h3>
-                      <p class="text-muted mb-0">申請補助</p>
-                    </mat-card-content>
-                  </mat-card>
-                </div>
-                <div class="col-md-3">
-                  <mat-card appearance="outlined" class="text-center">
-                    <mat-card-content>
-                      <mat-icon style="font-size: 48px; width: 48px; height: 48px;" color="primary">restaurant</mat-icon>
-                      <h3 class="mb-0 mt-2">{{ stats.totalMealAmount | currency:'TWD':'symbol':'1.0-0' }}</h3>
-                      <p class="text-muted mb-0">餐費補助</p>
-                    </mat-card-content>
-                  </mat-card>
-                </div>
-                <div class="col-md-3">
-                  <mat-card appearance="outlined" class="text-center">
-                    <mat-card-content>
-                      <mat-icon style="font-size: 48px; width: 48px; height: 48px;" color="primary">fastfood</mat-icon>
-                      <h3 class="mb-0 mt-2">{{ stats.totalMealCount }}</h3>
-                      <p class="text-muted mb-0">餐數</p>
-                    </mat-card-content>
-                  </mat-card>
-                </div>
-              </div>
+        <h2>各類型補助</h2>
+        <table class="stats-table">
+          <thead>
+            <tr><th>類型</th><th class="numeric">金額 NT$</th><th class="numeric">筆數</th></tr>
+          </thead>
+          <tbody>
+            @for (row of stats.subsidyByType; track row.type) {
+              <tr [class.zero]="!row.count">
+                <th scope="row">{{ row.type | subsidyType }}</th>
+                <td class="numeric" data-label="金額 NT$">{{ row.totalAmount | number: "1.0-0" }}</td>
+                <td class="numeric" data-label="筆數">{{ row.count }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
 
-              <!-- 依類型統計 -->
-              <h4>各類型補助</h4>
-              <div class="table-container mat-elevation-z2 mb-4">
-                <table mat-table [dataSource]="stats.subsidyByType" class="w-100">
-                  <ng-container matColumnDef="type">
-                    <th mat-header-cell *matHeaderCellDef>類型</th>
-                    <td mat-cell *matCellDef="let element">{{ element.type | subsidyType }}</td>
-                  </ng-container>
-
-                  <ng-container matColumnDef="count">
-                    <th mat-header-cell *matHeaderCellDef>筆數</th>
-                    <td mat-cell *matCellDef="let element">{{ element.count }}</td>
-                  </ng-container>
-
-                  <ng-container matColumnDef="totalAmount">
-                    <th mat-header-cell *matHeaderCellDef>總金額</th>
-                    <td mat-cell *matCellDef="let element">{{ element.totalAmount | currency:'TWD':'symbol':'1.0-0' }}</td>
-                  </ng-container>
-
-                  <tr mat-header-row *matHeaderRowDef="['type', 'count', 'totalAmount']"></tr>
-                  <tr mat-row *matRowDef="let row; columns: ['type', 'count', 'totalAmount']"></tr>
-                </table>
-              </div>
-
-              <!-- 月度餐費統計 -->
-              @if (stats.mealByMonth.length > 0) {
-                <h4>每月餐費補助</h4>
-                <div class="table-container mat-elevation-z2">
-                  <table mat-table [dataSource]="stats.mealByMonth" class="w-100">
-                    <ng-container matColumnDef="yearMonth">
-                      <th mat-header-cell *matHeaderCellDef>月份</th>
-                      <td mat-cell *matCellDef="let element">{{ element.yearMonth }}</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="mealCount">
-                      <th mat-header-cell *matHeaderCellDef>餐數</th>
-                      <td mat-cell *matCellDef="let element">{{ element.mealCount }}</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="totalAmount">
-                      <th mat-header-cell *matHeaderCellDef>總金額</th>
-                      <td mat-cell *matCellDef="let element">{{ element.totalAmount | currency:'TWD':'symbol':'1.0-0' }}</td>
-                    </ng-container>
-
-                    <tr mat-header-row *matHeaderRowDef="['yearMonth', 'mealCount', 'totalAmount']"></tr>
-                    <tr mat-row *matRowDef="let row; columns: ['yearMonth', 'mealCount', 'totalAmount']"></tr>
-                  </table>
-                </div>
+        <h2>每月餐費</h2>
+        @if (stats.mealByMonth.length) {
+          <table class="stats-table">
+            <thead>
+              <tr><th>月份</th><th class="numeric">餐數</th><th class="numeric">金額 NT$</th></tr>
+            </thead>
+            <tbody>
+              @for (row of stats.mealByMonth; track row.yearMonth) {
+                <tr>
+                  <th scope="row">{{ formatMonth(row.yearMonth) }}</th>
+                  <td class="numeric" data-label="餐數">{{ row.mealCount }}</td>
+                  <td class="numeric" data-label="金額 NT$">{{ row.totalAmount | number: "1.0-0" }}</td>
+                </tr>
               }
-            </div>
-          } @else {
-            <div class="mt-3 text-center text-muted">
-              <p>暫無統計資料</p>
-            </div>
-          }
-        </mat-tab>
+            </tbody>
+          </table>
+        } @else {
+          <p class="empty-note">{{ selectedYear() }} 年沒有餐費紀錄。</p>
+        }
+      } @else {
+        <p class="app-empty" role="status">載入中…</p>
+      }
+    </mat-tab>
 
-        <!-- 系統統計 -->
-        <mat-tab label="系統統計">
-            <div class="mt-3">
-              <!-- 補助統計 -->
-              <h4>補助統計</h4>
-              @if (systemSubsidyStats$ | async; as stats) {
-                <!-- 總覽卡片 -->
-                <div class="row g-3 mb-4">
-                  <div class="col-md-4">
-                    <mat-card appearance="outlined" class="text-center">
-                      <mat-card-content>
-                        <mat-icon style="font-size: 48px; width: 48px; height: 48px;" color="primary">paid</mat-icon>
-                        <h3 class="mb-0 mt-2">{{ stats.totalAmount | currency:'TWD':'symbol':'1.0-0' }}</h3>
-                        <p class="text-muted mb-0">補助總金額</p>
-                      </mat-card-content>
-                    </mat-card>
-                  </div>
-                  <div class="col-md-4">
-                    <mat-card appearance="outlined" class="text-center">
-                      <mat-card-content>
-                        <mat-icon style="font-size: 48px; width: 48px; height: 48px;" color="primary">folder_open</mat-icon>
-                        <h3 class="mb-0 mt-2">{{ stats.totalCount }}</h3>
-                        <p class="text-muted mb-0">申請總筆數</p>
-                      </mat-card-content>
-                    </mat-card>
-                  </div>
-                  <div class="col-md-4">
-                    <mat-card appearance="outlined" class="text-center">
-                      <mat-card-content>
-                        <mat-icon style="font-size: 48px; width: 48px; height: 48px;" color="primary">people</mat-icon>
-                        <h3 class="mb-0 mt-2">{{ stats.totalUsers }}</h3>
-                        <p class="text-muted mb-0">使用者總數</p>
-                      </mat-card-content>
-                    </mat-card>
-                  </div>
-                </div>
+    <mat-tab label="系統統計">
+      @if (systemSubsidyStats$ | async; as stats) {
+        <dl class="summary">
+          <div><dt>核准補助總額</dt><dd>NT$ {{ stats.totalAmount | number: "1.0-0" }}</dd></div>
+          <div><dt>筆數</dt><dd>{{ stats.totalCount | number }} 筆</dd></div>
+          <div><dt>申請人數</dt><dd>{{ stats.totalUsers | number }} 人</dd></div>
+        </dl>
 
-                <!-- 依類型統計 -->
-                <div class="table-container mat-elevation-z2 mb-4">
-                  <table mat-table [dataSource]="stats.byType" class="w-100">
-                    <ng-container matColumnDef="type">
-                      <th mat-header-cell *matHeaderCellDef>類型</th>
-                      <td mat-cell *matCellDef="let element">{{ element.type | subsidyType }}</td>
-                    </ng-container>
+        <h2>各類型補助</h2>
+        <table class="stats-table">
+          <thead>
+            <tr>
+              <th>類型</th><th class="numeric">金額 NT$</th><th class="numeric">筆數</th><th class="numeric">人數</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of stats.byType; track row.type) {
+              <tr [class.zero]="!row.count">
+                <th scope="row">{{ row.type | subsidyType }}</th>
+                <td class="numeric" data-label="金額 NT$">{{ row.totalAmount | number: "1.0-0" }}</td>
+                <td class="numeric" data-label="筆數">{{ row.count }}</td>
+                <td class="numeric" data-label="人數">{{ row.userCount }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="app-empty" role="status">載入中…</p>
+      }
 
-                    <ng-container matColumnDef="count">
-                      <th mat-header-cell *matHeaderCellDef>筆數</th>
-                      <td mat-cell *matCellDef="let element">{{ element.count }}</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="totalAmount">
-                      <th mat-header-cell *matHeaderCellDef>總金額</th>
-                      <td mat-cell *matCellDef="let element">{{ element.totalAmount | currency:'TWD':'symbol':'1.0-0' }}</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="userCount">
-                      <th mat-header-cell *matHeaderCellDef>人數</th>
-                      <td mat-cell *matCellDef="let element">{{ element.userCount }}</td>
-                    </ng-container>
-
-                    <tr mat-header-row *matHeaderRowDef="subsidyTypeColumns"></tr>
-                    <tr mat-row *matRowDef="let row; columns: subsidyTypeColumns"></tr>
-                  </table>
-                </div>
+      <h2>每月餐費</h2>
+      @if (systemMealStats$ | async; as meals) {
+        @if (meals.length) {
+          <table class="stats-table">
+            <thead>
+              <tr>
+                <th>月份</th><th class="numeric">人數</th><th class="numeric">餐數</th>
+                <th class="numeric">金額 NT$</th><th class="numeric">每人平均</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of meals; track row.yearMonth) {
+                <tr>
+                  <th scope="row">{{ formatMonth(row.yearMonth) }}</th>
+                  <td class="numeric" data-label="人數">{{ row.userCount }}</td>
+                  <td class="numeric" data-label="餐數">{{ row.totalMealCount }}</td>
+                  <td class="numeric" data-label="金額 NT$">{{ row.totalAmount | number: "1.0-0" }}</td>
+                  <td class="numeric" data-label="每人平均">{{ row.averagePerUser | number: "1.0-0" }}</td>
+                </tr>
               }
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">全年</th>
+                <td></td>
+                <td></td>
+                <td class="numeric" data-label="金額 NT$">{{ calculateMealYearTotal(meals) | number: "1.0-0" }}</td>
+                <td class="numeric" data-label="每人平均">{{ calculateMealYearAverage(meals) | number: "1.0-0" }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        } @else {
+          <p class="empty-note">{{ selectedYear() }} 年沒有餐費紀錄。</p>
+        }
+      }
+    </mat-tab>
+  </mat-tab-group>
 
-              <!-- 餐費統計 -->
-              <h4>餐費補助統計</h4>
-              @if (systemMealStats$ | async; as stats) {
-                <!-- 總覽 -->
-                <div class="row g-3 mb-4">
-                  <div class="col-md-6">
-                    <mat-card appearance="outlined" class="text-center">
-                      <mat-card-content>
-                        <mat-icon style="font-size: 48px; width: 48px; height: 48px;" color="primary">restaurant_menu</mat-icon>
-                        <h3 class="mb-0 mt-2">{{ calculateMealYearTotal(stats) | currency:'TWD':'symbol':'1.0-0' }}</h3>
-                        <p class="text-muted mb-0">餐費總金額</p>
-                      </mat-card-content>
-                    </mat-card>
-                  </div>
-                  <div class="col-md-6">
-                    <mat-card appearance="outlined" class="text-center">
-                      <mat-card-content>
-                        <mat-icon style="font-size: 48px; width: 48px; height: 48px;" color="primary">analytics</mat-icon>
-                        <h3 class="mb-0 mt-2">{{ calculateMealYearAverage(stats) | currency:'TWD':'symbol':'1.0-0' }}</h3>
-                        <p class="text-muted mb-0">每人每月平均</p>
-                      </mat-card-content>
-                    </mat-card>
-                  </div>
-                </div>
-
-                <!-- 月度統計 -->
-                <div class="table-container mat-elevation-z2">
-                  <table mat-table [dataSource]="stats" class="w-100">
-                    <ng-container matColumnDef="yearMonth">
-                      <th mat-header-cell *matHeaderCellDef>月份</th>
-                      <td mat-cell *matCellDef="let element">{{ element.yearMonth }}</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="userCount">
-                      <th mat-header-cell *matHeaderCellDef>人數</th>
-                      <td mat-cell *matCellDef="let element">{{ element.userCount }}</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="totalMealCount">
-                      <th mat-header-cell *matHeaderCellDef>餐數合計</th>
-                      <td mat-cell *matCellDef="let element">{{ element.totalMealCount }}</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="totalAmount">
-                      <th mat-header-cell *matHeaderCellDef>總金額</th>
-                      <td mat-cell *matCellDef="let element">{{ element.totalAmount | currency:'TWD':'symbol':'1.0-0' }}</td>
-                    </ng-container>
-
-                    <ng-container matColumnDef="averagePerUser">
-                      <th mat-header-cell *matHeaderCellDef>每人平均</th>
-                      <td mat-cell *matCellDef="let element">{{ element.averagePerUser | currency:'TWD':'symbol':'1.0-0' }}</td>
-                    </ng-container>
-
-                    <tr mat-header-row *matHeaderRowDef="mealMonthColumns"></tr>
-                    <tr mat-row *matRowDef="let row; columns: mealMonthColumns"></tr>
-                  </table>
-                </div>
-              }
-
-            </div>
-          </mat-tab>
-      </mat-tab-group>
-    </mat-card-content>
-
-    <mat-card-footer class="ranking-footer">
-      <div class="footer-title">
-        <mat-icon>leaderboard</mat-icon>
-        <span>查看完整排行</span>
-      </div>
-      <div class="ranking-buttons">
-        <button mat-stroked-button color="primary" (click)="openRankingDialog('laptop')">
-          <mat-icon>laptop</mat-icon>
-          筆電補助
-        </button>
-        <button mat-stroked-button color="primary" (click)="openRankingDialog('healthCheck')">
-          <mat-icon>health_and_safety</mat-icon>
-          健康檢查
-        </button>
-        <button mat-stroked-button color="primary" (click)="openRankingDialog('training')">
-          <mat-icon>school</mat-icon>
-          訓練課程
-        </button>
-        <button mat-stroked-button color="primary" (click)="openRankingDialog('aiTool')">
-          <mat-icon>smart_toy</mat-icon>
-          AI 工具
-        </button>
-        <button mat-stroked-button color="primary" (click)="openRankingDialog('travel')">
-          <mat-icon>flight</mat-icon>
-          旅遊補助
-        </button>
-        <button mat-stroked-button color="primary" (click)="openRankingDialog('meal')">
-          <mat-icon>restaurant</mat-icon>
-          餐費補助
-        </button>
-      </div>
-    </mat-card-footer>
-  </mat-card>
-</div>
+  <h2>完整排行</h2>
+  <div class="ranking-actions" role="group" aria-label="開啟完整排行">
+    @for (ranking of rankings; track ranking.type) {
+      <button mat-stroked-button type="button" (click)="openRankingDialog(ranking.type)">
+        <mat-icon>{{ ranking.icon }}</mat-icon>{{ ranking.label }}
+      </button>
+    }
+  </div>
+</section>

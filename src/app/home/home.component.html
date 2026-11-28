@@ -1,17 +1,39 @@
-<mat-grid-list cols="4" rowHeight="200px" gutterSize="5px">
-  <mat-grid-tile [colspan]="gridTile1colspan" rowspan="3">
-    <!-- Grid 1 -->
-    <app-attendance-list></app-attendance-list>
-  </mat-grid-tile>
-  <mat-grid-tile [colspan]="gridTile2colspan" rowspan="3">
-    <!-- Grid 2 -->
-    <section class="card-container">
-      @for(user of userList$ | async; track user.uid ) {
-      <app-user-card-easy [user]="user"></app-user-card-easy>
+<div class="home-layout">
+  <header class="app-page-heading">
+    <div>
+      <h1>出勤與申請</h1>
+      <p>管理申請紀錄，掌握團隊動態</p>
+    </div>
+    <!-- v10 月統計稿沒有新增申請；同一畫面只保留一個 filled -->
+    @if (selectedTab() === 0) {
+      <button
+        class="new-request"
+        mat-flat-button
+        (click)="requests.openNewAttendanceDialog()"
+      >
+        <mat-icon>add</mat-icon>新增申請
+      </button>
+    }
+  </header>
+  <section class="workspace" aria-label="出勤工作區">
+    <mat-tab-group
+      [preserveContent]="true"
+      animationDuration="0ms"
+      [selectedIndex]="selectedTab()"
+      (selectedIndexChange)="selectedTab.set($event)"
+    >
+      <mat-tab label="申請紀錄"><app-attendance-list #requests /></mat-tab>
+      <mat-tab label="月統計"><app-attendance-stats /></mat-tab>
+    </mat-tab-group>
+  </section>
+  <aside class="home-sidebar">
+    <app-ops-duty-panel class="duty" />
+    <section class="colleagues app-surface">
+      <h2>同仁</h2>
+      @for (user of colleagues$ | async; track user.uid) {
+        <app-user-card-easy [user]="user" />
       }
+      <a mat-button routerLink="/Users">查看所有同仁</a>
     </section>
-  </mat-grid-tile>
-  <mat-grid-tile colspan="4" rowspan="2">
-    <app-attendance-stats></app-attendance-stats>
-  </mat-grid-tile>
-</mat-grid-list>
+  </aside>
+</div>

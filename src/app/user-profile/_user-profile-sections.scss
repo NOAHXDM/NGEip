@@ -1,0 +1,170 @@
+// v12 個人資料：補助額度與通知區塊。放在全域並以 app-user-profile 限定範圍，
+// 避免元件樣式超過 angular.json 的 anyComponentStyle 預算。
+app-user-profile {
+// ── 補助額度 ──────────────────────────────────────────────────────────────
+.period-line {
+  margin: 0 0 8px;
+  color: var(--app-secondary);
+}
+.limit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.limit-row {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.2fr) minmax(160px, 1.4fr) minmax(220px, 1fr);
+  align-items: center;
+  gap: 8px 24px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--app-divider);
+}
+.limit-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  small {
+    flex-basis: 100%;
+    color: var(--app-secondary);
+    font-size: 13px;
+  }
+}
+.limit-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  background: #e1e9f4;
+  overflow: hidden;
+  span {
+    height: 100%;
+    background: var(--app-primary);
+  }
+  .ai {
+    background: #6e9fe0;
+  }
+  &--empty {
+    visibility: hidden;
+  }
+}
+.limit-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  small {
+    color: var(--app-secondary);
+    font-size: 13px;
+  }
+}
+
+// ── 通知 ──────────────────────────────────────────────────────────────────
+.notify-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--app-divider);
+  border-radius: 16px;
+}
+.notify-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--app-tonal);
+  color: var(--app-primary);
+}
+.notify-text {
+  flex: 1;
+  min-width: 0;
+  h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 4px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  p {
+    margin: 0;
+    color: var(--app-secondary);
+  }
+}
+.pwa-guide {
+  margin-top: 28px;
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  > p {
+    margin: 4px 0 12px;
+    color: var(--app-secondary);
+    font-size: 14px;
+  }
+}
+.pwa-guide-platforms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.pwa-guide-card {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--app-background);
+  h4 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 600;
+    mat-icon {
+      width: 20px;
+      height: 20px;
+      font-size: 20px;
+      color: var(--app-secondary);
+    }
+  }
+  ol {
+    margin: 0;
+    padding-left: 22px;
+    font-size: 14px;
+    line-height: 1.8;
+  }
+}
+
+
+  @media (max-width: 767px) {
+  .limit-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "name value"
+      "bar bar";
+    gap: 8px;
+  }
+  .limit-name {
+    grid-area: name;
+  }
+  .limit-value {
+    grid-area: value;
+  }
+  .limit-bar {
+    grid-area: bar;
+  }
+  .notify-card {
+    flex-wrap: wrap;
+    > button {
+      width: 100%;
+    }
+  }
+  .pwa-guide-platforms {
+    grid-template-columns: 1fr;
+  }
+  }
+}

@@ -14,11 +14,10 @@ import {
   query,
   runTransaction,
   serverTimestamp,
-  updateDoc,
   where,
 } from '@angular/fire/firestore';
 import { startOfWeek, addDays, startOfDay } from 'date-fns';
-import { from, map, Observable, of, shareReplay, switchMap } from 'rxjs';
+import { from, map, Observable, of, shareReplay } from 'rxjs';
 
 import { User } from './user.service';
 import { canApproveAttendance } from '../utils/attendance-permission';
@@ -292,7 +291,7 @@ export class AttendanceService {
     function maskString(str: string) {
       return str.replace(
         /^(.{3})(.*)(.{3})$/,
-        (match, p1, p2, p3) => `${p1}${'*'.repeat(p2.length)}${p3}`
+        (_match, p1, p2, p3) => `${p1}${'*'.repeat(p2.length)}${p3}`
       );
     }
   }

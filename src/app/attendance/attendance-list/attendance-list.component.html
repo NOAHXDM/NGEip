@@ -1,207 +1,369 @@
-<!-- Grid 1 -->
-<mat-card appearance="outlined">
-  <mat-card-header #cardHeader class="d-flex flex-wrap justify-content-between">
-    <button type="button" mat-mini-fab (click)="openNewAttendanceDialog()">
-      <mat-icon>edit</mat-icon>
+<div class="attendance-content">
+  <!-- v10：桌面期間下拉＋實際起訖＋列內申請人；手機期間＋篩選面板 -->
+  <div class="filter-bar">
+    <button class="period-trigger" mat-button [matMenuTriggerFor]="periodMenu">
+      {{ periodLabel
+      }}@if (periodHint) {<span class="mobile-only"> · {{ periodHint }}</span>
+      }<mat-icon iconPositionEnd>expand_more</mat-icon></button
+    ><span class="desktop-only desktop-date">{{ dateSummary }}</span>
+    <span class="spacer"></span>
+    <button
+      class="desktop-only requester-trigger"
+      mat-button
+      [matMenuTriggerFor]="requesterMenu"
+      (menuOpened)="startRequesterDraft()"
+      (menuClosed)="applyRequesterDraft()"
+    >
+      申請人 · {{ requesterButtonLabel
+      }}<mat-icon iconPositionEnd>expand_more</mat-icon>
+    </button>
+    <!-- v13：加班通報人多選，規則同申請人選單（草稿於選單關閉時套用） -->
+    <button
+      class="desktop-only callout-trigger"
+      mat-button
+      [class.applied]="filterCalloutSet.size > 0"
+      [matMenuTriggerFor]="calloutMenu"
+      (menuOpened)="startCalloutDraft()"
+      (menuClosed)="applyCalloutDraft()"
+    >
+      加班通報 · {{ calloutButtonLabel
+      }}<mat-icon iconPositionEnd>expand_more</mat-icon>
     </button>
     <button
-      type="button"
-      [matBadge]="filterRequesterSet.size"
-      matBadgePosition="before"
+      class="filter-trigger"
       mat-button
       (click)="openFilterDialog()"
+      [attr.aria-label]="
+        activeFilterCount
+          ? '篩選，已套用 ' + activeFilterCount + ' 個條件'
+          : null
+      "
     >
-      <mat-icon>filter_alt</mat-icon>
-      申請人
-    </button>
-
-    <mat-chip-listbox [value]="logsSearchOption">
-      <mat-chip-option aria-label="today" value="0">今天</mat-chip-option>
-      <mat-chip-option aria-label="this week" value="1"
-        >本週</mat-chip-option
-      >
-      <mat-chip-option aria-label="this month" value="2"
-        >本月</mat-chip-option
-      >
-      <mat-chip-option aria-label="prev month" value="3"
-        >上個月</mat-chip-option
-      >
-      @if((license$ | async)?.timeFilterRange){
-      <mat-chip-option value="4">
-        <div style="display: flex; align-items: center; width: 150px">
-          <mat-date-range-input
-            [formGroup]="dateRangeForm"
-            [rangePicker]="picker"
-            #dateRangeInput
-            [min]="minDate"
-            [max]="maxDate"
-          >
-            <input
-              matStartDate
-              placeholder="開始日期"
-              matStartDate
-              formControlName="start"
-            />
-            <input
-              matEndDate
-              placeholder="結束日期"
-              matEndDate
-              formControlName="end"
-            />
-          </mat-date-range-input>
-
-          <mat-date-range-picker #picker (closed)="pickerOnClosed()">
-          </mat-date-range-picker>
-        </div>
-      </mat-chip-option>
+      <mat-icon>tune</mat-icon><span class="mobile-only">篩選</span
+      ><span class="desktop-only">排序</span>
+      @if (activeFilterCount) {
+        <span class="filter-badge mobile-only" aria-hidden="true">{{
+          activeFilterCount
+        }}</span>
       }
-    </mat-chip-listbox>
-  </mat-card-header>
-  <mat-card-content class="pt-2">
-    <section class="table-container mat-elevation-z8">
-      <mat-table [dataSource]="(attendanceList$ | async)!" matSort>
-        <!-- Status -->
-        <ng-container matColumnDef="status" sticky>
-          <mat-header-cell *matHeaderCellDef>狀態</mat-header-cell>
-          <mat-cell *matCellDef="let element">
-            <button
-              mat-icon-button
-              [matMenuTriggerFor]="statusMenu"
-              [matMenuTriggerData]="{ data: element }"
-              [title]="element.status"
-            >
-              @switch (element.status) { @case ('pending') {
-              <mat-icon [style.color]="'gray'">pending_actions</mat-icon> }
-              @case ('approved') {
-              <mat-icon [style.color]="'green'">recommend</mat-icon> } @case
-              ('rejected') { <mat-icon [style.color]="'red'">cancel</mat-icon> }
-              @default { <mat-icon>help</mat-icon> } }
-            </button>
-          </mat-cell>
-        </ng-container>
-        <!-- UserId -->
-        <ng-container matColumnDef="userId">
-          <mat-header-cell *matHeaderCellDef mat-sort-header
-            >申請人</mat-header-cell
-          >
-          <mat-cell *matCellDef="let element">{{
-            element.userId | userName
-          }}</mat-cell>
-        </ng-container>
-        <!-- Type -->
-        <ng-container matColumnDef="type">
-          <mat-header-cell *matHeaderCellDef mat-sort-header
-            >類型</mat-header-cell
-          >
-          <mat-cell *matCellDef="let element">{{
-            element.type | attendanceType
-          }}</mat-cell>
-        </ng-container>
-        <!-- Start DateTime -->
-        <ng-container matColumnDef="startDateTime">
-          <mat-header-cell *matHeaderCellDef mat-sort-header
-            >開始時間</mat-header-cell
-          >
-          <mat-cell *matCellDef="let element">
-            {{ element.startDateTime | firestoreTimestamp }}
-          </mat-cell>
-        </ng-container>
-        <!-- End DateTime -->
-        <ng-container matColumnDef="endDateTime">
-          <mat-header-cell *matHeaderCellDef mat-sort-header
-            >結束時間</mat-header-cell
-          >
-          <mat-cell *matCellDef="let element">
-            {{ element.endDateTime | firestoreTimestamp }}
-          </mat-cell>
-        </ng-container>
-        <!-- Hours -->
-        <ng-container matColumnDef="hours">
-          <mat-header-cell *matHeaderCellDef>時數</mat-header-cell>
-          <mat-cell *matCellDef="let element">{{ element.hours }}</mat-cell>
-        </ng-container>
-        <!-- Reason -->
-        <ng-container matColumnDef="reason">
-          <mat-header-cell *matHeaderCellDef>原因</mat-header-cell>
-          <mat-cell *matCellDef="let element">{{ element.reason }}</mat-cell>
-        </ng-container>
-        <!-- Reason Priority -->
-        <ng-container matColumnDef="reasonPriority">
-          <mat-header-cell *matHeaderCellDef>原因優先序</mat-header-cell>
-          <mat-cell *matCellDef="let element">
-            {{ element.reasonPriority | reasonPriority }}
-          </mat-cell>
-        </ng-container>
-        <!-- Proxy UserId -->
-        <ng-container matColumnDef="proxyUserId">
-          <mat-header-cell *matHeaderCellDef>代理人</mat-header-cell>
-          <mat-cell *matCellDef="let element">
-            {{ element.proxyUserId | userName }}
-          </mat-cell>
-        </ng-container>
-        <!-- Callout -->
-        <ng-container matColumnDef="callout">
-          <mat-header-cell *matHeaderCellDef>加班通報</mat-header-cell>
-          <mat-cell *matCellDef="let element">{{
-            element.callout | userName
-          }}</mat-cell>
-        </ng-container>
-        <!-- Action -->
-        <ng-container matColumnDef="history">
-          <mat-header-cell *matHeaderCellDef>歷史記錄</mat-header-cell>
-          <mat-cell *matCellDef="let element">
-            <button
-              mat-icon-button
-              (click)="openAttendanceHistoryDialog(element)"
-            >
-              <mat-icon>history</mat-icon>
-            </button>
-          </mat-cell>
-        </ng-container>
-
-        <mat-header-row
-          *matHeaderRowDef="displayedColumns; sticky: true"
-        ></mat-header-row>
-        <mat-row *matRowDef="let row; columns: displayedColumns"></mat-row>
-      </mat-table>
-    </section>
-  </mat-card-content>
-</mat-card>
-
-<!-- Attendance status menu  -->
-<mat-menu #statusMenu>
-  <ng-template matMenuContent let-data="data">
-    @if (data.status == 'pending') {
-    @if (canApprove(data)) {
+    </button>
+  </div>
+  <mat-menu #periodMenu
+    ><button mat-menu-item (click)="dateRangeChange('0')">今天</button
+    ><button mat-menu-item (click)="dateRangeChange('1')">本週</button
+    ><button mat-menu-item (click)="dateRangeChange('2')">本月</button
+    ><button mat-menu-item (click)="dateRangeChange('3')">上個月</button>
+    @if ((license$ | async)?.timeFilterRange) {
+      <button mat-menu-item (click)="openFilterDialog()">自訂日期範圍…</button>
+    }
+  </mat-menu>
+  <!-- 申請人多選：草稿於選單關閉時套用，與篩選面板共用同一份條件 -->
+  <mat-menu #requesterMenu class="app-requester-menu">
     <button
       mat-menu-item
-      (click)="openAttendanceStatusChangeDialog(data, 'approved')"
+      role="menuitemcheckbox"
+      [attr.aria-checked]="requesterDraft.size === 0"
+      (click)="$event.stopPropagation(); clearRequesterDraft()"
     >
-      <mat-icon [style.color]="'green'">recommend</mat-icon>
-      <span>核准</span>
+      <mat-icon>{{
+        requesterDraft.size === 0 ? "check_box" : "check_box_outline_blank"
+      }}</mat-icon
+      ><span>所有申請人</span>
     </button>
+    @for (user of requesterOptions$ | async; track user.uid) {
+      <button
+        mat-menu-item
+        role="menuitemcheckbox"
+        [attr.aria-checked]="requesterDraft.has(user.name)"
+        (click)="$event.stopPropagation(); toggleRequesterDraft(user.name)"
+      >
+        <mat-icon>{{
+          requesterDraft.has(user.name) ? "check_box" : "check_box_outline_blank"
+        }}</mat-icon
+        ><span>{{ user.name }}</span>
+      </button>
     }
+  </mat-menu>
+  <mat-menu #calloutMenu class="app-callout-menu">
+    <div class="menu-context" aria-hidden="true">
+      <strong>加班通報人</strong>
+      <span>只列出由勾選者通報的加班申請</span>
+    </div>
     <button
       mat-menu-item
-      (click)="openAttendanceStatusChangeDialog(data, 'rejected')"
+      role="menuitemcheckbox"
+      [attr.aria-checked]="calloutDraft.size === 0"
+      (click)="$event.stopPropagation(); clearCalloutDraft()"
     >
-      <mat-icon [style.color]="'red'">cancel</mat-icon>
-      <span>拒絕</span>
+      <mat-icon>{{
+        calloutDraft.size === 0 ? "check_box" : "check_box_outline_blank"
+      }}</mat-icon
+      ><span>所有通報人</span>
     </button>
-    @if (canEdit(data)) {
-    <button mat-menu-item (click)="openEditAttendanceDialog(data)">
-      <mat-icon [style.color]="'gray'">edit_square</mat-icon>
-      <span>編輯</span>
-    </button>
+    @if (calloutOptions$ | async; as opts) {
+      @if (opts.me; as me) {
+        <mat-divider />
+        <button
+          mat-menu-item
+          role="menuitemcheckbox"
+          [attr.aria-checked]="calloutDraft.has(me.uid)"
+          (click)="$event.stopPropagation(); toggleCalloutDraft(me.uid)"
+        >
+          <mat-icon>{{
+            calloutDraft.has(me.uid) ? "check_box" : "check_box_outline_blank"
+          }}</mat-icon
+          ><span>我（{{ me.name }}）</span>
+        </button>
+      }
+      <mat-divider />
+      @for (user of opts.others; track user.uid) {
+        <button
+          mat-menu-item
+          role="menuitemcheckbox"
+          [attr.aria-checked]="calloutDraft.has(user.uid)"
+          (click)="$event.stopPropagation(); toggleCalloutDraft(user.uid)"
+        >
+          <mat-icon>{{
+            calloutDraft.has(user.uid) ? "check_box" : "check_box_outline_blank"
+          }}</mat-icon
+          ><span
+            >{{ user.name }}{{ user.departed ? "（已離職）" : "" }}</span
+          >
+        </button>
+      }
     }
+    <mat-divider />
+    <button
+      mat-menu-item
+      role="menuitemcheckbox"
+      [attr.aria-checked]="calloutDraft.has(calloutUnset)"
+      (click)="$event.stopPropagation(); toggleCalloutDraft(calloutUnset)"
+    >
+      <mat-icon>{{
+        calloutDraft.has(calloutUnset) ? "check_box" : "check_box_outline_blank"
+      }}</mat-icon
+      ><span>未填通報人</span><span class="menu-hint">舊資料</span>
+    </button>
+  </mat-menu>
+  @if (filterCalloutSet.size) {
+    <div class="active-filters mobile-only">
+      <button
+        class="filter-chip"
+        mat-button
+        (click)="clearCalloutFilter()"
+        [attr.aria-label]="'移除條件：加班通報 ' + calloutSummary"
+      >
+        <mat-icon>campaign</mat-icon>加班通報：{{ calloutSummary
+        }}<mat-icon iconPositionEnd>close</mat-icon>
+      </button>
+    </div>
+  }
+  @if (notice(); as n) {
+    <div class="list-notice" role="status">
+      <div>
+        <strong>{{ n.title }}</strong>
+        @if (n.detail) {
+          <span>{{ n.detail }}</span>
+        }
+      </div>
+      <button mat-icon-button aria-label="關閉提示" (click)="notice.set(null)">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  }
+  @if (attendanceList$ | async; as source) {
+    <div class="filter-summary">
+      <span
+        >{{ summaryPeriod }} ·
+        {{ filterRequesterSet.size ? requesterSummary : "所有申請人" }}
+        @if (filterCalloutSet.size) {
+          <span class="desktop-only">· 加班通報：{{ calloutSummary }}</span>
+        }
+      </span>
+      <span class="summary-end">
+        @if (filterCalloutSet.size) {
+          <button
+            class="desktop-only clear-callout"
+            mat-button
+            (click)="clearCalloutFilter()"
+          >
+            清除加班通報
+          </button>
+        }
+        <span>共 {{ source.filteredData.length }} 筆</span>
+      </span>
+    </div>
+    @if (loadError) {
+      <div class="list-state" role="alert">
+        <h3>暫時無法載入申請紀錄</h3>
+        <p>請檢查網路連線後再試。</p>
+        <button mat-stroked-button (click)="dateRangeChange(logsSearchOption)">
+          重新載入
+        </button>
+      </div>
     } @else {
-    <button
-      mat-menu-item
-      (click)="openAttendanceStatusChangeDialog(data, 'pending')"
-    >
-      <mat-icon [style.color]="'gray'">pending_actions</mat-icon>
-      <span>待審</span>
+      <div
+        class="request-header"
+        aria-hidden="true"
+        [hidden]="filterCalloutSet.size > 0 && !source.filteredData.length"
+      >
+        <span>狀態</span><span>申請人</span><span>類型</span
+        ><span>日期／時段</span><span class="numeric">時數</span
+        ><span>原因</span><span></span>
+      </div>
+      @for (row of visibleRows(source); track row.id) {
+        @let startDay = row.startDateTime | firestoreTimestamp: "MM/dd";
+        @let endDay = row.endDateTime | firestoreTimestamp: "MM/dd";
+        <article
+          class="request-row"
+          [attr.aria-label]="(row.userId | userName) + '的申請'"
+        >
+          <span class="app-status" [class]="'app-status ' + row.status"
+            ><mat-icon aria-hidden="true">{{ statusIcon(row.status) }}</mat-icon
+            >{{ statusLabel(row.status) }}</span
+          >
+          <span class="request-who"
+            ><strong class="request-name">{{ row.userId | userName }}</strong
+            ><span class="request-sep" aria-hidden="true"> · </span
+            ><span class="request-type"
+              >{{ row.type | attendanceType }}
+              @if (calloutLine(row); as line) {
+                <span class="request-callout desktop-only">{{ line }}</span>
+              }
+            </span></span
+          >
+          <span class="request-dates"
+            ><span class="request-day">{{
+              startDay === endDay
+                ? startDay
+                : startDay + " " + (row.startDateTime | firestoreTimestamp: "HH:mm")
+            }}</span
+            ><span class="request-time">{{
+              startDay === endDay
+                ? (row.startDateTime | firestoreTimestamp: "HH:mm") +
+                  "–" +
+                  (row.endDateTime | firestoreTimestamp: "HH:mm")
+                : "至 " +
+                  endDay +
+                  " " +
+                  (row.endDateTime | firestoreTimestamp: "HH:mm")
+            }}</span></span
+          >
+          <span class="request-hours">{{ row.hours }} 小時</span
+          >@if (calloutLine(row); as line) {
+            <span class="request-callout-line mobile-only"
+              ><mat-icon aria-hidden="true">campaign</mat-icon>{{ line }}</span
+            >
+          }<span class="request-reason">{{ row.reason }}</span>
+          <button
+            class="row-menu"
+            mat-icon-button
+            [attr.data-row-id]="row.id"
+            [matMenuTriggerFor]="statusMenu"
+            [matMenuTriggerData]="{ data: row }"
+            [attr.aria-label]="
+              (row.userId | userName) +
+              ' ' +
+              (row.type | attendanceType) +
+              '申請的更多操作'
+            "
+          >
+            <mat-icon>more_horiz</mat-icon>
+          </button>
+        </article>
+      } @empty {
+        @if (filterCalloutSet.size) {
+          <!-- v13：加班通報無結果，說明誰、哪段期間，並提供復原動作 -->
+          <div class="list-state" role="status">
+            <mat-icon aria-hidden="true">campaign</mat-icon>
+            @if (filterRequesterSet.size) {
+              <h3>沒有符合條件的加班申請</h3>
+            } @else {
+              <h3>{{ summaryPeriod }}沒有{{ calloutSummary }}通報的加班申請</h3>
+            }
+            <p>加班通報只比對加班申請。可改選期間，或清除這個條件。</p>
+            <div class="state-actions">
+              @if (filterRequesterSet.size) {
+                <button mat-stroked-button (click)="clearCalloutFilter()">
+                  清除加班通報
+                </button>
+                <button mat-button (click)="clearAllFilters()">
+                  清除所有條件
+                </button>
+              } @else {
+                @if (logsSearchOption !== "2") {
+                  <button mat-stroked-button (click)="dateRangeChange('2')">
+                    改看本月
+                  </button>
+                }
+                <button mat-button (click)="clearCalloutFilter()">
+                  清除加班通報
+                </button>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="list-state" role="status">
+            <mat-icon aria-hidden="true">event_busy</mat-icon>
+            <h3>此期間沒有申請紀錄</h3>
+            <p>可調整日期或申請人篩選。</p>
+            <button mat-stroked-button (click)="openFilterDialog()">
+              調整篩選
+            </button>
+          </div>
+        }
+      }
+    }
+  } @else {
+    <div class="list-state" role="status">正在載入申請紀錄…</div>
+  }
+</div>
+<!-- v11 列操作：檢視 → 修改 → 分隔線 → 決策；會開確認的項目加「…」，危險項目用錯誤色 -->
+<mat-menu #statusMenu="matMenu" xPosition="before" class="app-row-menu">
+  <ng-template matMenuContent let-data="data">
+    <div class="menu-context" aria-hidden="true">
+      <strong>{{ data.userId | userName }} · {{ data.type | attendanceType }}</strong>
+      <span
+        >{{ data.startDateTime | firestoreTimestamp: "MM/dd HH:mm" }} —
+        {{ data.endDateTime | firestoreTimestamp: "MM/dd HH:mm" }} ·
+        {{ data.hours }} 小時</span
+      >
+    </div>
+    <button mat-menu-item (click)="openDetail(data)">
+      <mat-icon>description</mat-icon><span>查看詳情</span>
     </button>
+    <button mat-menu-item (click)="openAttendanceHistoryDialog(data)">
+      <mat-icon>history</mat-icon><span>查看歷史</span>
+    </button>
+    @if (data.status == "pending" && canEdit(data)) {
+      <button mat-menu-item (click)="openEditAttendanceDialog(data)">
+        <mat-icon>edit</mat-icon><span>編輯</span>
+      </button>
+    }
+    <mat-divider />
+    @if (data.status == "pending") {
+      @if (canApprove(data)) {
+        <button
+          mat-menu-item
+          (click)="openAttendanceStatusChangeDialog(data, 'approved')"
+        >
+          <mat-icon>check_circle</mat-icon><span>核准…</span>
+        </button>
+      }
+      <button
+        mat-menu-item
+        class="danger-item"
+        (click)="openAttendanceStatusChangeDialog(data, 'rejected')"
+      >
+        <mat-icon>cancel</mat-icon><span>拒絕…</span>
+      </button>
+    } @else {
+      <button
+        mat-menu-item
+        (click)="openAttendanceStatusChangeDialog(data, 'pending')"
+      >
+        <mat-icon>undo</mat-icon><span>轉回待審核…</span>
+      </button>
     }
   </ng-template>
 </mat-menu>

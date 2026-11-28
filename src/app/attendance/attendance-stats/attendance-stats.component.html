@@ -1,58 +1,132 @@
-<mat-card appearance="outlined">
-  <mat-card-header class="d-flex justify-content-end">
-    @if(quickPickOptions$ | async; as quickPickOptions) {
-    <mat-chip-listbox [value]="quickPickOption">
-      @for(selection of quickPickOptions; track selection) {
-      <mat-chip-option [aria-label]="selection" [value]="selection">{{
-        selection
-      }}</mat-chip-option>
-      }
-      <mat-chip-option aria-label="current" value="CURRENT"
-        >本期</mat-chip-option
-      >
-    </mat-chip-listbox>
-    }
-  </mat-card-header>
-  <mat-card-content class="pt-2">
-    <div class="button-container">
-      @if (isAdmin$ | async) {
-        <button mat-raised-button (click)="settlement()" [disabled]="settlementDisabled()">結算</button>
-      }
-      <button mat-raised-button (click)="downloadCsv()">下載</button>
-      @if (listLastUpdated) {
-        <button mat-button disabled>最後更新：{{ listLastUpdated | firestoreTimestamp }}</button>
-      } @else {
-        <button mat-button disabled>尚未結算</button>
-      }
-    </div>
-
-    <section class="table-container mat-elevation-z8">
-      <mat-table [dataSource]="(list$ | async)!">
-        <!-- Name -->
-        <ng-container matColumnDef="Name" sticky>
-          <mat-header-cell *matHeaderCellDef>姓名</mat-header-cell>
-          <mat-cell *matCellDef="let element">
-            {{ element.userId | userName }}
-          </mat-cell>
-        </ng-container>
-
-        @for (column of displayedColumns.slice(1); track column) {
-        <ng-container [matColumnDef]="column">
-            <mat-header-cell *matHeaderCellDef>{{ getColumnLabel(column) }}</mat-header-cell>
-          <mat-cell *matCellDef="let element">
-            @if(column == 'PersonalLeave' || column == 'Overtime') {
-            {{ element[column] }}
-                <del class="badge rounded-pill text-bg-light">{{ element['_' + column]  }}</del>
-            } @else {
-            {{ element[column] }}
-            }
-          </mat-cell>
-        </ng-container>
+<section class="stats-content">
+  <div class="stats-toolbar">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic"
+      ><mat-label>統計期數</mat-label
+      ><mat-select
+        [value]="quickPickOption"
+        (selectionChange)="quickPickChanged($event.value)"
+        ><mat-option value="CURRENT">本期 · {{ currentMonth }}</mat-option>
+        @for (period of quickPickOptions$ | async; track period) {
+          <mat-option [value]="period">{{ period }}</mat-option>
         }
-
-        <mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></mat-header-row>
-        <mat-row *matRowDef="let row; columns: displayedColumns"></mat-row>
-      </mat-table>
-    </section>
-  </mat-card-content>
-</mat-card>
+      </mat-select></mat-form-field
+    >
+    <span class="spacer"></span>
+    <button
+      mat-stroked-button
+      (click)="downloadCsv()"
+      [disabled]="loadError || !list$"
+    >
+      <mat-icon>download</mat-icon>下載 CSV
+    </button>
+    @if (isAdmin$ | async) {
+      <button
+        mat-stroked-button
+        (click)="confirmSettlement()"
+        [disabled]="settlementDisabled() || settling()"
+        [attr.aria-describedby]="settlementDisabled() ? 'settle-hint' : null"
+      >
+        {{ settling() ? "結算中…" : "結算…" }}
+      </button>
+    }
+  </div>
+  <p class="stats-caption">
+    {{ periodLabel }} ·
+    @if (listLastUpdated) {
+      已結算 {{ listLastUpdated | firestoreTimestamp: "yyyy/MM/dd HH:mm" }}
+    } @else {
+      尚未結算
+    }
+    @if ((isAdmin$ | async) && settlementDisabled()) {
+      <span id="settle-hint">；本期不可結算</span>
+    }
+    · 單位：小時
+  </p>
+  @if (list$ | async; as rows) {
+    @if (loadError) {
+      <p class="app-empty" role="alert">
+        載入統計失敗。<button
+          mat-button
+          (click)="quickPickChanged(quickPickOption || 'CURRENT')"
+        >
+          重新載入
+        </button>
+      </p>
+    } @else {
+      <div
+        class="table-container"
+        tabindex="0"
+        role="region"
+        aria-label="完整出勤統計，可左右捲動"
+      >
+        <table>
+          <thead>
+            <tr>
+              @for (column of displayedColumns; track column; let first = $first) {
+                <th scope="col" [class.numeric]="!first">
+                  {{ getColumnLabel(column) }}
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows; track row.userId) {
+              <tr>
+                <th scope="row">{{ row.userId | userName }}</th>
+                @for (column of displayedColumns.slice(1); track column) {
+                  <td class="numeric">
+                    {{ row[column] }}
+                    @if (offsetBefore(row, column); as before) {
+                      <del [attr.aria-label]="'抵銷前 ' + before">{{
+                        before
+                      }}</del>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="stats-cards">
+        @for (row of rows; track row.userId) {
+          <article>
+            <h3>{{ row.userId | userName }}</h3>
+            <dl>
+              @for (
+                column of ["AnnualLeave", "PersonalLeave", "Overtime"];
+                track column
+              ) {
+                <div>
+                  <dt>{{ getColumnLabel(column) }}</dt>
+                  <dd>{{ row[column] }} 小時</dd>
+                </div>
+              }
+            </dl>
+            <details>
+              <summary>完整統計</summary>
+              <dl>
+                @for (column of displayedColumns.slice(1); track column) {
+                  <div>
+                    <dt>{{ getColumnLabel(column) }}</dt>
+                    <dd>
+                      {{ row[column] }} 小時
+                      @if (offsetBefore(row, column); as before) {
+                        <small>（抵銷前 {{ before }}）</small>
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+            </details>
+          </article>
+        }
+      </div>
+      @if (!rows.length) {
+        <p class="app-empty" role="status">此期沒有統計資料。</p>
+      }
+    }
+  } @else {
+    <p class="app-empty" role="status">正在載入月統計…</p>
+  }
+</section>

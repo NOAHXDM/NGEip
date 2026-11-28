@@ -1,21 +1,47 @@
-<h2 mat-dialog-title>歷史記錄</h2>
-<mat-dialog-content class="mat-typography">
-  <mat-stepper orientation="vertical" linear="false" #stepper>
-    @for (auditTrail of list$ | async; track auditTrail.id) {
-    <mat-step>
-      <ng-template matStepLabel>
-        {{ auditTrail.actionDateTime | firestoreTimestamp }} -
-        {{ getActionLabel(auditTrail.action) }}
-      </ng-template>
-      <figure class="text-end">
-        <blockquote class="blockquote">
-          <p>{{ getContentLabel(auditTrail.content, auditTrail.action) }}</p>
-        </blockquote>
-        <figcaption class="blockquote-footer">
-          {{ auditTrail.actionBy | userName }}
-        </figcaption>
-      </figure>
-    </mat-step>
+<div class="dialog-header">
+  <h2 mat-dialog-title>歷史記錄</h2>
+  <button mat-icon-button mat-dialog-close aria-label="關閉歷史記錄">
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+<mat-dialog-content>
+  @if (state$ | async; as state) {
+    @if (state.error) {
+      <div class="state" role="alert">
+        <p>載入歷史記錄失敗，請稍後重試。</p>
+        <button mat-stroked-button type="button" (click)="reload()">重新載入</button>
+      </div>
+    } @else {
+      <ol class="timeline">
+        @for (trail of state.items; track trail.id; let first = $first) {
+          <li [class.latest]="first">
+            <div class="entry-head">
+              <strong>{{ getActionLabel(trail.action) }}</strong>
+              <time>{{
+                trail.actionDateTime | firestoreTimestamp: "yyyy/MM/dd HH:mm"
+              }}</time>
+            </div>
+            @if (statusChange(trail.content); as status) {
+              <p class="status-change">
+                狀態改為
+                <span class="app-status" [class]="'app-status ' + status"
+                  ><mat-icon aria-hidden="true">{{ statusIcon(status) }}</mat-icon
+                  >{{ statusLabel(status) }}</span
+                >
+              </p>
+            } @else if (trail.content) {
+              <p class="content">
+                {{ getContentLabel(trail.content, trail.action) }}
+              </p>
+            }
+            <p class="actor">操作人：{{ trail.actionBy | userName }}</p>
+          </li>
+        } @empty {
+          <li class="empty" role="status">尚無歷史記錄。</li>
+        }
+      </ol>
     }
-  </mat-stepper>
+  } @else {
+    <p class="state" role="status">正在載入歷史記錄…</p>
+  }
 </mat-dialog-content>

@@ -1,5 +1,5 @@
 import { AsyncPipe, CommonModule } from '@angular/common';
-import { Component, Inject, inject } from '@angular/core';
+import { Component, Inject, inject, signal } from '@angular/core';
 import {
   MAT_DIALOG_DATA,
   MatDialogTitle,
@@ -9,9 +9,8 @@ import {
 } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatTableModule } from '@angular/material/table';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { Observable, take, switchMap, map } from 'rxjs';
+import { Observable, take, switchMap } from 'rxjs';
 
 import {
   LaptopInstallment,
@@ -34,7 +33,6 @@ import { UserNamePipe } from '../../pipes/user-name.pipe';
     MatDialogClose,
     MatButtonModule,
     MatIconModule,
-    MatTableModule,
     MatSnackBarModule,
     FirestoreTimestampPipe,
     UserNamePipe,
@@ -48,12 +46,6 @@ export class LaptopInstallmentDialogComponent {
   readonly snackBar = inject(MatSnackBar);
 
   installmentsList$: Observable<LaptopInstallment[]>;
-  displayedColumns: string[] = [
-    'installmentNumber',
-    'receivedDate',
-    'amount',
-    'recordedBy',
-  ];
 
   // 計算補助資訊
   subsidyInfo: {
@@ -71,6 +63,12 @@ export class LaptopInstallmentDialogComponent {
     // 計算筆電補助資訊
     const invoiceAmount = this.data.application.invoiceAmount || 0;
     this.subsidyInfo = this.subsidyService.calculateLaptopSubsidy(invoiceAmount);
+  }
+
+  readonly busy = signal(false);
+
+  summarize(installments: readonly Pick<LaptopInstallment, 'amount'>[]): InstallmentSummary {
+    return summarizeInstallments(installments, this.subsidyInfo);
   }
 
   getInstallmentAmount(installmentNumber: number): number {
@@ -97,6 +95,7 @@ export class LaptopInstallmentDialogComponent {
           return;
         }
 
+        this.busy.set(true);
         this.userService.currentUser$
           .pipe(
             take(1),
@@ -111,9 +110,11 @@ export class LaptopInstallmentDialogComponent {
           )
           .subscribe({
             next: () => {
-              this.openSnackBar(`第 ${nextNumber} 期已記錄 ($${installmentAmount})`);
+              this.busy.set(false);
+              this.openSnackBar(`第 ${nextNumber} 期已記錄（NT$ ${installmentAmount.toLocaleString('zh-TW')}）`);
             },
             error: (error) => {
+              this.busy.set(false);
               this.openSnackBar(`記錄失敗：${error.message}`);
             },
           });
@@ -150,6 +151,7 @@ export class LaptopInstallmentDialogComponent {
           return;
         }
 
+        this.busy.set(true);
         this.userService.currentUser$
           .pipe(
             take(1),
@@ -164,9 +166,11 @@ export class LaptopInstallmentDialogComponent {
           )
           .subscribe({
             next: () => {
-              this.openSnackBar(`第 ${nextNumber} 期已記錄 ($${amount})`);
+              this.busy.set(false);
+              this.openSnackBar(`第 ${nextNumber} 期已記錄（NT$ ${amount.toLocaleString('zh-TW')}）`);
             },
             error: (error) => {
+              this.busy.set(false);
               this.openSnackBar(`記錄失敗：${error.message}`);
             },
           });
@@ -181,4 +185,35 @@ export class LaptopInstallmentDialogComponent {
       duration: 5000,
     });
   }
+}
+
+export interface InstallmentSummary {
+  recordedCount: number;
+  recordedAmount: number;
+  remainingAmount: number;
+  /** 0–1，用於進度條 */
+  ratio: number;
+  nextNumber: number;
+  nextAmount: number;
+  complete: boolean;
+}
+
+/** 彙整已記錄分期；下一期沿用 recordNextInstallment 的「已記錄筆數＋1」規則。 */
+export function summarizeInstallments(
+  installments: readonly Pick<LaptopInstallment, 'amount'>[],
+  plan: { totalSubsidy: number; installmentAmounts: number[] },
+): InstallmentSummary {
+  const recordedCount = installments.length;
+  const recordedAmount = installments.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  const nextNumber = recordedCount + 1;
+  const nextAmount = plan.installmentAmounts[nextNumber - 1] || 0;
+  return {
+    recordedCount,
+    recordedAmount,
+    remainingAmount: Math.max(plan.totalSubsidy - recordedAmount, 0),
+    ratio: plan.totalSubsidy > 0 ? Math.min(recordedAmount / plan.totalSubsidy, 1) : 0,
+    nextNumber,
+    nextAmount,
+    complete: recordedCount >= plan.installmentAmounts.length || nextAmount === 0,
+  };
 }

@@ -1,41 +1,37 @@
-<h2 mat-dialog-title>稽核記錄</h2>
-<mat-dialog-content class="mat-typography">
-  <mat-stepper orientation="vertical" linear="false">
-    @for (trail of auditTrailList$ | async; track trail.id) {
-      <mat-step>
-        <ng-template matStepLabel>
-          <div class="d-flex justify-content-between align-items-center w-100">
-            <span>{{ $any(trail.actionDateTime) | firestoreTimestamp : 'yyyy-MM-dd HH:mm:ss' }}</span>
-            <span class="badge bg-secondary">{{ getActionLabel(trail.action) }}</span>
+<div class="dialog-header">
+  <h2 mat-dialog-title>稽核記錄</h2>
+  <button mat-icon-button mat-dialog-close aria-label="關閉稽核記錄"><mat-icon>close</mat-icon></button>
+</div>
+<mat-dialog-content>
+  @if (auditTrailList$ | async; as trails) {
+    <ol class="timeline">
+      @for (trail of trails; track trail.id; let first = $first) {
+        <li [class.latest]="first">
+          <div class="entry-head">
+            <strong>{{ getActionLabel(trail.action) }}</strong>
+            <time>{{ $any(trail.actionDateTime) | firestoreTimestamp: "yyyy/MM/dd HH:mm" }}</time>
           </div>
-        </ng-template>
-        <div class="mt-2">
           @if (isStatusChange(trail.action) && trail.previousStatus && trail.newStatus) {
-            <p class="mb-1">
-              <strong>狀態變更：</strong>
-              <span class="badge" [class.bg-warning]="trail.previousStatus === 'pending'"
-                    [class.bg-success]="trail.previousStatus === 'approved'"
-                    [class.bg-danger]="trail.previousStatus === 'rejected'">
-                {{ trail.previousStatus | subsidyStatus }}
-              </span>
-              →
-              <span class="badge" [class.bg-warning]="trail.newStatus === 'pending'"
-                    [class.bg-success]="trail.newStatus === 'approved'"
-                    [class.bg-danger]="trail.newStatus === 'rejected'">
-                {{ trail.newStatus | subsidyStatus }}
-              </span>
+            <p class="status-change">
+              <span class="app-status" [class]="'app-status ' + trail.previousStatus">{{
+                trail.previousStatus | subsidyStatus
+              }}</span>
+              <mat-icon aria-label="變更為">arrow_forward</mat-icon>
+              <span class="app-status" [class]="'app-status ' + trail.newStatus">{{
+                trail.newStatus | subsidyStatus
+              }}</span>
             </p>
           }
           @if (trail.content) {
-            <div class="alert alert-light mt-2">
-              <small>{{ getContentLabel(trail.content, trail.action) }}</small>
-            </div>
+            <p class="content">{{ getContentLabel(trail.content, trail.action) }}</p>
           }
-          <p class="text-end text-muted mb-0">
-            <small>操作人：{{ trail.actionBy | userName }}</small>
-          </p>
-        </div>
-      </mat-step>
-    }
-  </mat-stepper>
+          <p class="actor">操作人：{{ trail.actionBy | userName }}</p>
+        </li>
+      } @empty {
+        <li class="empty">尚無稽核記錄。</li>
+      }
+    </ol>
+  } @else {
+    <p class="loading" role="status">載入中…</p>
+  }
 </mat-dialog-content>

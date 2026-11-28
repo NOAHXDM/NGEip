@@ -1,81 +1,151 @@
-mat-card-header {
-  padding: 16px;
-}
-
-// Header 三欄布局
-.header-left,
-.header-right {
-  flex: 0 0 auto; // 根據內容自適應寬度
-  display: flex;
-}
-
-.header-left {
-  justify-content: flex-start;
-}
-
-.header-center {
-  flex: 1; // 佔據剩餘空間
-  display: flex;
-  justify-content: center;
+// v12 個人餐費統計：返回連結、頁首年度下拉、純文字摘要、整列開啟月明細。
+.back-link {
+  display: inline-flex;
   align-items: center;
-  text-align: center;
-}
-
-.header-right {
-  justify-content: flex-end;
-}
-
-
-.summary-section {
-  margin-top: 16px;
-}
-
-.summary-card {
-  mat-card-content {
-    padding: 20px;
-  }
-}
-
-.summary-icon {
-  font-size: 48px;
-  width: 48px;
-  height: 48px;
-  margin-right: 16px;
-}
-
-.summary-label {
-  font-size: 14px;
-  color: #666;
+  gap: 2px;
   margin-bottom: 4px;
-}
-
-.summary-value {
-  font-size: 32px;
-  font-weight: bold;
-}
-
-.table-container {
-  overflow-x: auto;
-
-  table {
-    min-width: 600px;
-  }
-}
-
-.no-data-message {
-  text-align: center;
-  padding: 40px;
-  color: #999;
-
+  color: var(--app-primary);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
   mat-icon {
-    font-size: 48px;
-    width: 48px;
-    height: 48px;
-    margin-bottom: 16px;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
   }
+  &:hover {
+    text-decoration: underline;
+  }
+}
+.stats-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+.year-field {
+  width: 160px;
+}
+.stats-workspace {
+  background: var(--app-surface);
+  border-radius: 24px;
+  padding: 24px;
+  min-width: 0;
+}
+.summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin: 0 0 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--app-divider);
+  dt {
+    font-size: 14px;
+    color: var(--app-secondary);
+  }
+  dd {
+    margin: 4px 0 0;
+    font-size: 24px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.month-head,
+.month-row {
+  display: grid;
+  grid-template-columns: 1fr 160px 200px 48px;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  font-variant-numeric: tabular-nums;
+}
+.month-head {
+  min-height: 48px;
+  border-radius: 12px;
+  background: var(--app-background);
+  color: var(--app-secondary);
+  font-size: 14px;
+  font-weight: 600;
+}
+.month-row {
+  min-height: 64px;
+  border-bottom: 1px solid var(--app-divider);
+  cursor: pointer;
+  border-radius: 12px;
+  &:hover {
+    background: #eef4fc;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--app-primary);
+    outline-offset: -2px;
+  }
+}
+.numeric {
+  text-align: right;
+}
+.chevron {
+  justify-self: end;
+  color: var(--app-secondary);
+}
+.mobile-only {
+  display: none;
+}
 
-  p {
-    margin: 0;
-    font-size: 16px;
+@media (max-width: 767px) {
+  .stats-heading {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .stats-workspace {
+    background: transparent;
+    padding: 0;
+  }
+  .summary {
+    gap: 8px;
+    dd {
+      font-size: 17px;
+    }
+  }
+  .month-head {
+    display: none;
+  }
+  .month-list {
+    background: white;
+    border: 1px solid var(--app-divider);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .month-row {
+    grid-template-columns: auto auto 1fr;
+    grid-template-areas:
+      "month month chev"
+      "count total chev";
+    gap: 2px 0;
+    padding: 12px 8px 12px 16px;
+    border-radius: 0;
+    strong {
+      grid-area: month;
+    }
+    .numeric {
+      text-align: left;
+      font-size: 13px;
+      color: var(--app-secondary);
+    }
+    .numeric:nth-of-type(1) {
+      grid-area: count;
+    }
+    .numeric:nth-of-type(2) {
+      grid-area: total;
+    }
+    .chevron {
+      grid-area: chev;
+    }
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+  .mobile-only {
+    display: inline;
+    white-space: pre;
   }
 }

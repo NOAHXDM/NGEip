@@ -17,7 +17,6 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatChipsModule } from '@angular/material/chips';
 import { MAT_DATE_LOCALE } from '@angular/material/core';
 import {
   MAT_DIALOG_DATA,
@@ -27,7 +26,6 @@ import {
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import {
   MatSnackBar,
@@ -35,7 +33,7 @@ import {
   MatSnackBarVerticalPosition,
 } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { MatTableDataSource } from '@angular/material/table';
 import { MtxDatetimepickerModule } from '@ng-matero/extensions/datetimepicker';
 import { provideDateFnsDatetimeAdapter } from '@ng-matero/extensions-date-fns-adapter';
 import { Timestamp } from '@angular/fire/firestore';
@@ -59,6 +57,19 @@ import { StorageService } from '../services/storage.service';
 import { SubsidyLimitService, UserSubsidyLimitStatus } from '../services/subsidy-limit.service';
 import { SubsidyType } from '../services/subsidy.service';
 import { UserAttributeReportEmbedComponent } from '../evaluation/components/user-attribute-report-embed/user-attribute-report-embed.component';
+import {
+  changedFields,
+  formatLeaveHours,
+  ineligibleReasonLabel,
+  limitDisplayName,
+  limitRuleNote,
+  notificationViewState,
+  NotificationViewState,
+} from './profile-view';
+
+const PROFILE_KEYS = ['name', 'phone', 'birthday', 'telegramUsername', 'remoteWorkEligibility', 'remoteWorkRecommender'] as const;
+const ADVANCED_KEYS = ['jobTitle', 'jobRank', 'role', 'startDate', 'exitDate'] as const;
+
 @Component({
   selector: 'app-user-profile',
   standalone: true,
@@ -71,15 +82,12 @@ import { UserAttributeReportEmbedComponent } from '../evaluation/components/user
     FirestoreTimestampPipe,
     ReactiveFormsModule,
     MatButtonModule,
-    MatChipsModule,
     MatDialogModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressBarModule,
     MatSelectModule,
     MatSnackBarModule,
-    MatTableModule,
     MatTabsModule,
     MtxDatetimepickerModule,
     UserAttributeReportEmbedComponent,
@@ -159,6 +167,23 @@ export class UserProfileComponent {
     NotificationPermission | 'unsupported'
   >('unsupported');
   readonly notificationOptIn = signal(false);
+  readonly savingProfile = signal(false);
+  readonly savingAdvanced = signal(false);
+  readonly savingLeave = signal(false);
+  readonly formatLeaveHours = formatLeaveHours;
+  readonly limitDisplayName = limitDisplayName;
+  readonly ineligibleReasonLabel = ineligibleReasonLabel;
+  readonly limitRuleNote = limitRuleNote;
+  readonly notificationStateLabel: Record<NotificationViewState, string> = {
+    default: '尚未啟用',
+    enabled: '已啟用',
+    paused: '已停用',
+    denied: '已封鎖',
+    unsupported: '不支援',
+  };
+  /** 最後一次自資料庫載入或儲存成功的表單值，用於「已修改」判斷與取消變更。 */
+  private profileSnapshot: Record<string, unknown> = {};
+  private advancedSnapshot: Record<string, unknown> = {};
   private readonly destroyRef = inject(DestroyRef);
   private readonly notificationService = inject(NotificationService);
 
@@ -203,8 +228,17 @@ export class UserProfileComponent {
           );
         }
 
-        this.profileForm.patchValue(editUser);
-        this.advancedForm.patchValue(editUser);
+        // 使用者正在編輯時不以即時資料覆蓋輸入；未修改才同步並更新基準值。
+        if (!this.profileForm.dirty) {
+          this.profileForm.patchValue(editUser);
+          this.profileForm.markAsPristine();
+          this.profileSnapshot = { ...this.profileForm.getRawValue() };
+        }
+        if (!this.advancedForm.dirty) {
+          this.advancedForm.patchValue(editUser);
+          this.advancedForm.markAsPristine();
+          this.advancedSnapshot = { ...this.advancedForm.getRawValue() };
+        }
         // Update remainingLeaveHours
         this.remainingLeaveHours.set(editUser.remainingLeaveHours);
         // Set uid for remainingLeaveHoursForm
@@ -244,8 +278,41 @@ export class UserProfileComponent {
     );
   }
 
+  changedProfileFields(): string[] {
+    return changedFields(this.profileForm.getRawValue(), this.profileSnapshot, PROFILE_KEYS);
+  }
+
+  changedAdvancedFields(): string[] {
+    return changedFields(this.advancedForm.getRawValue(), this.advancedSnapshot, ADVANCED_KEYS);
+  }
+
+  resetProfile() {
+    this.profileForm.reset(this.profileSnapshot as never);
+  }
+
+  resetAdvanced() {
+    this.advancedForm.reset(this.advancedSnapshot as never);
+  }
+
+  identityMeta(): string {
+    const { jobTitle, jobRank, startDate } = this.advancedForm.getRawValue() as Record<string, unknown>;
+    const parts = [[jobTitle, jobRank].filter(Boolean).join(' · ')];
+    const start = startDate as unknown as Date | null;
+    if (start instanceof Date && !isNaN(start.getTime())) {
+      const pad = (n: number) => String(n).padStart(2, '0');
+      parts.push(`到職 ${start.getFullYear()}/${pad(start.getMonth() + 1)}/${pad(start.getDate())}`);
+    }
+    return parts.filter(Boolean).join(' · ');
+  }
+
+  notificationState(): NotificationViewState {
+    return notificationViewState(this.notificationSupported(), this.notificationPermission(), this.notificationOptIn());
+  }
+
   normalFieldsUpdate() {
-    const data: any = this.profileForm.value;
+    if (this.savingProfile()) return;
+    const raw = this.profileForm.getRawValue();
+    const data: any = { ...raw };
     data.telegramUsername = normalizeTelegramUsername(data.telegramUsername);
     if (data.birthday) {
       data.birthday = this.timezoneService.convertTimestampByClientTimezone(
@@ -253,16 +320,29 @@ export class UserProfileComponent {
       );
     }
 
+    this.savingProfile.set(true);
     this.userService
       .updateUser(data)
       .pipe(take(1))
       .subscribe({
-        next: () => this.openSnackBar('Profile updated successfully.'),
+        next: () => {
+          this.savingProfile.set(false);
+          this.profileSnapshot = { ...raw };
+          this.profileForm.markAsPristine();
+          this.openSnackBar('個人資料已儲存');
+        },
+        // 失敗時保留輸入，讓使用者可直接重試
+        error: () => {
+          this.savingProfile.set(false);
+          this.openSnackBar('儲存失敗，請稍後再試');
+        },
       });
   }
 
   advancedFieldsUpdate() {
-    const data: any = this.advancedForm.value;
+    if (this.savingAdvanced()) return;
+    const raw = this.advancedForm.getRawValue();
+    const data: any = { ...raw };
     if (data.startDate) {
       data.startDate = this.timezoneService.convertTimestampByClientTimezone(
         startOfDay(data.startDate)
@@ -274,11 +354,21 @@ export class UserProfileComponent {
       );
     }
 
+    this.savingAdvanced.set(true);
     this.userService
       .updateUserAdvanced(data)
       .pipe(take(1))
       .subscribe({
-        next: () => this.openSnackBar('Profile updated successfully.'),
+        next: () => {
+          this.savingAdvanced.set(false);
+          this.advancedSnapshot = { ...raw };
+          this.advancedForm.markAsPristine();
+          this.openSnackBar('進階資料已儲存');
+        },
+        error: () => {
+          this.savingAdvanced.set(false);
+          this.openSnackBar('儲存失敗，請稍後再試');
+        },
       });
   }
 
@@ -286,7 +376,7 @@ export class UserProfileComponent {
     message: string,
     verticalPosition: MatSnackBarVerticalPosition = 'top'
   ) {
-    this._snackBar.open(message, 'Close', {
+    this._snackBar.open(message, '關閉', {
       horizontalPosition: 'center',
       verticalPosition: verticalPosition,
       duration: 5000,
@@ -294,19 +384,23 @@ export class UserProfileComponent {
   }
 
   leaveTransaction() {
+    if (this.savingLeave()) return;
     const data: any = this.remainingLeaveHoursForm.value;
 
+    this.savingLeave.set(true);
     this.userService
       .updateRemainingLeaveHours(data)
       .pipe(take(1))
       .subscribe({
         next: () => {
+          this.savingLeave.set(false);
           this.remainingLeaveHoursForm.get('hours')?.reset();
           this.remainingLeaveHoursForm.get('reason')?.reset();
-          this.openSnackBar(
-            'Leave transaction updated successfully.',
-            'bottom'
-          );
+          this.openSnackBar('特休異動已新增', 'bottom');
+        },
+        error: () => {
+          this.savingLeave.set(false);
+          this.openSnackBar('新增失敗，請稍後再試', 'bottom');
         },
       });
   }
@@ -317,7 +411,7 @@ export class UserProfileComponent {
       this.annualLeaveService.calculateLeaveDaysAndYearsCompleted(startDate);
     const { yearCompleted, leaveDays } = leaveDaysAndYearsCompleted;
     if (leaveDays == 0) {
-      this.openSnackBar('No leave days to settle.');
+      this.openSnackBar('目前沒有可結算的特休時數。');
       return;
     }
 
@@ -334,7 +428,7 @@ export class UserProfileComponent {
 
           if (existed)
             throw new Error(
-              'Do not settle the annual leave balance for this person, as it has already been settled.'
+              '此年度特休已結算過，無需重複結算。'
             );
 
           const dialogRef = this._dialog.open(this.confirmationDialogTemplate, {
@@ -354,7 +448,7 @@ export class UserProfileComponent {
       )
       .subscribe({
         next: () => {
-          this.openSnackBar('Leave transaction updated successfully.');
+          this.openSnackBar('年度特休已結算');
         },
         error: (err) => {
           if (err.message) this.openSnackBar(err.message);
@@ -396,6 +490,8 @@ export class UserProfileComponent {
       .subscribe({
         next: (downloadUrl) => {
           this.profileForm.get('photoUrl')?.setValue(downloadUrl);
+          // 頭像已直接寫入資料庫，同步更新基準值，避免「取消變更」把頭像還原成舊圖。
+          this.profileSnapshot = { ...this.profileSnapshot, photoUrl: downloadUrl };
           this.avatarUploading.set(false);
           this.openSnackBar('頭像更新成功');
         },
@@ -413,11 +509,6 @@ export class UserProfileComponent {
     return total > 0 ? (used / total) * 100 : 0;
   }
 
-  getProgressColor(percentage: number): string {
-    if (percentage >= 90) return 'warn';
-    if (percentage >= 70) return 'accent';
-    return 'primary';
-  }
 
   async refreshNotificationState() {
     this.notificationSupported.set(

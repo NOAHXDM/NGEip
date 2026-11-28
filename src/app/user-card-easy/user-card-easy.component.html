@@ -1,57 +1,15 @@
-<div class="easy-card" (click)="openUserProfileDialog()">
-  <div class="easy-card-left">
-    @if (user.photoUrl) {
-    <img [src]="user.photoUrl" class="circle" />
-    } @else {
-    <div class="circle">
-      {{ user.name[0] }}
-    </div>
-    }
-    <div class="name">
-      <p>{{ user!.name }}</p>
-    </div>
-  </div>
-  <div class="easy-card-middle">
-    <div class="email">
-      <mat-icon>email</mat-icon>
-      <span>
-        {{ user.email }}
-      </span>
-    </div>
-    <div class="phone">
-      <mat-icon>call</mat-icon>{{ user.phone }}
-      @if (telegramUrl(); as url) {
-        <a
-          class="telegram-icon-link"
-          [href]="url"
-          target="_blank"
-          rel="noopener noreferrer"
-          [attr.aria-label]="'使用 Telegram 聯繫 ' + user.name"
-          title="使用 Telegram 聯繫"
-          (click)="$event.stopPropagation()"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.16l-9.48 5.98-4.1-1.28c-.89-.28-.9-.89.19-1.32l16.01-6.17c.74-.27 1.39.18 1.13 1.32l-2.72 12.81c-.19.91-.74 1.13-1.5.7l-4.14-3.05-2 1.93c-.22.22-.41.41-.83.41z" />
-          </svg>
-        </a>
-      }
-    </div>
-    <div class="job">
-      <div class="info-job">
-        <mat-icon>badge</mat-icon>
-        <div class="job-title">{{ user.jobTitle }}</div>
-        <mat-icon>military_tech</mat-icon>
-        <div class="job-rank">{{ user.jobRank }}</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="easy-card-right">
-    <div class="work-from-home">{{ user.remoteWorkEligibility }}</div>
-    <div class="local_cafe-layout">
-      <mat-icon [matBadge]="user.remainingLeaveHours" aria-hidden="false"
-        >local_cafe</mat-icon
-      >
-    </div>
-  </div>
-</div>
+<button
+  class="colleague"
+  (click)="openDetail()"
+  [attr.aria-label]="'查看' + user.name + '的聯絡資料'"
+>
+  @if (user.photoUrl) {
+    <img [src]="user.photoUrl" alt="" />
+  } @else {
+    <span class="avatar">{{ (user.name || "").slice(0, 1) || "人" }}</span>
+  }
+  <span
+    ><strong>{{ user.name }}</strong
+    ><small>職稱與聯絡資料 →</small></span
+  >
+</button>

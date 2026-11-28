@@ -1,34 +1,31 @@
-<h2 mat-dialog-title>
-  <mat-icon>calendar_month</mat-icon>
-  {{ data.stats.yearMonth }} - 餐費詳情
-</h2>
+<div class="dialog-header">
+  <div>
+    <h2 mat-dialog-title>{{ formatYearMonth(data.stats.yearMonth) }} 餐費明細</h2>
+    <p class="subtitle">{{ data.stats.mealCount }} 餐 · 合計 NT$ {{ data.stats.totalAmount | number: "1.0-0" }}</p>
+  </div>
+  <button mat-icon-button mat-dialog-close aria-label="關閉餐費明細"><mat-icon>close</mat-icon></button>
+</div>
 
 <mat-dialog-content>
-  <div class="summary-info mb-3">
-    <p><strong>餐數合計：</strong> {{ data.stats.mealCount }}</p>
-    <p><strong>金額合計：</strong> ${{ data.stats.totalAmount }}</p>
-  </div>
-
-  <div class="table-container">
-    <table mat-table [dataSource]="data.stats.details" class="w-100">
-      <!-- 日期 -->
-      <ng-container matColumnDef="date">
-        <th mat-header-cell *matHeaderCellDef>日期</th>
-        <td mat-cell *matCellDef="let element">{{ element.date }}</td>
-      </ng-container>
-
-      <!-- 金額 -->
-      <ng-container matColumnDef="amount">
-        <th mat-header-cell *matHeaderCellDef>金額</th>
-        <td mat-cell *matCellDef="let element">${{ element.amount }}</td>
-      </ng-container>
-
-      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-    </table>
-  </div>
+  <table class="day-table">
+    <thead>
+      <tr><th scope="col">日期</th><th scope="col" class="numeric">金額 NT$</th></tr>
+    </thead>
+    <tbody>
+      @for (item of details; track item.date) {
+        @let day = formatMealDay(item.date);
+        <tr>
+          <th scope="row">{{ day.date }} <span class="weekday">{{ day.weekday }}</span></th>
+          <td class="numeric">{{ item.amount | number: "1.0-0" }}</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="2" class="empty">此月份沒有明細。</td></tr>
+      }
+    </tbody>
+    @if (details.length) {
+      <tfoot>
+        <tr><th scope="row">合計</th><td class="numeric">{{ data.stats.totalAmount | number: "1.0-0" }}</td></tr>
+      </tfoot>
+    }
+  </table>
 </mat-dialog-content>
-
-<mat-dialog-actions align="end">
-  <button mat-button mat-dialog-close>關閉</button>
-</mat-dialog-actions>

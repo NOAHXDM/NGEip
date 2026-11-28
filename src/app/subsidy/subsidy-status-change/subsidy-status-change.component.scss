@@ -1,0 +1,36 @@
+.decision-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 8px !important;
+}
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  margin: 0;
+  dt {
+    font-size: 13px;
+    color: var(--app-secondary);
+  }
+  dd {
+    margin: 2px 0 0;
+    font-weight: 500;
+  }
+}
+.reject-note {
+  margin: 0;
+}
+.no-attachment {
+  margin: 0;
+  font-size: 14px;
+  color: var(--app-secondary);
+}
+.error-message {
+  margin: 0;
+  color: var(--app-error);
+}
+.danger-button {
+  --mat-button-filled-container-color: var(--app-error);
+  --mdc-filled-button-container-color: var(--app-error);
+}

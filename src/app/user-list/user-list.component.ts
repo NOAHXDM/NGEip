@@ -1,22 +1,16 @@
-import { AsyncPipe } from '@angular/common';
-import { Component, inject, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, inject, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatDialogModule, MatDialog } from '@angular/material/dialog';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatSort, MatSortModule } from '@angular/material/sort';
+import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 
-import { UserNamePipe } from '../pipes/user-name.pipe';
 import { FirestoreTimestampPipe } from '../pipes/firestore-timestamp.pipe';
-import {
-  telegramProfileUrl,
-  User,
-  UserService,
-} from '../services/user.service';
-import { UserProfileComponent } from '../user-profile/user-profile.component';
-import { LineThroughDirective } from '../directives/line-through.directive';
+import { User, UserService } from '../services/user.service';
+import { openUserDetail } from '../user-detail/open-user-detail';
 
 @Component({
   selector: 'app-user-list',
@@ -24,42 +18,49 @@ import { LineThroughDirective } from '../directives/line-through.directive';
   templateUrl: './user-list.component.html',
   standalone: true,
   imports: [
-    AsyncPipe,
     FirestoreTimestampPipe,
     MatButtonModule,
-    MatChipsModule,
     MatDialogModule,
+    MatDividerModule,
     MatIconModule,
-    MatTableModule,
-    UserNamePipe,
+    MatMenuModule,
     MatSortModule,
-    LineThroughDirective,
+    MatTableModule,
   ],
 })
-export class UserListComponent {
-  displayedColumns: string[] = [
+export class UserListComponent implements AfterViewInit {
+  readonly displayedColumns: string[] = [
     'name',
-    'startDate',
     'jobTitle',
-    'jobRank',
-    'remoteWorkEligibility',
-    'remainingLeaveHours',
-    'contactInfo',
+    'startDate',
     'birthday',
     'exitDate',
-    'actions',
+    'remainingLeaveHours',
+    'open',
   ];
-  userService = inject(UserService);
-  _dialog = inject(MatDialog);
-  list$ = this.userService.list$;
-  isAdmin$ = this.userService.isAdmin$;
-  dataSource = new MatTableDataSource();
+  readonly sortOptions = [
+    { value: 'name', label: '姓名' },
+    { value: 'startDate', label: '入職日期' },
+    { value: 'jobTitle', label: '職稱' },
+    { value: 'jobRank', label: '職級' },
+    { value: 'remainingLeaveHours', label: '剩餘特休' },
+    { value: 'birthday', label: '生日' },
+    { value: 'exitDate', label: '離職日期' },
+  ];
+
+  private readonly userService = inject(UserService);
+  private readonly dialog = inject(MatDialog);
+  readonly dataSource = new MatTableDataSource<User>();
+  loaded = false;
   @ViewChild(MatSort) sort?: MatSort;
 
   constructor() {
-    this.list$ = this.userService.list$;
-    this.list$.pipe(takeUntilDestroyed()).subscribe({
-      next: (userList) => (this.dataSource.data = userList),
+    this.dataSource.sortingDataAccessor = userSortValue;
+    this.userService.list$.pipe(takeUntilDestroyed()).subscribe({
+      next: (userList) => {
+        this.dataSource.data = userList;
+        this.loaded = true;
+      },
     });
   }
 
@@ -69,15 +70,45 @@ export class UserListComponent {
     }
   }
 
-  openUserProfileDialog(user: User) {
-    const dialogRef = this._dialog.open(UserProfileComponent, {
-      data: { user },
-      width: '65vw',
-      maxHeight: '90vh',
-    });
+  get sortLabel() {
+    return this.sortOptions.find((option) => option.value === (this.sort?.active || 'name'))?.label;
   }
 
-  telegramUrl(user: User): string | null {
-    return telegramProfileUrl(user.telegramUsername);
+  changeSort(active: string, direction: 'asc' | 'desc') {
+    if (!this.sort) return;
+    this.sort.active = active;
+    this.sort.direction = direction;
+    this.sort.sortChange.emit({ active, direction });
   }
+
+  openDetail(user: User) {
+    openUserDetail(this.dialog, user);
+  }
+
+}
+
+/**
+ * 同仁排序取值。
+ * - 日期轉為毫秒，避免依物件字串比較。
+ * - 離職者的生日在畫面上被遮蔽，排序也視為無值，不透露先後順序。
+ * - 無值一律回傳 null，MatTableDataSource 會視為最小值（升冪在前、降冪在後）。
+ */
+export function userSortValue(user: User, property: string): string | number {
+  if (property === 'birthday' && user.exitDate) {
+    return null as unknown as number;
+  }
+  const value = (user as unknown as Record<string, unknown>)[property];
+  if (value == null || value === '') {
+    return null as unknown as number;
+  }
+  if (typeof (value as { toMillis?: () => number }).toMillis === 'function') {
+    return (value as { toMillis: () => number }).toMillis();
+  }
+  if (value instanceof Date) {
+    return value.getTime();
+  }
+  if (typeof value === 'number') {
+    return value;
+  }
+  return String(value);
 }

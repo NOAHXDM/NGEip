@@ -1,45 +1,53 @@
-<h2 mat-dialog-title>變更狀態為：{{ targetStatusIcon.text }}</h2>
-<mat-dialog-content class="mat-typography">
-  <div class="d-flex align-items-center my-3">
-    <mat-icon [style.color]="sourceStatusIcon.color" [fontIcon]="sourceStatusIcon.name"></mat-icon>
-    <mat-progress-bar mode="buffer" ></mat-progress-bar>
-    <mat-icon [style.color]="targetStatusIcon.color" [fontIcon]="targetStatusIcon.name"></mat-icon>
-  </div>
+<h2 mat-dialog-title>{{ isApprove ? "核准補助申請" : "拒絕補助申請" }}</h2>
+<mat-dialog-content class="decision-content">
+  <dl class="summary-grid">
+    <div><dt>申請人</dt><dd>{{ data.application.userId | userName }}</dd></div>
+    <div><dt>類型</dt><dd>{{ data.application.type | subsidyType }}</dd></div>
+    <div>
+      <dt>申請日期</dt>
+      <dd>{{ $any(data.application.applicationDate) | firestoreTimestamp: "yyyy/MM/dd" }}</dd>
+    </div>
+    <div>
+      <dt>發票金額</dt>
+      <dd>NT$ {{ data.application.invoiceAmount ?? 0 | number: "1.0-0" }}</dd>
+    </div>
+  </dl>
 
-  @if (data.newStatus === 'approved') {
+  @if (data.application.attachments?.length) {
+    <app-attachment-list [attachments]="data.application.attachments ?? []" [canManage]="false" />
+  } @else {
+    <p class="no-attachment">此申請沒有附件。</p>
+  }
+
+  @if (isApprove) {
     <mat-form-field appearance="outline" class="w-100">
-      <mat-label>核准金額</mat-label>
-      <input matInput type="number" [formControl]="approvedAmountControl" required>
-      <span matTextPrefix>$&nbsp;</span>
-      @if (approvedAmountControl.hasError('required')) {
+      <mat-label>核准金額 NT$</mat-label>
+      <input matInput type="number" min="0" [formControl]="approvedAmountControl" required cdkFocusInitial />
+      @if (approvedAmountControl.hasError("required")) {
         <mat-error>請輸入核准金額</mat-error>
       }
-      @if (approvedAmountControl.hasError('min')) {
+      @if (approvedAmountControl.hasError("min")) {
         <mat-error>金額必須大於或等於 0</mat-error>
       }
-      <mat-hint>發票金額：${{ data.application.invoiceAmount || 0 }} | 申請補助：${{ data.application.approvedAmount || 0 }}</mat-hint>
+      <mat-hint>申請補助：NT$ {{ data.application.approvedAmount ?? 0 | number: "1.0-0" }}</mat-hint>
     </mat-form-field>
+  } @else {
+    <p class="reject-note">拒絕此申請後，申請人可重新提交。</p>
   }
 
-  @if (data.newStatus === 'rejected') {
-    <div class="alert alert-warning" role="alert">
-      <strong>注意！</strong> 拒絕此申請後，申請人可重新提交。
-    </div>
+  @if (errorMessage()) {
+    <p class="error-message" role="alert">{{ errorMessage() }}</p>
   }
-  <app-attachment-list
-    [attachments]="data.application.attachments ?? []"
-    [canManage]="false"
-  />
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <button type="button" mat-button mat-dialog-close>取消</button>
+  <button type="button" mat-button mat-dialog-close [disabled]="busy()">取消</button>
   <button
     type="button"
-    mat-raised-button
-    color="primary"
+    mat-flat-button
+    [class.danger-button]="!isApprove"
     (click)="updateStatus()"
-    [disabled]="data.newStatus === 'approved' && approvedAmountControl.invalid"
+    [disabled]="busy() || (isApprove && approvedAmountControl.invalid)"
   >
-    確認
+    {{ busy() ? "送出中…" : isApprove ? "核准" : "拒絕" }}
   </button>
 </mat-dialog-actions>

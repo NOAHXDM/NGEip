@@ -1,5 +1,8 @@
+import { MatTabsModule } from '@angular/material/tabs';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { Component, inject, signal } from '@angular/core';
-import { FirebaseError } from '@angular/fire/app';
 import {
   Auth,
   authState,
@@ -23,18 +26,19 @@ import {
   collection,
   addDoc,
   serverTimestamp,
-  Timestamp,
-  getDocs,
-  query,
-  where,
-  getDoc,
 } from '@angular/fire/firestore';
-import { Observable, from, take } from 'rxjs';
+import { Observable } from 'rxjs';
 
 @Component({
   selector: 'app-codelab',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [
+    ReactiveFormsModule,
+    MatTabsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+  ],
   templateUrl: './codelab.component.html',
   styleUrl: './codelab.component.scss',
 })
@@ -56,107 +60,68 @@ export class CodelabComponent {
   // Firestore
   readonly firestore: Firestore = inject(Firestore);
 
+  busy = false;
+  feedback = '';
+  failed = false;
   constructor() {
-    this.authState$.pipe(takeUntilDestroyed()).subscribe((user) => {
-      console.log('User:', user);
-      this.loggedIn.set(!!user);
-    });
-
-    // query data from Firestore where timestamp is less than 2024-12-21
-    // const dec212024 = Timestamp.fromDate(new Date(2024, 11, 21));
-    // const logsRef = collection(this.firestore, 'loginLogs');
-    // const q = query(logsRef, where('timestamp', '<', dec212024));
-    // from(getDocs(q))
-    //   .pipe(take(1))
-    //   .subscribe({
-    //     next: (docsRef) => {
-    //       docsRef.forEach((doc) => {
-    //         console.log(doc.data());
-    //         const docTimestamp: Timestamp = doc.data()['timestamp'];
-    //         console.log(docTimestamp.toDate())
-    //       });
-    //     },
-    //   });
-
-    // from(getDoc(doc(this.firestore, 'users', '8s7LEeW98IoyM8NwidVJFbf4Jctj')))
-    //   .pipe(take(1))
-    //   .subscribe({
-    //     next: (value) => console.log('getDoc', value.data()),
-    //   });
+    this.authState$
+      .pipe(takeUntilDestroyed())
+      .subscribe((user) => this.loggedIn.set(!!user));
   }
-
+  private async perform(action: () => Promise<unknown>, message: string) {
+    if (this.busy) return;
+    this.busy = true;
+    this.feedback = '';
+    this.failed = false;
+    try {
+      await action();
+      this.feedback = message;
+    } catch {
+      this.failed = true;
+      this.feedback = '操作未完成，請確認資料與連線後重試。';
+    } finally {
+      this.busy = false;
+    }
+  }
   register() {
-    console.warn(this.registerForm.value);
-    const value = this.registerForm.value;
-    from(
-      createUserWithEmailAndPassword(this.auth, value.email!, value.password!)
-    )
-      .pipe(take(1))
-      .subscribe((userCredential) => {
-        console.log('User created!', userCredential);
-        const { uid, email } = userCredential.user;
-
-        // Add a new document with a uid
-        from(setDoc(doc(this.firestore, 'users', uid), { email, role: 'user' }))
-          .pipe(take(1))
-          .subscribe({
-            next: () => {
-              console.log('Document written with ID:', uid);
-            },
-            error: (error) => {
-              console.error('Error adding document:', error);
-            },
-          });
+    if (this.registerForm.invalid) return;
+    const { email, password } = this.registerForm.getRawValue();
+    return this.perform(async () => {
+      const credential = await createUserWithEmailAndPassword(
+        this.auth,
+        email!,
+        password!,
+      );
+      await setDoc(doc(this.firestore, 'users', credential.user.uid), {
+        email: credential.user.email,
+        role: 'user',
       });
+    }, '帳號已建立。');
   }
-
   login() {
-    console.warn(this.loginForm.value);
-    const value = this.loginForm.value;
-    from(signInWithEmailAndPassword(this.auth, value.email!, value.password!))
-      .pipe(take(1))
-      .subscribe({
-        next: (userCredential) => {
-          console.log('User logged in!', userCredential);
-          // Add a new document with id automatically generated
-          from(
-            addDoc(collection(this.firestore, 'loginLogs'), {
-              uid: userCredential.user.uid,
-              timestamp: serverTimestamp(),
-            })
-          )
-            .pipe(take(1))
-            .subscribe({
-              next: (documentRef) => {
-                console.log('Document written: ', documentRef.id);
-              },
-              error: (error) => {
-                console.error('Error adding document:', error);
-              },
-            });
-        },
-        error: (error: FirebaseError) => {
-          console.warn('Error:', error);
-        },
+    if (this.loginForm.invalid) return;
+    const { email, password } = this.loginForm.getRawValue();
+    return this.perform(async () => {
+      const credential = await signInWithEmailAndPassword(
+        this.auth,
+        email!,
+        password!,
+      );
+      await addDoc(collection(this.firestore, 'loginLogs'), {
+        uid: credential.user.uid,
+        timestamp: serverTimestamp(),
       });
+    }, '已登入。');
   }
-
   logout() {
-    from(signOut(this.auth)).pipe(take(1)).subscribe();
+    return this.perform(() => signOut(this.auth), '已登出。');
   }
-
   forgotPassword() {
-    console.warn(this.forgotPasswordForm.value);
-    const value = this.forgotPasswordForm.value;
-    from(sendPasswordResetEmail(this.auth, value.email!))
-      .pipe(take(1))
-      .subscribe({
-        next: () => {
-          console.info('email sent.');
-        },
-        error: (error: FirebaseError) => {
-          console.warn('Error:', error);
-        },
-      });
+    if (this.forgotPasswordForm.invalid) return;
+    return this.perform(
+      () =>
+        sendPasswordResetEmail(this.auth, this.forgotPasswordForm.value.email!),
+      '密碼重設郵件已送出，請查看信箱。',
+    );
   }
 }

@@ -1,0 +1,307 @@
+<header class="app-page-heading page-header">
+  <div>
+    <h1>評核總覽</h1>
+    <p>先看完成情況，再檢視個別結果</p>
+  </div>
+  @if (selectedCycle(); as cycle) {
+    <!-- v11：頁面層級操作為 outlined 下拉按鈕；手機文字縮為「操作」 -->
+    <button
+      class="ops-trigger"
+      mat-stroked-button
+      type="button"
+      [matMenuTriggerFor]="opsMenu"
+      [attr.aria-label]="cycle.name + ' 的週期操作'"
+    >
+      <span class="ops-label-full">週期操作</span><span class="ops-label-short">操作</span>
+      <mat-icon iconPositionEnd>expand_more</mat-icon>
+    </button>
+    <mat-menu #opsMenu="matMenu" xPosition="before" class="app-row-menu">
+      <div class="menu-context" aria-hidden="true">
+        <strong>{{ cycle.name }}</strong>
+        <span>{{ statusOf(cycle.status).label }}</span>
+      </div>
+      <button mat-menu-item (click)="recalculateRawScores()">
+        <mat-icon>refresh</mat-icon><span>重新結算加總平均分數…</span>
+      </button>
+      <button mat-menu-item (click)="recalculateCareerArchetypes()">
+        <mat-icon>refresh</mat-icon><span>重新結算職業原型…</span>
+      </button>
+      <mat-divider />
+      <button
+        mat-menu-item
+        class="danger-item"
+        [disabled]="cycle.status === 'closed'"
+        (click)="closeAndPublish()"
+      >
+        <mat-icon>send</mat-icon>
+        <span class="menu-label">結束並發布…@if (cycle.status === "closed") {<small>週期已發布</small>}</span>
+      </button>
+    </mat-menu>
+  }
+</header>
+
+@if (!cycles().length) {
+  <div class="overview-surface state">
+    <p>目前尚無考核週期。</p>
+  </div>
+} @else {
+  <section class="overview-surface" aria-label="評核結果">
+    <div class="controls">
+      <button
+        class="cycle-trigger"
+        mat-flat-button
+        type="button"
+        [matMenuTriggerFor]="cycleMenu"
+        aria-label="選擇考核週期"
+      >
+        <span class="cycle-prefix">週期 · </span>{{ selectedCycle()?.name ?? "選擇週期" }}
+        <mat-icon iconPositionEnd>expand_more</mat-icon>
+      </button>
+      <mat-menu #cycleMenu="matMenu" class="cycle-menu">
+        @for (cycle of cycles(); track cycle.id) {
+          <button
+            mat-menu-item
+            role="menuitemradio"
+            [attr.aria-checked]="cycle.id === selectedCycleId()"
+            (click)="selectCycle(cycle.id)"
+          >
+            <mat-icon>{{ cycle.id === selectedCycleId() ? "check" : "" }}</mat-icon>
+            <span class="menu-label">{{ cycle.name }}<small>{{ statusOf(cycle.status).label }}</small></span>
+          </button>
+        }
+      </mat-menu>
+
+      @if (selectedCycle(); as cycle) {
+        <div class="completion">
+          <div class="completion-text">
+            <strong>完成率 {{ completion() }}%</strong>
+            <span>{{ cycle.completedAssignments }} / {{ cycle.totalAssignments }} 份</span>
+          </div>
+          <mat-progress-bar
+            mode="determinate"
+            [value]="completion()"
+            [attr.aria-label]="'完成率 ' + completion() + '%'"
+          />
+        </div>
+      }
+
+      <mat-button-toggle-group
+        class="mode-toggle"
+        [value]="scoreMode()"
+        (change)="scoreMode.set($event.value)"
+        hideSingleSelectionIndicator="false"
+        aria-label="分數模式"
+      >
+        <mat-button-toggle value="raw">原始分數</mat-button-toggle>
+        <mat-button-toggle value="zscore">Z-score 校正</mat-button-toggle>
+      </mat-button-toggle-group>
+
+      <button
+        class="ranking-trigger"
+        mat-button
+        type="button"
+        [attr.aria-pressed]="rankingView()"
+        [class.active]="rankingView()"
+        (click)="rankingView.set(!rankingView())"
+      >
+        <mat-icon>bar_chart</mat-icon>排名視圖
+      </button>
+    </div>
+
+    @if (rankingView()) {
+      <div class="ranking-bar">
+        <button mat-stroked-button type="button" [matMenuTriggerFor]="sortMenu">
+          排序：{{ sortFieldLabel() }}<mat-icon iconPositionEnd>expand_more</mat-icon>
+        </button>
+        <mat-menu #sortMenu="matMenu" class="cycle-menu">
+          @for (field of sortFields; track field.value) {
+            <button
+              mat-menu-item
+              role="menuitemradio"
+              [attr.aria-checked]="field.value === sortField()"
+              (click)="sortField.set(field.value)"
+            >
+              <mat-icon>{{ field.value === sortField() ? "check" : "" }}</mat-icon>
+              <span>{{ field.label }}</span>
+            </button>
+          }
+        </mat-menu>
+        <button mat-button type="button" (click)="toggleSortOrder()">
+          <mat-icon>{{ sortOrder() === "desc" ? "arrow_downward" : "arrow_upward" }}</mat-icon>
+          {{ sortOrder() === "desc" ? "由高到低" : "由低到高" }}
+        </button>
+      </div>
+    }
+
+    @switch (loadState()) {
+      @case ("loading") {
+        <div class="state" role="status">
+          <mat-progress-bar mode="indeterminate" />
+          <p>正在載入考評結果…</p>
+        </div>
+      }
+      @case ("error") {
+        <div class="state" role="alert">
+          <p>載入考評結果失敗，請確認連線後重試。</p>
+          <button mat-stroked-button type="button" (click)="loadSnapshots()">重新載入</button>
+        </div>
+      }
+      @case ("ready") {
+        @if (!rows().length) {
+          <div class="state">
+            <p>此週期尚無考評結果。同仁提交考評後會出現在這裡。</p>
+          </div>
+        } @else {
+          <table class="result-table">
+            <thead>
+              <tr>
+                <th scope="col">受評者</th>
+                <th scope="col" class="num">評核人數</th>
+                <th scope="col" class="num">總分</th>
+                <th scope="col">標記</th>
+                <th scope="col" aria-label="展開明細"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.snapshot.userId; let i = $index) {
+                <tr
+                  class="result-row"
+                  [class.open]="isExpanded(row.snapshot.userId)"
+                  (click)="toggleRow(row.snapshot.userId)"
+                >
+                  <td class="cell-name">
+                    @if (rankingView()) {
+                      <span class="rank">#{{ i + 1 }}</span>
+                    }
+                    <strong>{{ row.name }}</strong>
+                    <span class="mobile-meta">
+                      <span class="nowrap">評核 {{ row.snapshot.validEvaluatorCount }} 人</span> ·
+                      <span class="nowrap">總分 {{ total(row.snapshot) | number: "1.2-2" }}</span>
+                    </span>
+                  </td>
+                  <td class="num cell-count">{{ row.snapshot.validEvaluatorCount }}</td>
+                  <td class="num cell-total">{{ total(row.snapshot) | number: "1.2-2" }}</td>
+                  <td class="cell-flags">
+                    @if (row.snapshot.validEvaluatorCount < minValidEvaluators) {
+                      <span class="app-status pending"><mat-icon aria-hidden="true">warning</mat-icon>評核人數不足</span>
+                    }
+                    @if (rowHasAnomaly(row.snapshot.userId)) {
+                      <span class="app-status pending"><mat-icon aria-hidden="true">flag</mat-icon>有異常標記</span>
+                    }
+                    @if (
+                      row.snapshot.validEvaluatorCount >= minValidEvaluators &&
+                      !rowHasAnomaly(row.snapshot.userId)
+                    ) {
+                      <span class="no-flag" aria-label="無標記">—</span>
+                    }
+                  </td>
+                  <td class="cell-toggle">
+                    <button
+                      mat-icon-button
+                      type="button"
+                      [attr.aria-expanded]="isExpanded(row.snapshot.userId)"
+                      [attr.aria-controls]="'detail-' + row.snapshot.userId"
+                      [attr.aria-label]="(isExpanded(row.snapshot.userId) ? '收合 ' : '展開 ') + row.name + ' 的考評明細'"
+                      (click)="$event.stopPropagation(); toggleRow(row.snapshot.userId)"
+                    >
+                      <mat-icon>{{ isExpanded(row.snapshot.userId) ? "expand_less" : "expand_more" }}</mat-icon>
+                    </button>
+                  </td>
+                </tr>
+                @if (isExpanded(row.snapshot.userId)) {
+                  <tr class="detail-row">
+                    <td colspan="5" [id]="'detail-' + row.snapshot.userId">
+                      <div class="detail">
+                        <header class="detail-head">
+                          <h2>{{ row.name }} · 考評明細</h2>
+                          <p>{{ selectedCycle()?.name }} · 有效評核 {{ row.snapshot.validEvaluatorCount }} 人</p>
+                        </header>
+
+                        <div class="detail-grid">
+                          <ul class="attributes" aria-label="六大屬性分數">
+                            @for (key of attributeKeys; track key) {
+                              <li>
+                                <span class="attr-label">{{ attributeLabels[key] }}</span>
+                                <span class="attr-bar" aria-hidden="true">
+                                  <span [style.width.%]="barPercent(attribute(row.snapshot, key))"></span>
+                                </span>
+                                <span class="attr-value" [class.low]="attribute(row.snapshot, key) < 6">
+                                  {{ attribute(row.snapshot, key) | number: "1.2-2" }}
+                                </span>
+                              </li>
+                            }
+                          </ul>
+                          <dl class="facts">
+                            <div><dt>總分{{ scoreMode() === "raw" ? "（原始）" : "" }}</dt><dd class="big">{{ total(row.snapshot) | number: "1.2-2" }}</dd></div>
+                            <div><dt>職業原型</dt><dd><app-career-archetype-badge [archetypes]="row.snapshot.careerArchetypes" /></dd></div>
+                            <div>
+                              <dt>最近重算</dt>
+                              <dd>{{ row.snapshot.computedAt ? (row.snapshot.computedAt.toDate() | date: "yyyy/MM/dd HH:mm") : "尚未重算" }}</dd>
+                            </div>
+                          </dl>
+                        </div>
+
+                        <h3>評核者</h3>
+                        @switch (formsOf(row.snapshot.userId)?.status) {
+                          @case ("error") {
+                            <div class="forms-state" role="alert">
+                              <span>載入考評表失敗。</span>
+                              <button mat-button type="button" (click)="loadForms(row.snapshot.userId)">重新載入</button>
+                            </div>
+                          }
+                          @case ("ready") {
+                            @if (!formsOf(row.snapshot.userId)!.forms.length) {
+                              <p class="forms-state">此受評者本週期沒有考評表。</p>
+                            } @else {
+                              <ul class="forms">
+                                @for (form of formsOf(row.snapshot.userId)!.forms; track form.id) {
+                                  <li class="form-item">
+                                    <div class="form-line">
+                                      <strong class="evaluator">{{ nameOf(form.evaluatorUid) }}</strong>
+                                      <span class="q"><small>Q1–Q5</small>{{ scoreGroups(form)[0] }}</span>
+                                      <span class="q"><small>Q6–Q10</small>{{ scoreGroups(form)[1] }}</span>
+                                      <span class="anomaly">
+                                        @for (label of anomalies(form); track label) {
+                                          <span class="app-status pending"><mat-icon aria-hidden="true">flag</mat-icon>{{ label }}</span>
+                                        } @empty {
+                                          <span class="no-flag">—</span>
+                                        }
+                                      </span>
+                                    </div>
+                                    <p class="comment"><small>整體評語</small>{{ form.overallComment || "（無整體評語）" }}</p>
+                                  </li>
+                                }
+                              </ul>
+                              <p class="note">異常標記只說明系統的原始判定，不代表認定違規。</p>
+                            }
+                          }
+                          @default {
+                            <div class="forms-state" role="status">
+                              <mat-progress-bar mode="indeterminate" />
+                              <span>正在載入考評表…</span>
+                            </div>
+                          }
+                        }
+
+                        <div class="detail-actions">
+                          <button
+                            mat-stroked-button
+                            type="button"
+                            (click)="recalculateArchetypeFor(row, $any($event.currentTarget))"
+                          >
+                            <mat-icon>refresh</mat-icon>僅重算此人職業原型…
+                          </button>
+                          <button mat-button type="button" (click)="toggleRow(row.snapshot.userId)">收合明細</button>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        }
+      }
+    }
+  </section>
+}

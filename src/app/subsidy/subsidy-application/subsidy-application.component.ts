@@ -7,7 +7,8 @@ import {
   Validators,
 } from '@angular/forms';
 import { Timestamp } from '@angular/fire/firestore';
-import { MatButton } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButton, MatIconButton } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
   MatDialogActions,
@@ -39,7 +40,7 @@ import { AttachmentMetadata } from '../../attachments/attachment.models';
   imports: [
     AsyncPipe,
     ReactiveFormsModule,
-    MatButton,
+    MatButton, MatIconButton, MatIconModule,
     MatDialogActions,
     MatDialogClose,
     MatDialogContent,

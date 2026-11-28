@@ -1,21 +1,53 @@
-<h2 mat-dialog-title>變更狀態為 {{ data.newStatus }}</h2>
-<mat-dialog-content class="mat-typography">
-  <div class="d-flex align-items-center my-3">
-    <mat-icon [style.color]="sourceStatusIcon.color" [fontIcon]="sourceStatusIcon.name"></mat-icon>
-    <mat-progress-bar mode="buffer"></mat-progress-bar>
-    <mat-icon [style.color]="targetStatusIcon.color" [fontIcon]="targetStatusIcon.name"></mat-icon>
+<h2 mat-dialog-title>{{ copy.title }}</h2>
+<mat-dialog-content class="decision-content">
+  <div class="subject">
+    <strong
+      >{{ data.attendance.userId | userName }} ·
+      {{ data.attendance.type | attendanceType }}</strong
+    >
+    <span class="app-status" [class]="'app-status ' + data.attendance.status"
+      ><mat-icon aria-hidden="true">{{ statusIcon }}</mat-icon
+      >{{ statusLabel }}</span
+    >
   </div>
-  @if(warningVisible()) {
-    <div class="alert alert-warning" role="alert">
-      <strong>注意！</strong> 變更狀態將會增加或扣除該使用者的假時數。
-    </div>
+  <p class="period">
+    {{ $any(data.attendance.startDateTime) | firestoreTimestamp: "yyyy/MM/dd HH:mm" }}<br />至
+    {{ $any(data.attendance.endDateTime) | firestoreTimestamp: "yyyy/MM/dd HH:mm" }}
+  </p>
+  <p class="meta">
+    {{ data.attendance.hours }} 小時@if (data.attendance.reason) {
+      · <span class="reason">{{ data.attendance.reason }}</span>
+    }
+  </p>
+  @if (warningVisible()) {
+    <p class="leave-warning" role="note">
+      變更狀態將增加或扣除此使用者的特休時數。
+    </p>
   }
-  <app-attachment-list
-    [attachments]="data.attendance.attachments ?? []"
-    [canManage]="false"
-  />
+  @if (data.attendance.attachments?.length) {
+    <app-attachment-list
+      [attachments]="data.attendance.attachments ?? []"
+      [canManage]="false"
+    />
+  } @else {
+    <p class="no-attachment">附件：尚無附件</p>
+  }
+  <p class="outcome">確認後會將此申請改為{{ targetLabel }}。</p>
+  @if (errorMessage()) {
+    <p class="error-message" role="alert">{{ errorMessage() }}</p>
+  }
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <button type="button" mat-button mat-dialog-close>放棄</button>
-  <button type="button" mat-button (click)="updateStatus()">儲存</button>
+  <button type="button" mat-button mat-dialog-close [disabled]="busy()">
+    取消
+  </button>
+  <button
+    type="button"
+    mat-flat-button
+    [class.danger-button]="data.newStatus === 'rejected'"
+    [disabled]="busy()"
+    (click)="updateStatus()"
+  >
+    {{ busy() ? "送出中…" : copy.action }}
+  </button>
 </mat-dialog-actions>

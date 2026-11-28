@@ -636,44 +636,6 @@ export class SubsidyStatsService {
   }
 
   /**
-   * 取得所有補助類型的 Top 5 排行榜（包含餐費）
-   */
-  getAllTopUsers(year?: number): Observable<AllTopUsers> {
-    const types = [
-      SubsidyType.Laptop,
-      SubsidyType.HealthCheck,
-      SubsidyType.Training,
-      SubsidyType.AITool,
-      SubsidyType.Travel,
-    ];
-
-    const topByType$ = types.map((type) =>
-      this.getTopUsersByType(type, year).pipe(
-        map((rankings) => ({ type, rankings }))
-      )
-    );
-
-    return combineLatest([
-      ...topByType$,
-      year ? this.getTopUsersByMeal(year) : from([[]])
-    ]).pipe(
-      map((results) => {
-        const topByType = results.slice(0, -1) as { type: SubsidyType; rankings: UserRanking[] }[];
-        const topMeal = results[results.length - 1] as UserRanking[];
-
-        return {
-          laptop: topByType.find(r => r.type === SubsidyType.Laptop)?.rankings || [],
-          healthCheck: topByType.find(r => r.type === SubsidyType.HealthCheck)?.rankings || [],
-          training: topByType.find(r => r.type === SubsidyType.Training)?.rankings || [],
-          aiTool: topByType.find(r => r.type === SubsidyType.AITool)?.rankings || [],
-          travel: topByType.find(r => r.type === SubsidyType.Travel)?.rankings || [],
-          meal: topMeal,
-        };
-      })
-    );
-  }
-
-  /**
    * 查詢筆電補助的實際領取金額（從 installments 子集合）
    * @private
    */
@@ -780,14 +742,3 @@ export interface UserRanking {
   count: number;
 }
 
-/**
- * 所有補助類型的 Top 排行榜
- */
-export interface AllTopUsers {
-  laptop: UserRanking[];
-  healthCheck: UserRanking[];
-  training: UserRanking[];
-  aiTool: UserRanking[];
-  travel: UserRanking[];
-  meal: UserRanking[];
-}

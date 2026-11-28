@@ -1,0 +1,11 @@
+footer {
+  margin: 0 48px !important;
+  padding: 24px 0 !important;
+}
+@media (max-width: 767px) {
+  footer {
+    margin: 0 24px !important;
+    padding-bottom: calc(100px + env(safe-area-inset-bottom)) !important;
+    gap: 16px;
+  }
+}
