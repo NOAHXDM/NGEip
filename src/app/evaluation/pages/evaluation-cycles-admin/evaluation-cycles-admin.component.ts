@@ -4,7 +4,7 @@
  * 功能：
  *  - 列出所有考核週期（狀態 chip、期間、完成率進度條、列「⋯」選單）
  *  - 新增週期（表單 Dialog）
- *  - 修改截止日期（表單 Dialog）
+ *  - 修改截止日期（表單 Dialog，見 update-deadline-dialog.component.ts）
  *  - 結束並發布（確認 Dialog，見 cycle-publish-confirm-dialog.component.ts）
  *  - 開啟指派管理對話框
  *
@@ -20,13 +20,8 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import {
-  MAT_DATE_LOCALE,
-  provideNativeDateAdapter,
-} from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import {
-  MAT_DIALOG_DATA,
   MatDialog,
   MatDialogModule,
   MatDialogRef,
@@ -50,41 +45,17 @@ import {
   cyclePeriodValidator,
   endOfDay,
   formatCyclePeriod,
-  isDeadlineBeforeStart,
 } from '../../utils/cycle-period.util';
 import { AssignmentManagementDialogComponent } from './assignment-management-dialog.component';
+import { DATE_PROVIDERS, FORM_DIALOG_STYLES } from './cycle-form-dialog.shared';
+import {
+  UpdateDeadlineDialogComponent,
+  UpdateDeadlineDialogData,
+} from './update-deadline-dialog.component';
 import {
   CyclePublishConfirmDialogComponent,
   CyclePublishConfirmDialogData,
 } from './cycle-publish-confirm-dialog.component';
-
-/** Datepicker 以 zh-TW 顯示 yyyy/MM/dd，與設計稿一致 */
-const DATE_PROVIDERS = [
-  provideNativeDateAdapter(),
-  { provide: MAT_DATE_LOCALE, useValue: 'zh-TW' },
-];
-
-const FORM_DIALOG_STYLES = `
-  :host { display: block; color: var(--app-text); }
-  /* 與其他 Dialog 相同：保留 mat-dialog-title 內距，✕ 置於右上 */
-  .dialog-header { display: flex; align-items: center; justify-content: space-between; padding-right: 12px; }
-  .dialog-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 16px;
-    row-gap: 4px;
-    padding-top: 8px;
-  }
-  mat-form-field { width: 100%; }
-  .context { display: grid; gap: 12px; margin: 4px 0 20px; }
-  .context dt { font-size: 14px; font-weight: 400; color: var(--app-secondary); }
-  .context dd { margin: 2px 0 0; font-weight: 600; }
-  .submit-error { margin: 4px 0 0; color: var(--app-error); }
-  mat-dialog-actions button { min-height: 48px; min-width: 88px; }
-  @media (max-width: 599px) {
-    .dialog-grid { grid-template-columns: minmax(0, 1fr); }
-  }
-`;
 
 // =====================================================================
 // 新增週期對話框
@@ -259,116 +230,6 @@ function syncGroupError(
   if (hasError) current[key] = true;
   else delete current[key];
   control.setErrors(Object.keys(current).length ? current : null, { emitEvent: false });
-}
-
-// =====================================================================
-// 修改截止日期對話框
-// =====================================================================
-
-export interface UpdateDeadlineDialogData {
-  cycleId: string;
-  cycleName: string;
-  startDate: Date;
-  currentDeadline: Date;
-}
-
-@Component({
-  selector: 'app-update-deadline-dialog',
-  standalone: true,
-  imports: [
-    DatePipe,
-    ReactiveFormsModule,
-    MatButtonModule,
-    MatDialogModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatDatepickerModule,
-  ],
-  providers: DATE_PROVIDERS,
-  template: `
-    <div class="dialog-header">
-      <h2 mat-dialog-title>修改截止日期</h2>
-      <button mat-icon-button type="button" aria-label="關閉" [disabled]="isSubmitting()" (click)="cancel()">
-        <mat-icon>close</mat-icon>
-      </button>
-    </div>
-
-    <mat-dialog-content>
-      <dl class="context">
-        <div><dt>週期</dt><dd>{{ data.cycleName }}</dd></div>
-        <div><dt>原截止日</dt><dd>{{ data.currentDeadline | date: 'yyyy/MM/dd' }}</dd></div>
-      </dl>
-      <form id="update-deadline-form" [formGroup]="form" (ngSubmit)="submit()">
-        <mat-form-field appearance="outline">
-          <mat-label>新截止日期</mat-label>
-          <input matInput [matDatepicker]="deadlinePicker" formControlName="deadline" [min]="data.startDate" placeholder="yyyy/MM/dd" />
-          <mat-datepicker-toggle matIconSuffix [for]="deadlinePicker" />
-          <mat-datepicker #deadlinePicker />
-          <mat-hint>同仁可填寫至截止日當天結束</mat-hint>
-          @if (form.controls.deadline.hasError('required')) {
-            <mat-error>截止日期為必填</mat-error>
-          } @else if (form.controls.deadline.hasError('deadlineBeforeStart')) {
-            <mat-error>截止日期不可早於開始日期（{{ data.startDate | date: 'yyyy/MM/dd' }}）</mat-error>
-          }
-        </mat-form-field>
-      </form>
-      @if (submitError()) {
-        <p class="submit-error" role="alert">{{ submitError() }}</p>
-      }
-    </mat-dialog-content>
-
-    <mat-dialog-actions align="end">
-      <button mat-button type="button" [disabled]="isSubmitting()" (click)="cancel()">取消</button>
-      <button mat-flat-button type="submit" form="update-deadline-form" [disabled]="isSubmitting()">
-        {{ isSubmitting() ? '更新中…' : '更新' }}
-      </button>
-    </mat-dialog-actions>
-  `,
-  styles: [FORM_DIALOG_STYLES],
-})
-export class UpdateDeadlineDialogComponent {
-  private readonly dialogRef = inject<MatDialogRef<UpdateDeadlineDialogComponent, boolean>>(MatDialogRef);
-  private readonly cycleService = inject(EvaluationCycleService);
-  readonly data: UpdateDeadlineDialogData = inject(MAT_DIALOG_DATA);
-
-  readonly isSubmitting = signal(false);
-  readonly submitError = signal('');
-
-  readonly form = new FormGroup({
-    deadline: new FormControl<Date | null>(this.data.currentDeadline, [
-      Validators.required,
-      (control) =>
-        isDeadlineBeforeStart(this.data.startDate, control.value as Date | null)
-          ? { deadlineBeforeStart: true }
-          : null,
-    ]),
-  });
-
-  cancel(): void {
-    if (!this.isSubmitting()) this.dialogRef.close();
-  }
-
-  async submit(): Promise<void> {
-    if (this.isSubmitting()) return;
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-
-    this.isSubmitting.set(true);
-    this.submitError.set('');
-    try {
-      const deadline = endOfDay(this.form.getRawValue().deadline!);
-      await this.cycleService.updateDeadline(this.data.cycleId, Timestamp.fromDate(deadline));
-      this.dialogRef.close(true);
-    } catch (err) {
-      console.error('更新截止日期失敗：', err);
-      this.submitError.set('更新失敗，請確認連線或權限後重試；已保留你的輸入。');
-    } finally {
-      this.isSubmitting.set(false);
-    }
-  }
 }
 
 // =====================================================================

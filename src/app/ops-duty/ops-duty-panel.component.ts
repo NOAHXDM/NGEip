@@ -35,27 +35,45 @@ export class OpsDutyPanelComponent implements OnInit {
   readonly roster = signal<DutyRoster | null>(null);
   readonly loading = signal(true);
   readonly errorMessage = signal('');
-  /** 桌面側欄（≥1200px）預設展開完整班表；單欄版面（<1200px）預設只顯示摘要列。 */
+  /** 桌面側欄（≥1200px）預設展開完整班表；單欄版面（<1200px）預設只顯示收合摘要卡。 */
   readonly expanded = signal(OpsDutyPanelComponent.isWideLayout());
   /**
-   * 摘要列固定一行（v10 稿「早班 林子安」）：早班超過兩人時只列前兩位並註明總人數，
-   * 完整名單留在讀屏標籤與展開後的班表。
+   * 收合摘要的狀態文字；有班表時為空字串，改由各班別完整列出姓名。
+   * 姓名屬於需完整辨識的內容，不以「等 N 人」截斷（ui-ux-pro-max：Essential Text Truncation）。
    */
-  readonly summaryText = computed(() => {
+  readonly summaryStatus = computed(() => {
     if (this.loading()) return '正在載入…';
     if (this.errorMessage()) return '載入失敗，展開重試';
-    const early = this.roster()?.earlyShift ?? [];
-    if (!early.length) return '早班 無';
-    return early.length > 2
-      ? `早班 ${early.slice(0, 2).join('、')} 等 ${early.length} 人`
-      : `早班 ${early.join('、')}`;
+    return '';
   });
 
+  /** 收合摘要頁首的精簡日期（台北時區），例如「11/30（週一）」；於元件建立時計算，與班表載入時點一致。 */
+  readonly shortDate = new Intl.DateTimeFormat('zh-TW', {
+    timeZone: 'Asia/Taipei',
+    month: 'numeric',
+    day: 'numeric',
+    weekday: 'short',
+  }).format(new Date());
+
+  /** 班別清單（早班、中班、On-call），供收合摘要、展開班表與讀屏標籤共用。 */
+  readonly shifts = computed(() => {
+    const data = this.roster();
+    if (!data) return [];
+    return [
+      { key: 'earlyShift', label: '早班', icon: 'wb_sunny', names: data.earlyShift },
+      { key: 'middleShift', label: '中班', icon: 'wb_twilight', names: data.middleShift },
+      { key: 'onCall', label: 'On-call', icon: 'phone_in_talk', names: data.onCall },
+    ];
+  });
+
+  /** 讀屏標籤朗讀完整班表，與畫面上的摘要內容一致。 */
   readonly summaryAriaLabel = computed(() => {
-    const early = this.roster()?.earlyShift ?? [];
-    return this.loading() || this.errorMessage() || !early.length
-      ? `今日值班，${this.summaryText()}`
-      : `今日值班，早班 ${early.join('、')}`;
+    const status = this.summaryStatus();
+    if (status) return `今日值班，${status}`;
+    const shifts = this.shifts()
+      .map((s) => `${s.label} ${s.names.length ? s.names.join('、') : '無'}`)
+      .join('；');
+    return `今日值班，${shifts}`;
   });
 
   private readonly summaryButton =

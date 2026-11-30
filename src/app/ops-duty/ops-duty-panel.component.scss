@@ -1,124 +1,369 @@
 :host {
   display: block;
 }
-.ops-duty-panel {
-  background: white;
-  border-radius: 24px;
-  padding: 16px 24px;
-  color: var(--app-text);
-}
-.panel-header,
-.panel-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.panel-header {
-  justify-content: space-between;
-}
-.panel-title {
-  font-size: 22px;
-  font-weight: 600;
-}
-.close-button {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border: 0;
-  background: transparent;
-  color: var(--app-primary);
-  border-radius: 50%;
-}
-.date-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--app-secondary);
-  font-size: 14px;
-  margin: 8px 0 24px;
-}
-.date-row small {
-  margin-left: 8px;
-}
-.shift-list > div {
-  display: grid;
-  grid-template-columns: 80px minmax(0, 1fr);
-  gap: 16px;
-  margin: 16px 0;
-}
-dt {
-  color: var(--app-secondary);
-  font-weight: 400;
-}
-dd {
+h2,
+h3,
+p,
+ul {
   margin: 0;
-  overflow-wrap: anywhere;
 }
-a {
-  color: var(--app-primary);
+ul {
+  padding: 0;
+  list-style: none;
 }
-.source-link {
-  display: flex;
-  min-height: 48px;
-  gap: 8px;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-}
-.panel-state {
-  padding: 24px 0;
-}
-.panel-error {
-  color: var(--app-error);
-}
-.retry-button {
-  min-height: 48px;
+button {
   border: 0;
-  border-radius: 24px;
-  color: var(--app-primary);
-  background: var(--app-tonal);
-  padding: 0 24px;
-}
-.duty-summary {
-  display: none;
-  border: 0;
-  border-radius: 24px;
-  background: transparent;
-  color: var(--app-primary);
-  padding: 16px;
-  width: 100%;
-  min-height: 48px;
-  align-items: center;
-  gap: 16px;
-  text-align: left;
   font: inherit;
   cursor: pointer;
 }
-.duty-summary .summary-text {
+// 圓形／圓角圖示容器共用置中
+.header-icon,
+.close-button,
+.avatar,
+.summary-icon,
+.summary-chevron {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+// 小尺寸 Material 圖示
+.shift-heading mat-icon,
+.summary-icon mat-icon,
+.source-link mat-icon,
+.person-action {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+.ops-duty-panel {
+  background: var(--app-surface);
+  border-radius: 24px;
+  padding: 24px 24px 12px;
+  color: var(--app-text);
+}
+
+// ── 頁首（桌面展開） ──
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.header-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--app-tonal);
+  color: var(--app-primary);
+}
+.header-text {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
+}
+.panel-title {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.panel-date {
   color: var(--app-secondary);
   font-size: 14px;
 }
-// 單行呈現；極窄寬度仍以省略號收尾，不在姓名中間換行。
-.duty-summary strong {
+.close-button {
+  width: 48px;
+  height: 48px;
+  margin-right: -8px;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--app-secondary);
+}
+.close-button:hover,
+.source-link:hover {
+  background: var(--app-background);
+}
+
+// ── 班別（展開） ──
+.shift {
+  padding: 12px 0;
+}
+.shift + .shift:not(.shift-oncall) {
+  border-top: 1px solid var(--app-divider);
+}
+// On-call 為需要時第一個要找的人，以淡底區塊與其他班別區隔。
+.shift-oncall {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--app-divider);
+  border-radius: 16px;
+  background: var(--app-background);
+}
+.shift-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--app-secondary);
+  font-size: 12px;
+  h3 {
+    flex: 1;
+    color: var(--app-text);
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+.shift-oncall .shift-heading mat-icon {
+  color: var(--app-primary);
+}
+.shift-empty,
+.panel-error {
+  font-size: 14px;
+}
+.shift-empty,
+.summary-empty {
+  color: var(--app-secondary);
+}
+
+// ── 人員 chip：頭像字＋姓名；有 Telegram 時整顆可點並帶傳送圖示 ──
+.people,
+.summary-names {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.people {
+  gap: 8px;
+}
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid var(--app-divider);
+  border-radius: 20px;
+  background: var(--app-surface);
   color: var(--app-text);
-  font-size: 16px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
 }
-.duty-summary mat-icon {
+.avatar,
+.summary-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--app-tonal);
+  color: var(--app-primary);
+}
+.avatar {
+  font-size: 13px;
+  font-weight: 600;
+}
+.person-name,
+.sheet-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.person-link {
+  color: var(--app-primary);
+  &:hover {
+    background: var(--app-tonal);
+    border-color: var(--app-tonal);
+  }
+}
+.person-link:focus-visible,
+.duty-summary:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+// ── 頁尾：來源 ──
+.panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--app-secondary);
+  font-size: 12px;
+}
+.source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   flex-shrink: 0;
+  min-height: 48px;
+  padding: 0 8px;
+  margin-right: -8px;
+  border-radius: 24px;
+  color: var(--app-primary);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
 }
-// 桌面：✕ 收合為摘要列；摘要列可再展開回完整班表。
+
+// ── 載入／錯誤 ──
+.panel-state {
+  display: grid;
+  gap: 16px;
+  padding: 8px 0 16px;
+}
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+// 預設為人員 chip 尺寸；.skeleton-label 為班別標籤尺寸
+.skeleton {
+  width: 88px;
+  height: 32px;
+  border-radius: 16px;
+  background: var(--app-background);
+  animation: skeleton-pulse 1.2s ease-in-out infinite alternate;
+}
+.skeleton-label {
+  width: 48px;
+  height: 16px;
+}
+@keyframes skeleton-pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+.panel-error {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #ffdad6;
+  color: var(--app-error);
+}
+.retry-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 12px 0 8px;
+  padding: 0 24px 0 16px;
+  border-radius: 24px;
+  background: var(--app-tonal);
+  color: var(--app-primary);
+  font-weight: 500;
+}
+
+// ── 摘要（收合）：頁首列＋班別列，整張卡片可點擊展開 ──
+.duty-summary {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 16px;
+  border-radius: 24px;
+  background: transparent;
+  color: var(--app-text);
+  text-align: left;
+  &:hover .summary-chevron {
+    background: var(--app-tonal);
+  }
+}
+.summary-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.summary-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  strong {
+    font-size: 18px;
+    font-weight: 600;
+  }
+}
+.date-chip {
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: var(--app-background);
+  color: var(--app-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.summary-chevron {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--app-background);
+  color: var(--app-primary);
+}
+.summary-status {
+  padding-left: 52px;
+  color: var(--app-secondary);
+  font-size: 14px;
+  &.is-error {
+    color: var(--app-error);
+  }
+}
+.summary-shifts {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+}
+// 圖示圓點｜標籤＋人數／姓名（完整列出，整組換行、單一姓名不斷字）
+.summary-row {
+  display: grid;
+  grid-template: "icon label" "icon names" / 32px minmax(0, 1fr);
+  column-gap: 12px;
+  padding: 8px;
+  border-radius: 16px;
+}
+.summary-icon {
+  grid-area: icon;
+}
+.summary-label {
+  grid-area: label;
+  color: var(--app-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+.summary-count::before {
+  content: "·";
+  margin: 0 6px;
+}
+.summary-names {
+  grid-area: names;
+  font-size: 15px;
+}
+.summary-name {
+  white-space: nowrap;
+  font-weight: 500;
+}
+// On-call：最需要時要找的人，淡底區塊＋實心主色圖示。
+.summary-oncall {
+  background: var(--app-background);
+  .summary-icon {
+    background: var(--app-primary);
+    color: var(--app-surface);
+  }
+  .summary-label {
+    color: var(--app-primary);
+  }
+}
+
+.mobile-close {
+  display: none;
+}
+
+// 桌面：收合為摘要卡；可再展開回完整班表。
 @media (min-width: 1200px) {
   .ops-duty-panel.collapsed {
     padding: 0;
-    background: var(--app-tonal);
   }
   .collapsed .panel-header,
   .collapsed .duty-content {
@@ -128,37 +373,51 @@ a {
     display: flex;
   }
 }
+
+// 單欄：摘要即卡片頁首，展開後內容接在同一張卡片內。
 @media (max-width: 1199px) {
   .ops-duty-panel {
     padding: 0;
-    background: var(--app-tonal);
   }
-  .panel-header {
+  // 展開後由下方 chip 呈現完整名單，摘要只留頁首列避免重複。
+  .panel-header,
+  .duty-content,
+  .ops-duty-panel:not(.collapsed) .summary-shifts {
     display: none;
   }
   .duty-summary {
     display: flex;
   }
-  .duty-content {
-    display: none;
-    padding: 8px 24px 24px;
+  .ops-duty-panel:not(.collapsed) .duty-summary {
+    border-radius: 24px 24px 0 0;
   }
   .duty-content.expanded {
     display: block;
+    padding: 4px 16px 8px;
+    border-top: 1px solid var(--app-divider);
+  }
+  .person {
+    min-height: 44px;
+  }
+  .mobile-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 4px;
+    border-top: 1px solid var(--app-divider);
+    background: transparent;
+    color: var(--app-primary);
+    font-size: 14px;
+    font-weight: 500;
   }
 }
-.mobile-close {
-  display: none;
-}
-@media (max-width: 1199px) {
-  .mobile-close {
-    display: block;
-    min-height: 48px;
-    border: 0;
-    border-radius: 24px;
-    padding: 0 24px;
-    color: var(--app-primary);
-    background: white;
-    margin: 16px auto 0;
+
+// 全域規則只縮短動畫時間；無限循環的骨架需直接停用，避免高速閃爍。
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
   }
 }

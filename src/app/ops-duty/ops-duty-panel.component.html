@@ -4,9 +4,15 @@
   aria-label="今日維運值班面板"
 >
   <header class="panel-header">
-    <span class="panel-title"
-      ><mat-icon>engineering</mat-icon> 今日值班</span
+    <span class="header-icon" aria-hidden="true"
+      ><mat-icon>support_agent</mat-icon></span
     >
+    <div class="header-text">
+      <h2 class="panel-title">今日值班</h2>
+      @if (roster(); as data) {
+        <p class="panel-date">{{ data.dateLabel }}</p>
+      }
+    </div>
     <button
       #closeButton
       class="close-button"
@@ -14,7 +20,7 @@
       aria-label="收合今日值班"
       (click)="close()"
     >
-      <mat-icon>close</mat-icon>
+      <mat-icon aria-hidden="true">expand_less</mat-icon>
     </button>
   </header>
 
@@ -27,115 +33,134 @@
     [attr.aria-label]="summaryAriaLabel()"
     aria-controls="duty-content"
   >
-    <mat-icon aria-hidden="true">calendar_month</mat-icon
-    ><span class="summary-text"
-      >今日值班<strong>{{ summaryText() }}</strong></span
-    ><mat-icon aria-hidden="true">{{
-      expanded() ? "expand_less" : "chevron_right"
-    }}</mat-icon>
+    <span class="summary-head">
+      <span class="header-icon" aria-hidden="true"
+        ><mat-icon>support_agent</mat-icon></span
+      >
+      <span class="summary-title"
+        ><strong>今日值班</strong
+        ><span class="date-chip">{{ shortDate }}</span></span
+      >
+      <span class="summary-chevron" aria-hidden="true"
+        ><mat-icon>{{
+          expanded() ? "expand_less" : "expand_more"
+        }}</mat-icon></span
+      >
+    </span>
+    @if (summaryStatus(); as status) {
+      <span class="summary-status" [class.is-error]="errorMessage()">{{
+        status
+      }}</span>
+    } @else {
+      <!-- 各班別一列；姓名完整列出，整組換行、單一姓名不斷字 -->
+      <span class="summary-shifts" aria-hidden="true">
+        @for (shift of shifts(); track shift.key) {
+          <span
+            class="summary-row"
+            [class.summary-oncall]="shift.key === 'onCall'"
+          >
+            <span class="summary-icon"
+              ><mat-icon>{{ shift.icon }}</mat-icon></span
+            >
+            <span class="summary-label"
+              >{{ shift.label
+              }}<span class="summary-count"
+                >{{ shift.names.length }} 人</span
+              ></span
+            >
+            <span class="summary-names">
+              @for (name of shift.names; track name; let last = $last) {
+                <span class="summary-name">{{ name }}{{ last ? "" : "、" }}</span>
+              } @empty {
+                <span class="summary-empty">無</span>
+              }
+            </span>
+          </span>
+        }
+      </span>
+    }
   </button>
+
   <div id="duty-content" class="duty-content" [class.expanded]="expanded()">
     @if (loading()) {
-      <div class="panel-state" role="status">正在載入今日班表…</div>
+      <div class="panel-state" role="status" aria-label="正在載入今日班表">
+        @for (row of [1, 2, 3]; track row) {
+          <div class="skeleton-row" aria-hidden="true">
+            <span class="skeleton skeleton-label"></span>
+            <span class="skeleton"></span>
+            <span class="skeleton"></span>
+          </div>
+        }
+      </div>
     } @else if (errorMessage()) {
-      <div class="panel-state panel-error" role="alert">
-        {{ errorMessage() }}
+      <div class="panel-error" role="alert">
+        <mat-icon aria-hidden="true">error_outline</mat-icon>
+        <span>{{ errorMessage() }}</span>
       </div>
       <button class="retry-button" type="button" (click)="refresh()">
-        重新載入
+        <mat-icon aria-hidden="true">refresh</mat-icon>重新載入
       </button>
     } @else if (roster(); as data) {
-      <div class="date-row">
-        <mat-icon>today</mat-icon>
-        <div>
-          <strong>{{ data.dateLabel }}</strong>
-          <small>{{ data.sheetName }}</small>
-        </div>
-      </div>
+      <ul class="shift-list">
+        @for (shift of shifts(); track shift.key) {
+          <li class="shift" [class.shift-oncall]="shift.key === 'onCall'">
+            <div class="shift-heading">
+              <mat-icon aria-hidden="true">{{ shift.icon }}</mat-icon>
+              <h3>{{ shift.label }}</h3>
+              <span class="shift-count">{{ shift.names.length }} 人</span>
+            </div>
+            @if (shift.names.length) {
+              <ul class="people" [attr.aria-label]="shift.label + '人員'">
+                @for (name of shift.names; track name) {
+                  <li>
+                    @if (telegramUrl(name); as url) {
+                      <a
+                        class="person person-link"
+                        [href]="url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        [attr.aria-label]="'以 Telegram 聯繫 ' + name"
+                        ><span class="avatar" aria-hidden="true">{{
+                          name.charAt(0)
+                        }}</span
+                        ><span class="person-name">{{ name }}</span
+                        ><mat-icon class="person-action" aria-hidden="true"
+                          >send</mat-icon
+                        ></a
+                      >
+                    } @else {
+                      <span class="person"
+                        ><span class="avatar" aria-hidden="true">{{
+                          name.charAt(0)
+                        }}</span
+                        ><span class="person-name">{{ name }}</span></span
+                      >
+                    }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="shift-empty">今日無人排班</p>
+            }
+          </li>
+        }
+      </ul>
 
-      <dl class="shift-list">
-        <div>
-          <dt>早班</dt>
-          <dd>
-            @for (name of data.earlyShift; track name; let last = $last) {
-              @if (telegramUrl(name); as url) {
-                <a
-                  class="telegram-link"
-                  [href]="url"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  >{{ name }}</a
-                >
-              } @else {
-                {{ name }}
-              }
-              @if (!last) {
-                、
-              }
-            } @empty {
-              無
-            }
-          </dd>
-        </div>
-        <div>
-          <dt>中班</dt>
-          <dd>
-            @for (name of data.middleShift; track name; let last = $last) {
-              @if (telegramUrl(name); as url) {
-                <a
-                  class="telegram-link"
-                  [href]="url"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  >{{ name }}</a
-                >
-              } @else {
-                {{ name }}
-              }
-              @if (!last) {
-                、
-              }
-            } @empty {
-              無
-            }
-          </dd>
-        </div>
-        <div>
-          <dt>On-call</dt>
-          <dd>
-            @for (name of data.onCall; track name; let last = $last) {
-              @if (telegramUrl(name); as url) {
-                <a
-                  class="telegram-link"
-                  [href]="url"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  >{{ name }}</a
-                >
-              } @else {
-                {{ name }}
-              }
-              @if (!last) {
-                、
-              }
-            } @empty {
-              無
-            }
-          </dd>
-        </div>
-      </dl>
-
-      <a
-        class="source-link"
-        [href]="data.sourceUrl"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <mat-icon>open_in_new</mat-icon> 查看資料來源
-      </a>
+      <footer class="panel-footer">
+        <span class="sheet-name">來源：{{ data.sheetName }}</span>
+        <a
+          class="source-link"
+          [href]="data.sourceUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="開啟班表資料來源（新視窗）"
+        >
+          開啟班表<mat-icon aria-hidden="true">open_in_new</mat-icon>
+        </a>
+      </footer>
     }
     <button class="mobile-close" type="button" (click)="close()">
-      收合值班表
+      <mat-icon aria-hidden="true">expand_less</mat-icon>收合值班表
     </button>
   </div>
 </aside>

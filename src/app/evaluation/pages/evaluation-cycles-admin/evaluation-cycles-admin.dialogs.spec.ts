@@ -7,10 +7,8 @@ import {
   CyclePublishConfirmDialogComponent,
   publishWarning,
 } from './cycle-publish-confirm-dialog.component';
-import {
-  CreateCycleDialogComponent,
-  UpdateDeadlineDialogComponent,
-} from './evaluation-cycles-admin.component';
+import { CreateCycleDialogComponent } from './evaluation-cycles-admin.component';
+import { UpdateDeadlineDialogComponent } from './update-deadline-dialog.component';
 
 function setup(service: Partial<EvaluationCycleService>, data?: unknown) {
   const close = jasmine.createSpy('close');
