@@ -65,6 +65,8 @@ import {
   limitRuleNote,
   notificationViewState,
   NotificationViewState,
+  RecommenderOption,
+  recommenderOptions,
 } from './profile-view';
 
 const PROFILE_KEYS = ['name', 'phone', 'birthday', 'telegramUsername', 'remoteWorkEligibility', 'remoteWorkRecommender'] as const;
@@ -155,6 +157,7 @@ export class UserProfileComponent {
   readonly roleOptions = ['user', 'admin'];
   readonly isAdmin$: Observable<boolean>;
   readonly userList$: Observable<User[]>;
+  readonly recommenderOptions$: Observable<RecommenderOption[]>;
   readonly remainingLeaveHours = signal(0);
   readonly leaveTransactionHistory$: Observable<MatTableDataSource<any>>;
   readonly subsidyLimitStatus$: Observable<UserSubsidyLimitStatus | null>;
@@ -251,6 +254,11 @@ export class UserProfileComponent {
       })
     );
 
+    // 推薦人選單是 userList$ 在模板中唯一的訂閱，需由其衍生以保留表單同步的副作用。
+    this.recommenderOptions$ = this.userList$.pipe(
+      map((users) => this.buildRecommenderOptions(users))
+    );
+
     this.leaveTransactionHistory$ = this.userService.list$.pipe(
       switchMap((users) =>
         this.userService.leaveTransactionHistory(
@@ -284,6 +292,14 @@ export class UserProfileComponent {
 
   changedAdvancedFields(): string[] {
     return changedFields(this.advancedForm.getRawValue(), this.advancedSnapshot, ADVANCED_KEYS);
+  }
+
+  /** 以受編輯者已儲存的推薦人為基準，避免使用者取消勾選離職者後該選項立即消失。 */
+  buildRecommenderOptions(users: User[]): RecommenderOption[] {
+    const target = this.myProfileMode
+      ? users[0]
+      : users.find((user) => user.uid === this.data?.user?.uid);
+    return recommenderOptions(users, target?.uid, target?.remoteWorkRecommender);
   }
 
   resetProfile() {

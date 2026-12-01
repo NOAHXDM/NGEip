@@ -74,3 +74,31 @@ describe('UserProfileComponent 通知設定', () => {
     );
   });
 });
+
+describe('UserProfileComponent 遠距工作推薦人選項', () => {
+  const exited = { seconds: 1, nanoseconds: 0 } as never;
+  const users = [
+    { uid: 'me', name: '本人', remoteWorkRecommender: ['b'] },
+    { uid: 'target', name: '受編輯者', remoteWorkRecommender: [] },
+    { uid: 'a', name: '在職甲' },
+    { uid: 'b', name: '已離職乙', exitDate: exited },
+  ] as never[];
+
+  function create(props: object): UserProfileComponent {
+    return Object.assign(Object.create(UserProfileComponent.prototype), props);
+  }
+
+  it('個人資料模式以目前使用者為準，保留其已選的離職推薦人', () => {
+    const component = create({ myProfileMode: true, data: null });
+    expect(component.buildRecommenderOptions(users).map((o) => `${o.uid}:${o.resigned}`)).toEqual([
+      'target:false',
+      'a:false',
+      'b:true',
+    ]);
+  });
+
+  it('管理員編輯他人時排除受編輯者本人與未選的離職者', () => {
+    const component = create({ myProfileMode: false, data: { user: { uid: 'target' } } });
+    expect(component.buildRecommenderOptions(users).map((o) => o.uid)).toEqual(['me', 'a']);
+  });
+});

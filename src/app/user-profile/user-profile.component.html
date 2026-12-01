@@ -126,8 +126,8 @@
     <mat-form-field appearance="outline">
       <mat-label>遠距工作推薦人</mat-label>
       <mat-select formControlName="remoteWorkRecommender" multiple>
-        @for (user of userList$ | async; track user.uid) {
-          <mat-option [value]="user.uid">{{ user.name }}</mat-option>
+        @for (option of recommenderOptions$ | async; track option.uid) {
+          <mat-option [value]="option.uid">{{ option.name }}{{ option.resigned ? "（已離職）" : "" }}</mat-option>
         }
       </mat-select>
       @if (changed.includes("remoteWorkRecommender")) {

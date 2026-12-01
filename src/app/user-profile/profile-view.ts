@@ -86,3 +86,30 @@ export function limitRuleNote(type: SubsidyType, totalLimit: number, annualLimit
       return `每週年 ${fmt(totalLimit)}`;
   }
 }
+
+export interface RecommenderOption {
+  uid: string;
+  name: string;
+  /** 已離職但仍為既有推薦人，僅保留顯示以便取消勾選。 */
+  resigned: boolean;
+}
+
+type RecommenderCandidate = { uid?: string; name: string; exitDate?: unknown };
+
+/**
+ * 遠距工作推薦人選項（GitHub issue #45）。
+ * - 只列出在職同仁：離職日有值即視為離職（含未來日期），`''`／`null` 視為在職，與 isActiveCallout 一致。
+ * - 排除受編輯者本人。
+ * - 已儲存的推薦人即使已離職或為本人仍保留，避免選單顯示空白而在存檔時默默保留或遺失歷史值。
+ */
+export function recommenderOptions(
+  users: readonly RecommenderCandidate[],
+  editUid: string | null | undefined,
+  savedRecommenders: readonly string[] | null | undefined,
+): RecommenderOption[] {
+  const saved = new Set(savedRecommenders ?? []);
+  return users
+    .filter((user): user is RecommenderCandidate & { uid: string } => Boolean(user.uid))
+    .filter((user) => saved.has(user.uid) || (!user.exitDate && user.uid !== editUid))
+    .map((user) => ({ uid: user.uid, name: user.name, resigned: Boolean(user.exitDate) }));
+}

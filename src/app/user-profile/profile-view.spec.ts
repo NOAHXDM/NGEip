@@ -6,6 +6,7 @@ import {
   limitDisplayName,
   limitRuleNote,
   notificationViewState,
+  recommenderOptions,
 } from './profile-view';
 
 describe('個人資料顯示邏輯（v12）', () => {
@@ -45,5 +46,38 @@ describe('個人資料顯示邏輯（v12）', () => {
     expect(ineligibleReasonLabel('')).toBe('不符合資格');
     expect(limitRuleNote(SubsidyType.HealthCheck, 12000, 6000)).toBe('每滿一年累積 NT$ 6,000，上限 NT$ 12,000');
     expect(limitRuleNote(SubsidyType.Training, 24000, 0)).toBe('與 AI 工具共用每週年 NT$ 24,000，無個別上限');
+  });
+
+  describe('遠距工作推薦人選項（issue #45）', () => {
+    const exited = { seconds: 1, nanoseconds: 0 };
+    const users = [
+      { uid: 'me', name: '本人' },
+      { uid: 'a', name: '在職甲' },
+      { uid: 'b', name: '已離職乙', exitDate: exited },
+      { uid: 'c', name: '空離職日丙', exitDate: '' },
+      { uid: 'd', name: '空離職日丁', exitDate: null },
+      { name: '缺 uid' },
+    ];
+
+    it('只列出在職同仁並排除本人；空字串與 null 的離職日視為在職', () => {
+      expect(recommenderOptions(users, 'me', []).map((o) => o.uid)).toEqual(['a', 'c', 'd']);
+    });
+
+    it('已儲存的離職推薦人保留並標記，未選的離職者不列出', () => {
+      expect(recommenderOptions(users, 'me', ['b'])).toEqual([
+        { uid: 'a', name: '在職甲', resigned: false },
+        { uid: 'b', name: '已離職乙', resigned: true },
+        { uid: 'c', name: '空離職日丙', resigned: false },
+        { uid: 'd', name: '空離職日丁', resigned: false },
+      ]);
+    });
+
+    it('已儲存的本人仍保留以免選單顯示空白', () => {
+      expect(recommenderOptions(users, 'me', ['me']).map((o) => o.uid)).toEqual(['me', 'a', 'c', 'd']);
+    });
+
+    it('推薦人欄位缺漏時視為未選', () => {
+      expect(recommenderOptions(users, 'me', undefined).map((o) => o.uid)).toEqual(['a', 'c', 'd']);
+    });
   });
 });
