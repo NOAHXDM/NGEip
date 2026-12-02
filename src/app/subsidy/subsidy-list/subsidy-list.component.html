@@ -9,52 +9,33 @@
 </header>
 
 <section class="subsidy-workspace" aria-label="補助申請清單">
-  <mat-tab-group
-    class="subsidy-tabs"
-    [mat-stretch-tabs]="false"
-    mat-align-tabs="start"
-    animationDuration="0ms"
-    (selectedIndexChange)="onTabChange($event)"
-    [selectedIndex]="selectedTabIndex"
-  >
-    <mat-tab label="所有申請">
-      <ng-container
-        *ngTemplateOutlet="applicationTable; context: { $implicit: allApplicationsList$ | async, tab: 'all' }"
-      />
-    </mat-tab>
-
-    <mat-tab label="我的申請">
-      <ng-container
-        *ngTemplateOutlet="applicationTable; context: { $implicit: myApplicationsList$ | async, tab: 'mine' }"
-      />
-    </mat-tab>
-
+  <!--
+    分頁只負責切換；篩選列與表格在面板內只渲染一份。
+    若放進各 mat-tab，切換分頁時日期欄會重建且無法帶出既有篩選值（畫面已套用但欄位空白）。
+  -->
+  <nav mat-tab-nav-bar class="subsidy-tabs" [tabPanel]="subsidyPanel" [mat-stretch-tabs]="false" animationDuration="0ms">
+    <a mat-tab-link [active]="selectedTabIndex === 0" (click)="onTabChange(0)">所有申請</a>
+    <a mat-tab-link [active]="selectedTabIndex === 1" (click)="onTabChange(1)">我的申請</a>
     @if (isAdmin$ | async) {
-      <mat-tab>
-        <ng-template mat-tab-label>
-          @let pending = pendingApplicationsList$ | async;
-          <span>待審核</span>
-          @if (pending?.data?.length) {
-            <span class="tab-badge" [attr.aria-label]="pending!.data.length + ' 筆待審核'">{{
-              pending!.data.length
-            }}</span>
-          }
-        </ng-template>
-        <ng-container
-          *ngTemplateOutlet="applicationTable; context: { $implicit: pendingApplicationsList$ | async, tab: 'pending' }"
-        />
-      </mat-tab>
-
-      <mat-tab label="筆電分期未領完">
-        <ng-container
-          *ngTemplateOutlet="
-            applicationTable;
-            context: { $implicit: outstandingLaptopApplicationsList$ | async, tab: 'outstanding' }
-          "
-        />
-      </mat-tab>
+      @let pending = pendingApplicationsList$ | async;
+      <a mat-tab-link [active]="selectedTabIndex === 2" (click)="onTabChange(2)">
+        <span>待審核</span>
+        @if (pending?.data?.length) {
+          <span class="tab-badge" [attr.aria-label]="pending!.data.length + ' 筆待審核'">{{
+            pending!.data.length
+          }}</span>
+        }
+      </a>
+      <a mat-tab-link [active]="selectedTabIndex === outstandingLaptopTabIndex" (click)="onTabChange(outstandingLaptopTabIndex)"
+        >筆電分期未領完</a
+      >
     }
-  </mat-tab-group>
+  </nav>
+  <mat-tab-nav-panel #subsidyPanel>
+    <ng-container
+      *ngTemplateOutlet="applicationTable; context: { $implicit: currentList$ | async, tab: currentTab }"
+    />
+  </mat-tab-nav-panel>
 </section>
 
 <!-- 篩選列：桌面列內即時下拉；手機收合為「篩選」按鈕＋摘要 -->
@@ -124,7 +105,7 @@
   </mat-dialog-actions>
 </ng-template>
 
-<!-- 四個分頁共用同一份表格；權限差異集中在 rowActions() -->
+<!-- 四個分頁共用同一份篩選列與表格；權限差異集中在 rowActions() -->
 <ng-template #applicationTable let-dataSource let-tab="tab">
   <ng-container *ngTemplateOutlet="filterBar; context: { $implicit: dataSource?.filteredData?.length }" />
   @if (dataSource) {

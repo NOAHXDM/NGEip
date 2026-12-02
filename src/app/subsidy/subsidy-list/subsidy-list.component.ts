@@ -137,6 +137,20 @@ export class SubsidyListComponent {
     MatTableDataSource<SubsidyApplication>
   >;
 
+  /** 目前分頁的清單；篩選列與表格只渲染一份，依分頁切換資料來源。 */
+  get currentList$(): Observable<MatTableDataSource<SubsidyApplication>> | undefined {
+    return [
+      this.allApplicationsList$,
+      this.myApplicationsList$,
+      this.pendingApplicationsList$,
+      this.outstandingLaptopApplicationsList$,
+    ][this.selectedTabIndex];
+  }
+
+  get currentTab(): SubsidyListTab {
+    return subsidyListTabAt(this.selectedTabIndex);
+  }
+
   get filtersDisabled(): boolean {
     return this.selectedTabIndex === this.outstandingLaptopTabIndex;
   }
@@ -159,6 +173,7 @@ export class SubsidyListComponent {
   }
 
   onTabChange(index: number) {
+    if (index === this.selectedTabIndex) return;
     this.selectedTabIndex = index;
 
     if (this.filtersDisabled) {
@@ -492,4 +507,11 @@ export function formatDateRangeLabel(start: Date, end: Date): string {
 /** 將選擇器的結束日（當天 00:00）轉為查詢用的不含上界：隔天 00:00。 */
 export function toExclusiveEndDate(end: Date): Date {
   return new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1);
+}
+
+const SUBSIDY_LIST_TABS: readonly SubsidyListTab[] = ['all', 'mine', 'pending', 'outstanding'];
+
+/** 分頁索引對應的清單類型（決定資料來源與「⋯」選單權限）。 */
+export function subsidyListTabAt(index: number): SubsidyListTab {
+  return SUBSIDY_LIST_TABS[index] ?? 'all';
 }
