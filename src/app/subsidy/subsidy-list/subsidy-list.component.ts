@@ -1,5 +1,5 @@
 import { MobileTableSortComponent } from '../../shared/mobile-table-sort.component';
-import { AsyncPipe, DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { AsyncPipe, DecimalPipe, formatDate, NgTemplateOutlet } from '@angular/common';
 import { Component, inject, TemplateRef } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -94,8 +94,7 @@ export class SubsidyListComponent {
   get filterSummary(): string {
     const type = this.typeList.find(item => item.value === this.selectedType)?.text || '所有類型';
     const { start, end } = this.dateRangeForm.getRawValue();
-    const format = (date: Date) => new DatePipe('zh-TW').transform(date, 'yyyy/MM/dd');
-    return `${type} · ${start && end ? `${format(start)} – ${format(end)}` : this.defaultDateLabel}`;
+    return `${type} · ${start && end ? formatDateRangeLabel(start, end) : this.defaultDateLabel}`;
   }
 
   /** 未選日期時的實際查詢範圍：只有「所有申請」預設本月，其餘分頁不限日期。 */
@@ -201,7 +200,8 @@ export class SubsidyListComponent {
    */
   private applyFilters() {
     const start = this.dateRangeForm.value.start;
-    const end = this.dateRangeForm.value.end;
+    // 日期選擇器的結束日是當天 00:00；查詢以「<」比較，需改為隔天 00:00 才會包含結束日當天。
+    const end = this.dateRangeForm.value.end ? toExclusiveEndDate(this.dateRangeForm.value.end) : null;
 
     // 根據當前 Tab 重新載入資料
     if (this.selectedTabIndex === 0) {
@@ -478,4 +478,18 @@ export function getSubsidyRowActions(
 /** 對應 loadAllApplications／loadMyApplications／loadPendingApplications 未帶日期時的查詢範圍。 */
 export function defaultDateLabel(tabIndex: number): string {
   return tabIndex === 0 ? '本月' : '不限日期';
+}
+
+/**
+ * 篩選摘要的日期範圍文字。
+ * 格式只含數字，固定使用 Angular 內建的 en-US locale，避免依賴未註冊的 zh-TW locale data（NG0701）。
+ */
+export function formatDateRangeLabel(start: Date, end: Date): string {
+  const format = (date: Date) => formatDate(date, 'yyyy/MM/dd', 'en-US');
+  return `${format(start)} – ${format(end)}`;
+}
+
+/** 將選擇器的結束日（當天 00:00）轉為查詢用的不含上界：隔天 00:00。 */
+export function toExclusiveEndDate(end: Date): Date {
+  return new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1);
 }
