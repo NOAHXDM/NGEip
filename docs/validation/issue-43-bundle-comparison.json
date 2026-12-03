@@ -1,0 +1,216 @@
+{
+  "baselineInitialBytes": 2542989,
+  "upgradedInitialBytes": 1667231,
+  "deltaBytes": -875758,
+  "unattributedDeltaBytes": -10198,
+  "contributions": [
+    {
+      "name": "@angular/material",
+      "baselineBytes": 588674,
+      "upgradedBytes": 197152,
+      "deltaBytes": -391522
+    },
+    {
+      "name": "app/styles",
+      "baselineBytes": 584817,
+      "upgradedBytes": 282045,
+      "deltaBytes": -302772
+    },
+    {
+      "name": "@ng-matero/extensions",
+      "baselineBytes": 114707,
+      "upgradedBytes": 6852,
+      "deltaBytes": -107855
+    },
+    {
+      "name": "@angular/cdk",
+      "baselineBytes": 144068,
+      "upgradedBytes": 111568,
+      "deltaBytes": -32500
+    },
+    {
+      "name": "date-fns",
+      "baselineBytes": 46359,
+      "upgradedBytes": 20063,
+      "deltaBytes": -26296
+    },
+    {
+      "name": "@angular/material-date-fns-adapter",
+      "baselineBytes": 2374,
+      "upgradedBytes": 0,
+      "deltaBytes": -2374
+    },
+    {
+      "name": "@ng-matero/extensions-date-fns-adapter",
+      "baselineBytes": 1721,
+      "upgradedBytes": 0,
+      "deltaBytes": -1721
+    },
+    {
+      "name": "@angular/forms",
+      "baselineBytes": 45704,
+      "upgradedBytes": 45454,
+      "deltaBytes": -250
+    },
+    {
+      "name": "@firebase/messaging",
+      "baselineBytes": 19757,
+      "upgradedBytes": 19631,
+      "deltaBytes": -126
+    },
+    {
+      "name": "@firebase/installations",
+      "baselineBytes": 8423,
+      "upgradedBytes": 8333,
+      "deltaBytes": -90
+    },
+    {
+      "name": "@firebase/firestore",
+      "baselineBytes": 260520,
+      "upgradedBytes": 260459,
+      "deltaBytes": -61
+    },
+    {
+      "name": "@angular/fire",
+      "baselineBytes": 5956,
+      "upgradedBytes": 5940,
+      "deltaBytes": -16
+    },
+    {
+      "name": "@angular/common",
+      "baselineBytes": 40974,
+      "upgradedBytes": 40986,
+      "deltaBytes": 12
+    },
+    {
+      "name": "@angular/platform-browser",
+      "baselineBytes": 15769,
+      "upgradedBytes": 15780,
+      "deltaBytes": 11
+    },
+    {
+      "name": "firebase",
+      "baselineBytes": 47,
+      "upgradedBytes": 47,
+      "deltaBytes": 0
+    },
+    {
+      "name": "@angular/core",
+      "baselineBytes": 152717,
+      "upgradedBytes": 152717,
+      "deltaBytes": 0
+    },
+    {
+      "name": "@firebase/util",
+      "baselineBytes": 9897,
+      "upgradedBytes": 9897,
+      "deltaBytes": 0
+    },
+    {
+      "name": "@firebase/component",
+      "baselineBytes": 4266,
+      "upgradedBytes": 4266,
+      "deltaBytes": 0
+    },
+    {
+      "name": "@firebase/logger",
+      "baselineBytes": 1737,
+      "upgradedBytes": 1737,
+      "deltaBytes": 0
+    },
+    {
+      "name": "@firebase/app",
+      "baselineBytes": 9766,
+      "upgradedBytes": 9766,
+      "deltaBytes": 0
+    },
+    {
+      "name": "idb",
+      "baselineBytes": 3240,
+      "upgradedBytes": 3240,
+      "deltaBytes": 0
+    },
+    {
+      "name": "@firebase/app-check",
+      "baselineBytes": 8652,
+      "upgradedBytes": 8652,
+      "deltaBytes": 0
+    },
+    {
+      "name": "@firebase/auth",
+      "baselineBytes": 78494,
+      "upgradedBytes": 78494,
+      "deltaBytes": 0
+    },
+    {
+      "name": "rxfire",
+      "baselineBytes": 849,
+      "upgradedBytes": 849,
+      "deltaBytes": 0
+    },
+    {
+      "name": "@firebase/webchannel-wrapper",
+      "baselineBytes": 50965,
+      "upgradedBytes": 50965,
+      "deltaBytes": 0
+    },
+    {
+      "name": "re2js",
+      "baselineBytes": 149716,
+      "upgradedBytes": 149716,
+      "deltaBytes": 0
+    },
+    {
+      "name": "tslib",
+      "baselineBytes": 1905,
+      "upgradedBytes": 1905,
+      "deltaBytes": 0
+    },
+    {
+      "name": "rxjs",
+      "baselineBytes": 25421,
+      "upgradedBytes": 25421,
+      "deltaBytes": 0
+    },
+    {
+      "name": "@angular/router",
+      "baselineBytes": 76345,
+      "upgradedBytes": 76345,
+      "deltaBytes": 0
+    },
+    {
+      "name": "@firebase/storage",
+      "baselineBytes": 23002,
+      "upgradedBytes": 23002,
+      "deltaBytes": 0
+    },
+    {
+      "name": "date-fns-tz",
+      "baselineBytes": 6953,
+      "upgradedBytes": 6953,
+      "deltaBytes": 0
+    },
+    {
+      "name": "zone.js",
+      "baselineBytes": 34584,
+      "upgradedBytes": 34584,
+      "deltaBytes": 0
+    }
+  ],
+  "baselineCommit": "05a1bfb",
+  "routeBytesMethod": "Uncompressed build output bytes for initial JS/CSS plus static imports of the matched route component, counted once. Excludes runtime requests and HTTP compression.",
+  "routeBytes": {
+    "before": {
+      "Login": 2542989,
+      "Home": 2542989
+    },
+    "routesOnly": {
+      "Login": 1667158,
+      "Home": 2467701
+    },
+    "after": {
+      "Home": 2237246,
+      "Login": 1667231
+    }
+  }
+}

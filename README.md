@@ -14,7 +14,7 @@ NGEip 是一套以 **Angular 21 + Firebase** 為核心的企業資訊入口網�
 Firebase Authentication、Cloud Firestore、Firebase Storage、Firebase Hosting 與 Cloud Functions for Firebase。
 Firebase Cloud Messaging 則負責經使用者同意後的非敏感瀏覽器推播。
 
-目前版本：**4.7.5**
+目前版本：**4.7.6**
 
 ## 專案定位
 

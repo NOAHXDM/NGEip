@@ -1,13 +1,9 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './guards/admin.guard';
 import { authGuard, noAuthGuard } from './guards/auth.guard';
-import { HomeComponent } from './home/home.component';
 import { LayoutComponent } from './layout/layout.component';
 import { LoginComponent } from './login/login.component';
 import { RegisterComponent } from './register/register.component';
-import { SystemConfigComponent } from './system-config/system-config.component';
-import { UserProfileComponent } from './user-profile/user-profile.component';
-import { UserListComponent } from './user-list/user-list.component';
 import { EVALUATION_ROUTES } from './evaluation/evaluation.routes';
 
 export const routes: Routes = [
@@ -16,14 +12,27 @@ export const routes: Routes = [
     component: LayoutComponent,
     canActivate: [authGuard],
     children: [
-      { path: '', component: HomeComponent },
-      { path: 'MyProfile', component: UserProfileComponent },
+      {
+        path: '',
+        loadComponent: () =>
+          import('./home/home.component').then((c) => c.HomeComponent),
+      },
+      {
+        path: 'MyProfile',
+        loadComponent: () =>
+          import('./user-profile/user-profile.component').then((c) => c.UserProfileComponent),
+      },
       {
         path: 'SystemConfig',
-        component: SystemConfigComponent,
+        loadComponent: () =>
+          import('./system-config/system-config.component').then((c) => c.SystemConfigComponent),
         canActivate: [adminGuard],
       },
-      { path: 'Users', component: UserListComponent },
+      {
+        path: 'Users',
+        loadComponent: () =>
+          import('./user-list/user-list.component').then((c) => c.UserListComponent),
+      },
       {
         path: 'Subsidy',
         children: [

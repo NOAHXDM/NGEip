@@ -1,5 +1,6 @@
 import { Component, inject, Input } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { User } from '../services/user.service';
 import { openUserDetail } from '../user-detail/open-user-detail';
@@ -14,8 +15,9 @@ import { openUserDetail } from '../user-detail/open-user-detail';
 export class UserCardEasyComponent {
   @Input() user!: User;
   private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
 
   openDetail() {
-    openUserDetail(this.dialog, this.user);
+    openUserDetail(this.dialog, this.snackBar, this.user);
   }
 }

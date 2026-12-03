@@ -6,6 +6,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSort, MatSortModule } from '@angular/material/sort';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 
@@ -68,6 +69,7 @@ export class UserListComponent implements AfterViewInit {
 
   private readonly userService = inject(UserService);
   private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
   readonly dataSource = new MatTableDataSource<User>();
   loaded = false;
   @ViewChild(MatSort) sort?: MatSort;
@@ -121,7 +123,7 @@ export class UserListComponent implements AfterViewInit {
   }
 
   openDetail(user: User) {
-    openUserDetail(this.dialog, user);
+    openUserDetail(this.dialog, this.snackBar, user);
   }
 
   recommenderLabelsOf(user: User): RecommenderLabel[] {

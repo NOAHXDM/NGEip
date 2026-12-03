@@ -409,7 +409,7 @@ export class UserProfileComponent {
 
   /** 與同仁清單同一入口；Dialog 關閉後 MatDialog 會把焦點還給觸發的列。 */
   openEndorsedUser(user: User) {
-    openUserDetail(this._dialog, user);
+    openUserDetail(this._dialog, this._snackBar, user);
   }
 
   resetProfile() {
