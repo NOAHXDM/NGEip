@@ -5,12 +5,132 @@
 
 <section class="user-workspace" aria-label="同仁清單">
   <div class="list-toolbar">
-    <button mat-button class="sort-trigger" [matMenuTriggerFor]="sortMenu" aria-label="變更同仁排序">
-      <mat-icon>sort</mat-icon>排序 · {{ sortLabel }} {{ sort?.direction === "desc" ? "降冪" : "升冪" }}
-      <mat-icon iconPositionEnd>expand_more</mat-icon>
-    </button>
-    <span class="result-count" role="status">{{ loaded ? dataSource.data.length + " 人" : "" }}</span>
+    <div class="toolbar-controls">
+      <button mat-button class="sort-trigger" [matMenuTriggerFor]="sortMenu" aria-label="變更同仁排序">
+        <mat-icon>sort</mat-icon>排序 · {{ sortLabel }} {{ sort?.direction === "desc" ? "降冪" : "升冪" }}
+        <mat-icon iconPositionEnd>expand_more</mat-icon>
+      </button>
+      <button
+        #recommenderTrigger
+        mat-button
+        type="button"
+        class="filter-trigger desktop-only"
+        [class.is-applied]="hasRecommenderFilter"
+        [matMenuTriggerFor]="recommenderMenu"
+        [attr.aria-label]="'依遠距推薦人篩選，目前：' + recommenderSummary"
+      >
+        <mat-icon>filter_list</mat-icon>遠距推薦人 · <span class="filter-value">{{ recommenderSummary }}</span>
+        <mat-icon iconPositionEnd>expand_more</mat-icon>
+      </button>
+      <button
+        #mobileRecommenderTrigger
+        mat-button
+        type="button"
+        class="filter-trigger mobile-only"
+        [class.is-applied]="hasRecommenderFilter"
+        aria-haspopup="dialog"
+        [attr.aria-label]="'依遠距推薦人篩選，目前：' + recommenderSummary"
+        (click)="openRecommenderSheet(recommenderSheet)"
+      >
+        <mat-icon>filter_list</mat-icon>推薦人 · <span class="filter-value">{{ recommenderSummary }}</span>
+      </button>
+    </div>
+    <div class="toolbar-status">
+      @if (hasRecommenderFilter) {
+        <button mat-button type="button" class="clear-filter desktop-only" (click)="clearRecommenderFilter()">清除推薦人篩選</button>
+      }
+      <span class="result-count" role="status">{{ loaded ? visibleCount + " 人" : "" }}</span>
+    </div>
   </div>
+
+  @if (hasRecommenderFilter) {
+    <div class="filter-chips mobile-only">
+      <button type="button" class="filter-chip" (click)="clearRecommenderFilter()" aria-label="移除推薦人篩選條件">
+        推薦人：{{ recommenderSummary }}<mat-icon aria-hidden="true">close</mat-icon>
+      </button>
+    </div>
+  }
+
+  <mat-menu #recommenderMenu="matMenu" class="recommender-filter-menu">
+    <p class="menu-group" aria-hidden="true">遠距工作推薦人</p>
+    <p class="menu-hint" aria-hidden="true">列出由勾選者推薦的同仁</p>
+    <button
+      mat-menu-item
+      role="menuitemcheckbox"
+      [attr.aria-checked]="!hasRecommenderFilter"
+      (click)="$event.stopPropagation(); clearRecommenderFilter(false)"
+    >
+      <mat-icon [class.invisible]="hasRecommenderFilter">check</mat-icon>所有推薦人
+    </button>
+    @for (group of recommenderGroups; track $index) {
+      @if (group.length) {
+        <mat-divider />
+        @for (option of group; track option.uid) {
+          <button
+            mat-menu-item
+            role="menuitemcheckbox"
+            [attr.aria-checked]="isRecommenderSelected(option.uid)"
+            (click)="$event.stopPropagation(); toggleRecommender(option.uid)"
+          >
+            <mat-icon [class.invisible]="!isRecommenderSelected(option.uid)">check</mat-icon>
+            <span [class.muted]="option.resigned">{{ option.label }}</span>
+            @if (option.resigned) {
+              <span class="menu-note">已離職</span>
+            }
+          </button>
+        }
+      }
+    }
+  </mat-menu>
+
+  <ng-template #recommenderSheet>
+    <h2 mat-dialog-title>依遠距推薦人篩選</h2>
+    <mat-dialog-content class="recommender-sheet-content">
+      <p class="sheet-hint">列出由勾選者推薦的同仁；勾選後清單立即更新</p>
+      @for (group of recommenderGroups; track $index) {
+        @if (group.length) {
+          <div class="sheet-group" role="group">
+            @for (option of group; track option.uid) {
+              <label class="sheet-option">
+                <input type="checkbox" [checked]="isRecommenderSelected(option.uid)" (change)="toggleRecommender(option.uid)" />
+                <span [class.muted]="option.resigned">{{ option.label }}</span>
+                @if (option.resigned) {
+                  <span class="menu-note">已離職</span>
+                }
+              </label>
+            }
+          </div>
+        }
+      }
+    </mat-dialog-content>
+    <mat-dialog-actions class="recommender-sheet-actions">
+      <button mat-button type="button" (click)="clearRecommenderFilter(false)" [disabled]="!hasRecommenderFilter">清除</button>
+      <span class="spacer"></span>
+      <button mat-flat-button mat-dialog-close>完成</button>
+    </mat-dialog-actions>
+  </ng-template>
+
+  <ng-template #remoteInfo let-user>
+    <span class="remote-eligibility">
+      @if (hasRemoteEligibility(user.remoteWorkEligibility)) {
+        <span class="eligibility-tag">{{ user.remoteWorkEligibility }}</span>
+      } @else {
+        <span class="muted">N/A</span>
+      }
+    </span>
+    <span class="remote-recommenders">
+      @let labels = recommenderLabelsOf(user);
+      @if (labels.length) {
+        推薦
+        @for (label of labels; track label.uid) {
+          <span [class.self]="label.self" [class.muted]="label.resigned && !label.self">{{ label.text }}</span
+          >{{ $last ? "" : "、" }}
+        }
+      } @else {
+        <span class="muted">未設定推薦人</span>
+      }
+    </span>
+  </ng-template>
 
   <mat-menu #sortMenu="matMenu" class="user-sort-menu">
     <p class="menu-group" aria-hidden="true">排序欄位</p>
@@ -63,6 +183,9 @@
               >{{ element.jobTitle || "—" }} · {{ element.jobRank || "—" }} · 特休
               {{ element.remainingLeaveHours ?? 0 }} 小時</span
             >
+            <span class="mobile-remote">
+              <ng-container *ngTemplateOutlet="remoteInfo; context: { $implicit: element }" />
+            </span>
           </span>
         </mat-cell>
       </ng-container>
@@ -89,6 +212,15 @@
         <mat-header-cell *matHeaderCellDef mat-sort-header>離職日期</mat-header-cell>
         <mat-cell *matCellDef="let element">
           {{ element.exitDate ? (element.exitDate | firestoreTimestamp: "yyyy/MM/dd") : "—" }}
+        </mat-cell>
+      </ng-container>
+
+      <ng-container matColumnDef="remoteWork">
+        <mat-header-cell *matHeaderCellDef mat-sort-header>遠距工作</mat-header-cell>
+        <mat-cell *matCellDef="let element">
+          <span class="remote-cell">
+            <ng-container *ngTemplateOutlet="remoteInfo; context: { $implicit: element }" />
+          </span>
         </mat-cell>
       </ng-container>
 
@@ -122,6 +254,11 @@
       <p class="app-empty" role="status">載入中…</p>
     } @else if (dataSource.data.length === 0) {
       <p class="app-empty" role="status">目前沒有同仁資料。</p>
+    } @else if (hasRecommenderFilter && dataSource.filteredData.length === 0) {
+      <div class="app-empty filter-empty" role="status">
+        <p>沒有符合推薦人條件的同仁</p>
+        <button mat-button type="button" (click)="clearRecommenderFilter()">清除推薦人篩選</button>
+      </div>
     }
   </div>
 </section>

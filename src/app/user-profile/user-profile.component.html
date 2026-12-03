@@ -135,6 +135,14 @@
       }
     </mat-form-field>
 
+    <app-remote-endorsed-list
+      [state]="(endorsedState$ | async) ?? { status: 'loading' }"
+      [mode]="myProfileMode ? 'self' : 'admin'"
+      [targetName]="(endorsedTargetName$ | async) ?? ''"
+      (openUser)="openEndorsedUser($event)"
+      (retry)="reloadUsers()"
+    />
+
     <div class="form-actions">
       <span class="dirty-note" role="status">{{ changed.length ? "已修改 " + changed.length + " 個欄位" : "尚未修改" }}</span>
       <button type="button" mat-button [disabled]="!changed.length || savingProfile()" (click)="resetProfile()">取消變更</button>

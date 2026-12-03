@@ -313,3 +313,23 @@ app-subsidy-list .subsidy-tabs .mdc-tab { min-width: auto; padding-inline: 20px;
   font-weight: 600;
   color: var(--app-secondary);
 }
+
+// v14 遠距推薦人篩選選單：表頭＋說明，勾選即更新（選單不關閉）
+.recommender-filter-menu.mat-mdc-menu-panel { min-width: 260px; max-width: 320px; border-radius: 16px; }
+.recommender-filter-menu .menu-group { margin: 12px 16px 0; font-size: 12px; font-weight: 600; color: var(--app-secondary); }
+.recommender-filter-menu .menu-hint { margin: 2px 16px 8px; font-size: 12px; color: var(--app-secondary); }
+.recommender-filter-menu .mat-mdc-menu-item-text { display: flex; align-items: center; width: 100%; }
+.recommender-filter-menu [aria-checked="true"] .mat-icon { color: var(--app-primary); }
+.recommender-filter-menu [aria-checked="true"] .mat-mdc-menu-item-text { font-weight: 600; }
+.recommender-filter-menu .muted { color: var(--app-secondary); }
+.recommender-filter-menu .menu-note { margin-left: auto; padding-left: 16px; font-size: 12px; color: var(--app-secondary); }
+
+// v14 同仁清單：手機推薦人篩選底部面板（dialog overlay，需全域樣式）
+.recommender-sheet-content { display: flex; flex-direction: column; gap: 8px; }
+.recommender-sheet-content .sheet-hint { margin: 0; color: var(--app-secondary); font-size: 14px; }
+.recommender-sheet-content .sheet-group { display: flex; flex-direction: column; padding-block: 4px; border-top: 1px solid var(--app-divider); }
+.recommender-sheet-content :is(.muted, .menu-note) { color: var(--app-secondary); }
+.recommender-sheet-content .menu-note { margin-left: 8px; font-size: 12px; }
+.recommender-sheet-content .sheet-option { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
+.recommender-sheet-content .sheet-option input { width: 20px; height: 20px; margin: 0; accent-color: var(--app-primary); }
+.recommender-sheet-actions .spacer { flex: 1; }

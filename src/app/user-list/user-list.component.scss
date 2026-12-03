@@ -16,6 +16,68 @@
   background: var(--app-tonal);
   color: var(--app-primary);
 }
+.toolbar-controls,
+.toolbar-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+// v14 推薦人篩選觸發器：展開或套用時加 1.5px 主色外框，套用值粗體（沿用 v13 篩選語彙）。
+.filter-trigger {
+  background: var(--app-tonal);
+  color: var(--app-primary);
+  &[aria-expanded="true"],
+  &.is-applied {
+    box-shadow: inset 0 0 0 1.5px var(--app-primary);
+  }
+  &.is-applied .filter-value {
+    font-weight: 700;
+  }
+}
+.mobile-only {
+  display: none !important;
+}
+.filter-chips {
+  gap: 8px;
+  margin: -4px 0 12px;
+}
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 8px 0 16px;
+  border: 1px solid var(--app-primary);
+  border-radius: 999px;
+  background: var(--app-tonal);
+  color: var(--app-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--app-primary);
+    outline-offset: 2px;
+  }
+}
+.filter-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  p {
+    margin: 0;
+  }
+}
+.muted {
+  color: var(--app-secondary);
+}
 .result-count {
   color: var(--app-secondary);
   font-size: 14px;
@@ -56,6 +118,37 @@ mat-header-row {
 .mat-column-remainingLeaveHours {
   flex: 0.9;
 }
+.mat-column-remoteWork {
+  flex: 1.8;
+}
+// v14 遠距工作欄：上行資格、下行完整推薦人（可換行，不截斷）。
+.remote-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  padding-block: 8px;
+}
+.eligibility-tag {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px solid var(--app-divider);
+  border-radius: 999px;
+  background: white;
+  color: var(--app-text, inherit);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+}
+.remote-recommenders {
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  .self {
+    font-weight: 700;
+  }
+}
 .numeric {
   justify-content: flex-end;
   text-align: right;
@@ -66,7 +159,7 @@ mat-header-row {
   color: var(--app-secondary);
 }
 .user-row {
-  min-height: 64px;
+  min-height: 80px;
   cursor: pointer;
   border-radius: 12px;
   &:hover {
@@ -107,7 +200,8 @@ mat-header-row {
   font-size: 12px;
   line-height: 20px;
 }
-.mobile-summary {
+.mobile-summary,
+.mobile-remote {
   display: none;
 }
 
@@ -132,9 +226,19 @@ mat-header-row {
   mat-header-row {
     display: none;
   }
+  .desktop-only {
+    display: none !important;
+  }
+  .mobile-only {
+    display: inline-flex !important;
+  }
+  .filter-chips.mobile-only {
+    display: flex !important;
+    padding: 0 16px;
+  }
   mat-row.user-row {
     display: flex;
-    min-height: 76px;
+    min-height: 108px;
     padding: 0 8px 0 16px;
     border-radius: 0;
   }
@@ -163,5 +267,13 @@ mat-header-row {
     flex-basis: 100%;
     font-size: 14px;
     color: var(--app-secondary);
+  }
+  .mobile-remote {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding-bottom: 4px;
   }
 }

@@ -40,7 +40,19 @@ import { Timestamp } from '@angular/fire/firestore';
 
 import { startOfDay } from 'date-fns';
 import { enUS } from 'date-fns/locale';
-import { concatMap, map, Observable, of, switchMap, take } from 'rxjs';
+import {
+  BehaviorSubject,
+  catchError,
+  concatMap,
+  filter,
+  map,
+  Observable,
+  of,
+  shareReplay,
+  startWith,
+  switchMap,
+  take,
+} from 'rxjs';
 
 import { AnnualLeaveService } from '../services/annual-leave.service';
 import { NotificationService } from '../services/notification.service';
@@ -56,6 +68,9 @@ import { TimezoneService } from '../services/timezone.service';
 import { StorageService } from '../services/storage.service';
 import { SubsidyLimitService, UserSubsidyLimitStatus } from '../services/subsidy-limit.service';
 import { SubsidyType } from '../services/subsidy.service';
+import { openUserDetail } from '../user-detail/open-user-detail';
+import { endorsedBy } from '../utils/remote-work-recommendation';
+import { EndorsedState, RemoteEndorsedListComponent } from './remote-endorsed-list.component';
 import { UserAttributeReportEmbedComponent } from '../evaluation/components/user-attribute-report-embed/user-attribute-report-embed.component';
 import {
   changedFields,
@@ -93,6 +108,7 @@ const ADVANCED_KEYS = ['jobTitle', 'jobRank', 'role', 'startDate', 'exitDate'] a
     MatTabsModule,
     MtxDatetimepickerModule,
     UserAttributeReportEmbedComponent,
+    RemoteEndorsedListComponent,
   ],
   providers: [
     provideDateFnsDatetimeAdapter({
@@ -158,6 +174,27 @@ export class UserProfileComponent {
   readonly isAdmin$: Observable<boolean>;
   readonly userList$: Observable<User[]>;
   readonly recommenderOptions$: Observable<RecommenderOption[]>;
+  /** v14：反查「{受編輯者}推薦的同仁」；與表單無關，不影響草稿與修改計數。 */
+  readonly endorsedState$: Observable<EndorsedState>;
+  /** 受編輯者姓名（即時），用於管理員模式的第三人稱標題。 */
+  readonly endorsedTargetName$: Observable<string>;
+  /** 「重新載入」觸發：重新訂閱同仁清單，表單、推薦名單與特休紀錄一併恢復。 */
+  private readonly usersReload$ = new BehaviorSubject<void>(undefined);
+  /** 已由伺服器資料建立過基準的表單。 */
+  private readonly formsWithBaseline = new WeakSet<FormGroup>();
+  /**
+   * 表單建立時的初始值。首次基準以「初始值＋伺服器值」組成，
+   * 避免舊資料缺少的欄位（例如 telegramUsername）把草稿誤當成原值。
+   */
+  private readonly formDefaults = new WeakMap<FormGroup, Record<string, unknown>>([
+    [this.profileForm, { ...this.profileForm.getRawValue() }],
+    [this.advancedForm, { ...this.advancedForm.getRawValue() }],
+  ]);
+  /**
+   * 可重試的同仁清單狀態。`list$` 首次失敗時錯誤在 switchMap 內攔下，外層不終止，
+   * 因此重試後所有衍生資料流（含表單同步）都會重新取得資料。
+   */
+  private readonly usersState$: Observable<EndorsedState>; // ready 時 users 為完整同仁清單
   readonly remainingLeaveHours = signal(0);
   readonly leaveTransactionHistory$: Observable<MatTableDataSource<any>>;
   readonly subsidyLimitStatus$: Observable<UserSubsidyLimitStatus | null>;
@@ -205,7 +242,21 @@ export class UserProfileComponent {
       this.refreshNotificationState();
     }
     this.isAdmin$ = this.userService.isAdmin$;
-    this.userList$ = this.userService.list$.pipe(
+    this.usersState$ = this.usersReload$.pipe(
+      switchMap(() =>
+        this.userService.list$.pipe(
+          map((users): EndorsedState => ({ status: 'ready', users })),
+          startWith<EndorsedState>({ status: 'loading' }),
+          catchError(() => of<EndorsedState>({ status: 'error' }))
+        )
+      ),
+      shareReplay({ bufferSize: 1, refCount: true })
+    );
+    const readyUsers$ = this.usersState$.pipe(
+      filter((state): state is Extract<EndorsedState, { status: 'ready' }> => state.status === 'ready'),
+      map((state) => state.users)
+    );
+    this.userList$ = readyUsers$.pipe(
       map((users) => {
         this.title = this.myProfileMode ? 'My Profile' : 'User Profile';
         const currentUser = users[0];
@@ -232,16 +283,11 @@ export class UserProfileComponent {
         }
 
         // 使用者正在編輯時不以即時資料覆蓋輸入；未修改才同步並更新基準值。
-        if (!this.profileForm.dirty) {
-          this.profileForm.patchValue(editUser);
-          this.profileForm.markAsPristine();
-          this.profileSnapshot = { ...this.profileForm.getRawValue() };
-        }
-        if (!this.advancedForm.dirty) {
-          this.advancedForm.patchValue(editUser);
-          this.advancedForm.markAsPristine();
-          this.advancedSnapshot = { ...this.advancedForm.getRawValue() };
-        }
+        // 首次載入前（例如載入失敗後）已輸入的草稿，仍需在首次成功時建立完整基準。
+        const profileSnapshot = this.syncFormWithServer(this.profileForm, editUser);
+        if (profileSnapshot) this.profileSnapshot = profileSnapshot;
+        const advancedSnapshot = this.syncFormWithServer(this.advancedForm, editUser);
+        if (advancedSnapshot) this.advancedSnapshot = advancedSnapshot;
         // Update remainingLeaveHours
         this.remainingLeaveHours.set(editUser.remainingLeaveHours);
         // Set uid for remainingLeaveHoursForm
@@ -259,7 +305,24 @@ export class UserProfileComponent {
       map((users) => this.buildRecommenderOptions(users))
     );
 
-    this.leaveTransactionHistory$ = this.userService.list$.pipe(
+    // 由同一份可重試狀態推導，不經 userList$ 的表單同步副作用，也不另開 Firestore 查詢；
+    // 其他同仁變更推薦人時會隨 list$ 即時更新。
+    this.endorsedState$ = this.usersState$.pipe(
+      map((state): EndorsedState =>
+        state.status === 'ready'
+          ? { status: 'ready', users: endorsedBy(state.users, this.endorsedTargetUid(state.users)) }
+          : state
+      )
+    );
+    this.endorsedTargetName$ = readyUsers$.pipe(
+      map((users) => {
+        const uid = this.endorsedTargetUid(users);
+        return users.find((user) => user.uid === uid)?.name ?? this.data?.user?.name ?? '';
+      }),
+      startWith(this.data?.user?.name ?? '')
+    );
+
+    this.leaveTransactionHistory$ = readyUsers$.pipe(
       switchMap((users) =>
         this.userService.leaveTransactionHistory(
           this.myProfileMode ? users[0].uid : this.data.user.uid
@@ -286,6 +349,38 @@ export class UserProfileComponent {
     );
   }
 
+  /**
+   * 以伺服器資料同步表單，回傳新的基準值；不需更新基準時回傳 null。
+   * - 未修改：整份套用伺服器值。
+   * - 已修改且已有基準：保留草稿，不覆蓋（即時更新不打斷編輯）。
+   * - 已修改但尚未有基準（首筆資料前就輸入，例如載入失敗後）：以「初始值＋伺服器值」建立完整基準
+   *   （含必填的 UID；伺服器缺少的欄位取初始值），再還原使用者改過的欄位，保留草稿與「已修改」計數。
+   */
+  private syncFormWithServer(form: FormGroup, editUser: Record<string, unknown>): Record<string, unknown> | null {
+    const hadBaseline = this.formsWithBaseline.has(form);
+    this.formsWithBaseline.add(form);
+    if (!form.dirty) {
+      form.patchValue(editUser);
+      form.markAsPristine();
+      return { ...form.getRawValue() };
+    }
+    if (hadBaseline) return null;
+
+    const drafts = Object.entries(form.controls)
+      .filter(([, control]) => control.dirty)
+      .map(([key, control]) => [key, control.value] as const);
+    // 先回到初始值再套伺服器值：伺服器缺少的欄位以初始值為基準，而非使用者的草稿。
+    form.reset(this.formDefaults.get(form));
+    form.patchValue(editUser);
+    const snapshot = { ...form.getRawValue() };
+    for (const [key, value] of drafts) {
+      const control = form.get(key)!;
+      control.setValue(value);
+      control.markAsDirty();
+    }
+    return snapshot;
+  }
+
   changedProfileFields(): string[] {
     return changedFields(this.profileForm.getRawValue(), this.profileSnapshot, PROFILE_KEYS);
   }
@@ -300,6 +395,21 @@ export class UserProfileComponent {
       ? users[0]
       : users.find((user) => user.uid === this.data?.user?.uid);
     return recommenderOptions(users, target?.uid, target?.remoteWorkRecommender);
+  }
+
+  /** 個人資料模式為目前使用者（list$ 第一筆）；管理員編輯為受編輯者。 */
+  endorsedTargetUid(users: readonly User[]): string | undefined {
+    return this.myProfileMode ? users[0]?.uid : this.data?.user?.uid;
+  }
+
+  /** 重新訂閱同仁清單；表單與推薦名單共用同一來源，一併恢復。 */
+  reloadUsers() {
+    this.usersReload$.next();
+  }
+
+  /** 與同仁清單同一入口；Dialog 關閉後 MatDialog 會把焦點還給觸發的列。 */
+  openEndorsedUser(user: User) {
+    openUserDetail(this._dialog, user);
   }
 
   resetProfile() {

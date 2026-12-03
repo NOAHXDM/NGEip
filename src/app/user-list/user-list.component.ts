@@ -1,4 +1,5 @@
-import { AfterViewInit, Component, inject, ViewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { AfterViewInit, Component, ElementRef, inject, TemplateRef, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -11,6 +12,18 @@ import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { FirestoreTimestampPipe } from '../pipes/firestore-timestamp.pipe';
 import { User, UserService } from '../services/user.service';
 import { openUserDetail } from '../user-detail/open-user-detail';
+import {
+  hasRemoteEligibility,
+  indexUsers,
+  matchesRecommenderFilter,
+  NO_RECOMMENDER,
+  RecommenderFilterOptions,
+  recommenderFilterOptions,
+  recommenderFilterSummary,
+  RecommenderLabel,
+  recommenderLabels,
+  remoteEligibilitySortKey,
+} from '../utils/remote-work-recommendation';
 
 @Component({
   selector: 'app-user-list',
@@ -19,6 +32,7 @@ import { openUserDetail } from '../user-detail/open-user-detail';
   standalone: true,
   imports: [
     FirestoreTimestampPipe,
+    NgTemplateOutlet,
     MatButtonModule,
     MatDialogModule,
     MatDividerModule,
@@ -35,6 +49,7 @@ export class UserListComponent implements AfterViewInit {
     'startDate',
     'birthday',
     'exitDate',
+    'remoteWork',
     'remainingLeaveHours',
     'open',
   ];
@@ -46,18 +61,42 @@ export class UserListComponent implements AfterViewInit {
     { value: 'remainingLeaveHours', label: '剩餘特休' },
     { value: 'birthday', label: '生日' },
     { value: 'exitDate', label: '離職日期' },
+    { value: 'remoteWork', label: '遠距資格' },
   ];
+  readonly noRecommender = NO_RECOMMENDER;
+  readonly hasRemoteEligibility = hasRemoteEligibility;
 
   private readonly userService = inject(UserService);
   private readonly dialog = inject(MatDialog);
   readonly dataSource = new MatTableDataSource<User>();
   loaded = false;
   @ViewChild(MatSort) sort?: MatSort;
+  @ViewChild('recommenderTrigger', { read: ElementRef }) recommenderTrigger?: ElementRef<HTMLElement>;
+  @ViewChild('mobileRecommenderTrigger', { read: ElementRef }) mobileRecommenderTrigger?: ElementRef<HTMLElement>;
+
+  /** 目前使用者 UID：`list$` 第一筆固定是自己。 */
+  currentUid: string | null = null;
+  /** 推薦人篩選（本機篩選，不寫入偏好；離開頁面即重設）。 */
+  selectedRecommenders: ReadonlySet<string> = new Set();
+  filterOptions: RecommenderFilterOptions = { self: null, active: [], resigned: [] };
+  /** 選單分組：我 → 在職推薦人 → 已離職推薦人 → 未設定推薦人（各組以分隔線隔開）。 */
+  recommenderGroups: RecommenderMenuItem[][] = [];
+  private usersById = new Map<string, User>();
+  private labelsByUid = new Map<string, RecommenderLabel[]>();
 
   constructor() {
     this.dataSource.sortingDataAccessor = userSortValue;
+    this.dataSource.filterPredicate = (user) => matchesRecommenderFilter(user, this.selectedRecommenders);
     this.userService.list$.pipe(takeUntilDestroyed()).subscribe({
       next: (userList) => {
+        this.currentUid = userList[0]?.uid ?? null;
+        this.usersById = indexUsers(userList);
+        this.labelsByUid = new Map(
+          userList.map((user) => [user.uid!, recommenderLabels(user, this.usersById, this.currentUid)]),
+        );
+        this.filterOptions = recommenderFilterOptions(userList, this.currentUid);
+        this.recommenderGroups = recommenderMenuGroups(this.filterOptions);
+        this.pruneSelection();
         this.dataSource.data = userList;
         this.loaded = true;
       },
@@ -85,15 +124,106 @@ export class UserListComponent implements AfterViewInit {
     openUserDetail(this.dialog, user);
   }
 
+  recommenderLabelsOf(user: User): RecommenderLabel[] {
+    return this.labelsByUid.get(user.uid!) ?? [];
+  }
+
+  get recommenderSummary(): string {
+    return recommenderFilterSummary(this.selectedRecommenders, this.usersById, this.currentUid);
+  }
+
+  get hasRecommenderFilter(): boolean {
+    return this.selectedRecommenders.size > 0;
+  }
+
+  get visibleCount(): number {
+    return this.hasRecommenderFilter ? this.dataSource.filteredData.length : this.dataSource.data.length;
+  }
+
+  isRecommenderSelected(uid: string): boolean {
+    return this.selectedRecommenders.has(uid);
+  }
+
+  /** 勾選即更新清單；選單維持開啟，可連續勾選。 */
+  toggleRecommender(uid: string) {
+    const next = new Set(this.selectedRecommenders);
+    if (next.has(uid)) next.delete(uid);
+    else next.add(uid);
+    this.applyRecommenderFilter(next);
+  }
+
+  /** 清除後焦點回到觸發器（桌面／手機依目前可見者）。 */
+  clearRecommenderFilter(restoreFocus = true) {
+    this.applyRecommenderFilter(new Set());
+    if (!restoreFocus) return;
+    const target = [this.recommenderTrigger, this.mobileRecommenderTrigger]
+      .map((ref) => ref?.nativeElement)
+      .find((el) => el && el.offsetParent !== null);
+    target?.focus();
+  }
+
+  /** 手機以共用底部面板呈現推薦人篩選；勾選仍即時套用，「完成」只關閉面板。 */
+  openRecommenderSheet(template: TemplateRef<unknown>) {
+    this.dialog.open(template, {
+      panelClass: 'app-bottom-sheet-panel',
+      width: '560px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
+      restoreFocus: true,
+    });
+  }
+
+  private applyRecommenderFilter(selected: ReadonlySet<string>) {
+    this.selectedRecommenders = selected;
+    // filter 字串只用來觸發重算；實際條件由 filterPredicate 讀取 selectedRecommenders。
+    this.dataSource.filter = [...selected].sort().join('|');
+  }
+
+  /** 推薦人從名單消失（例如對方取消推薦）時移除該條件，避免看不到卻仍生效。 */
+  private pruneSelection() {
+    if (!this.hasRecommenderFilter) return;
+    const valid = new Set([
+      NO_RECOMMENDER,
+      ...(this.filterOptions.self ? [this.filterOptions.self.uid] : []),
+      ...this.filterOptions.active.map((option) => option.uid),
+      ...this.filterOptions.resigned.map((option) => option.uid),
+    ]);
+    const pruned = new Set([...this.selectedRecommenders].filter((uid) => valid.has(uid)));
+    if (pruned.size !== this.selectedRecommenders.size) this.applyRecommenderFilter(pruned);
+  }
+}
+
+export interface RecommenderMenuItem {
+  uid: string;
+  label: string;
+  resigned: boolean;
+}
+
+export function recommenderMenuGroups(options: RecommenderFilterOptions): RecommenderMenuItem[][] {
+  const toItem = (option: { uid: string; name: string; resigned: boolean }) => ({
+    uid: option.uid,
+    label: option.name,
+    resigned: option.resigned,
+  });
+  return [
+    options.self ? [{ uid: options.self.uid, label: `我（${options.self.name}）`, resigned: false }] : [],
+    options.active.map(toItem),
+    options.resigned.map(toItem),
+    [{ uid: NO_RECOMMENDER, label: '未設定推薦人', resigned: false }],
+  ];
 }
 
 /**
  * 同仁排序取值。
  * - 日期轉為毫秒，避免依物件字串比較。
  * - 離職者的生日在畫面上被遮蔽，排序也視為無值，不透露先後順序。
+ * - 遠距資格依 WFH4.5 → WFH2 → N/A，同資格依姓名。
  * - 無值一律回傳 null，MatTableDataSource 會視為最小值（升冪在前、降冪在後）。
  */
 export function userSortValue(user: User, property: string): string | number {
+  if (property === 'remoteWork') {
+    return remoteEligibilitySortKey(user);
+  }
   if (property === 'birthday' && user.exitDate) {
     return null as unknown as number;
   }

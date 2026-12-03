@@ -1,0 +1,177 @@
+// v14「我推薦的同仁」：個人資料為帶框可點擊清單；管理員 Dialog 為淡底、不可點擊。
+:host {
+  display: block;
+  grid-column: 1 / -1;
+  margin-top: 8px;
+}
+.endorsed-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  h4 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .count {
+    color: var(--app-secondary);
+    font-weight: 500;
+  }
+}
+.readonly {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--app-secondary);
+  font-size: 13px;
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+}
+.endorsed-desc {
+  margin: 4px 0 12px;
+  color: var(--app-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.endorsed-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 12px;
+  overflow: hidden;
+  &.interactive {
+    border: 1px solid var(--app-divider);
+  }
+  &.static,
+  &.skeleton {
+    background: var(--app-background);
+  }
+  li + li .endorsed-row {
+    border-top: 1px solid var(--app-divider);
+  }
+}
+.endorsed-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  &.resigned {
+    color: var(--app-secondary);
+  }
+}
+button.endorsed-row {
+  cursor: pointer;
+  &:hover {
+    background: #eef4fc;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--app-primary);
+    outline-offset: -2px;
+  }
+}
+.avatar {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  object-fit: cover;
+  background: var(--app-tonal);
+  color: var(--app-primary);
+  font-weight: 600;
+}
+.who {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  strong {
+    overflow-wrap: anywhere;
+  }
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--app-secondary);
+  font-size: 13px;
+}
+.exit-tag {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #eaeff6;
+  color: var(--app-secondary);
+  font-size: 12px;
+  line-height: 20px;
+}
+.eligibility-tag {
+  flex: none;
+  padding: 0 8px;
+  border: 1px solid var(--app-divider);
+  border-radius: 999px;
+  background: white;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+}
+.eligibility-na {
+  flex: none;
+  color: var(--app-secondary);
+  font-size: 13px;
+}
+.chevron {
+  flex: none;
+  color: var(--app-secondary);
+}
+.skeleton {
+  .avatar {
+    background: var(--app-divider);
+  }
+  .bar {
+    flex: 0 1 220px;
+    height: 12px;
+    border-radius: 6px;
+    background: var(--app-divider);
+  }
+}
+.endorsed-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px dashed var(--app-divider);
+  border-radius: 12px;
+  color: var(--app-secondary);
+}
+.endorsed-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--app-background);
+  .tonal {
+    margin-left: auto;
+    background: var(--app-tonal);
+    color: var(--app-primary);
+  }
+}
+@media (max-width: 767px) {
+  .endorsed-row {
+    min-height: 72px;
+  }
+}

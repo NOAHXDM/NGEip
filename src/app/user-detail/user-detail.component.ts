@@ -4,7 +4,8 @@ import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { User, UserService, telegramProfileUrl } from '../services/user.service';
 import { FirestoreTimestampPipe } from '../pipes/firestore-timestamp.pipe';
-import { UserNamePipe } from '../pipes/user-name.pipe';
+import { map } from 'rxjs';
+import { indexUsers, recommenderLabels } from '../utils/remote-work-recommendation';
 /** 詳情 Dialog 以此值關閉時，代表管理員要求進入編輯。 */
 export const USER_DETAIL_EDIT = 'edit';
 
@@ -16,7 +17,6 @@ export const USER_DETAIL_EDIT = 'edit';
     MatDialogModule,
     MatButtonModule,
     FirestoreTimestampPipe,
-    UserNamePipe,
   ],
   template: `<h2 mat-dialog-title>{{ user.name }}</h2>
     <mat-dialog-content
@@ -30,9 +30,12 @@ export const USER_DETAIL_EDIT = 'edit';
         <dt>遠距資格</dt>
         <dd>{{ user.remoteWorkEligibility }}</dd>
         <dt>推薦人</dt>
-        <dd>
-          @for (uid of user.remoteWorkRecommender; track uid) {
-            <span>{{ uid | userName }} </span>
+        <dd class="recommenders">
+          @for (label of recommenderLabels$ | async; track label.uid) {
+            <span [class.self]="label.self" [class.resigned]="label.resigned && !label.self">{{ label.text }}</span
+            >{{ $last ? '' : '、' }}
+          } @empty {
+            <span class="resigned">未設定推薦人</span>
           }
         </dd>
         @if (!user.exitDate) {
@@ -77,12 +80,23 @@ export const USER_DETAIL_EDIT = 'edit';
         margin: 0;
         overflow-wrap: anywhere;
       }
+      .recommenders .self {
+        font-weight: 700;
+      }
+      .recommenders .resigned {
+        color: var(--app-secondary);
+      }
     `,
   ],
 })
 export class UserDetailComponent {
   readonly user = inject<User>(MAT_DIALOG_DATA);
-  readonly isAdmin$ = inject(UserService).isAdmin$;
+  private readonly userService = inject(UserService);
+  readonly isAdmin$ = this.userService.isAdmin$;
+  /** 推薦人標示「（我）」「（已離職）」；`list$` 第一筆固定是目前使用者。 */
+  readonly recommenderLabels$ = this.userService.list$.pipe(
+    map((users) => recommenderLabels(this.user, indexUsers(users), users[0]?.uid)),
+  );
   readonly telegramUrl = telegramProfileUrl;
   readonly editResult = USER_DETAIL_EDIT;
 }
