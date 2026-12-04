@@ -51,3 +51,19 @@ test('processCleanupEntry marks queue failures as queue-delete-failed, not stora
   assert.equal(cleaned, false);
   assert.deepEqual(failures, [['queue-delete-failed', 'firestore unavailable']]);
 });
+
+test('processCleanupEntry swallows recordFailure errors so the batch loop is not aborted', async () => {
+  const cleaned = await processCleanupEntry({
+    deleteStorage: async () => { throw new Error('storage unavailable'); },
+    deleteQueue: async () => {},
+    recordFailure: async () => { throw new Error('queue update failed'); },
+  });
+  assert.equal(cleaned, false);
+
+  const cleanedQueuePath = await processCleanupEntry({
+    deleteStorage: async () => {},
+    deleteQueue: async () => { throw new Error('firestore unavailable'); },
+    recordFailure: async () => { throw new Error('queue update failed'); },
+  });
+  assert.equal(cleanedQueuePath, false);
+});

@@ -111,7 +111,7 @@ uploading
 `lastErrorCode` 的兩種語意（issue #32 方案 A，request 與 journey 兩 domain 一致）：
 
 - `storage-delete-failed`：Storage 物件刪除失敗，檔案還在。處置：保留 queue，重試時重刪 Storage 物件。
-- `queue-delete-failed`：Storage 物件已刪除，但 queue 文件本身刪除失敗。處置：只剩孤兒 queue 文件待收，不需再刪 Storage 物件。
+- `queue-delete-failed`：Storage 物件已刪除，但 queue 文件本身刪除失敗。處置：只剩孤兒 queue 文件待收；worker 重跑時仍會重呼叫 Storage 刪除，但該刪除為冪等（`ignoreNotFound: true`，物件不存在視為成功），實際只需再試刪 queue 文件。
 
 兩種失敗皆寫回 queue 文件（`attemptCount` 遞增、`lastAttemptAt`、`lastErrorCode`）。
 `attemptCount`/`lastErrorCode` 是維運診斷欄位，不是重試 gate：清理 worker

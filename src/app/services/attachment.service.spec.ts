@@ -1,6 +1,7 @@
 import { of, throwError } from 'rxjs';
 import {
   AttachmentService,
+  buildCleanupFailureUpdate,
   exceedsAttachmentLimit,
   hasRequestFieldChanges,
   mergeAttachmentChanges,
@@ -179,6 +180,18 @@ describe('AttachmentService', () => {
     expect((service as any).errorCode(new Error('request-attachments/attendance/req-1/sess-1/att-1')))
       .toBe('Error');
     expect((service as any).errorCode(null)).toBe('unknown');
+  });
+
+  it('builds the cleanup failure payload with increment, server timestamp and the given code (issue #32)', () => {
+    for (const code of ['storage-delete-failed', 'queue-delete-failed'] as const) {
+      const payload = buildCleanupFailureUpdate(code);
+      expect(payload['lastErrorCode']).toBe(code);
+      // FieldValue sentinel 的內部標記：increment 與 serverTimestamp（operand 的內部
+      // 表示在 node／web bundle 不一致，不在此斷言）。
+      expect((payload['attemptCount'] as { _methodName: string })._methodName).toBe('increment');
+      expect((payload['lastAttemptAt'] as { _methodName: string })._methodName).toBe('serverTimestamp');
+      expect(Object.keys(payload).sort()).toEqual(['attemptCount', 'lastAttemptAt', 'lastErrorCode']);
+    }
   });
 
   it('writes queue-delete-failed back to the cleanup queue like storage-delete-failed (issue #32, plan A)', async () => {

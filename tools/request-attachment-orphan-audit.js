@@ -28,19 +28,27 @@ function classifyReferences(storagePaths, parentPaths, sessionPaths, queuePaths)
  * - Storage 刪除失敗 → recordFailure('storage-delete-failed')，且不嘗試刪 queue 文件。
  * - queue 文件刪除失敗 → recordFailure('queue-delete-failed')（此時 Storage 物件已刪除）。
  * 不再共用單一 catch 並以 error.code 混標，避免 queue 刪失敗被誤標為 storage-delete-failed。
+ * recordFailure 本身拋錯時吞掉並視為清理失敗（best-effort），不中斷呼叫端的整批迴圈。
  * 回傳是否完成清理。
  */
 async function processCleanupEntry(operations) {
+  const record = async (lastErrorCode, error) => {
+    try {
+      await operations.recordFailure(lastErrorCode, error);
+    } catch (recordError) {
+      console.error(`[CLEANUP FAILURE RECORD FAILED] ${lastErrorCode}`, recordError.message);
+    }
+  };
   try {
     await operations.deleteStorage();
   } catch (error) {
-    await operations.recordFailure('storage-delete-failed', error);
+    await record('storage-delete-failed', error);
     return false;
   }
   try {
     await operations.deleteQueue();
   } catch (error) {
-    await operations.recordFailure('queue-delete-failed', error);
+    await record('queue-delete-failed', error);
     return false;
   }
   return true;

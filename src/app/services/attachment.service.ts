@@ -71,6 +71,13 @@ export function hasRequestFieldChanges(patch: unknown): boolean {
   return typeof patch === 'object' && patch !== null && Object.keys(patch).length > 0;
 }
 
+/** cleanup 失敗寫回 queue 文件的 payload（issue #32 方案 A，兩種錯誤碼共用同一形狀）。 */
+export function buildCleanupFailureUpdate(
+  lastErrorCode: 'storage-delete-failed' | 'queue-delete-failed'
+): DocumentData {
+  return { attemptCount: increment(1), lastAttemptAt: serverTimestamp(), lastErrorCode };
+}
+
 export function exceedsAttachmentLimit(changes: AttachmentChanges): boolean {
   const existingIds = new Set(changes.existingAttachmentIds);
   const removedCount = new Set(changes.removedAttachmentIds.filter((id) => existingIds.has(id))).size;
@@ -288,7 +295,7 @@ export class AttachmentService {
     context: Record<string, unknown>
   ): Promise<void> {
     await this.bestEffort(
-      () => updateDoc(queueRef, { attemptCount: increment(1), lastAttemptAt: serverTimestamp(), lastErrorCode }),
+      () => updateDoc(queueRef, buildCleanupFailureUpdate(lastErrorCode)),
       '附件清理佇列更新失敗',
       { ...context, lastErrorCode }
     );
