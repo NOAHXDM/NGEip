@@ -123,11 +123,12 @@ async function main() {
         deleteStorage: () => bucket.file(path).delete({ ignoreNotFound: true }),
         deleteQueue: () => queueDoc.ref.delete(),
         recordFailure: async (lastErrorCode, error) => {
+          // 先記原始錯誤與 path：update 本身若拋錯，這行 log 仍已留下紀錄。
+          console.error(`[CLEANUP FAILED] ${path}`, error.message);
           await queueDoc.ref.update({
             attemptCount: FieldValue.increment(1), lastAttemptAt: FieldValue.serverTimestamp(),
             lastErrorCode,
           });
-          console.error(`[CLEANUP FAILED] ${path}`, error.message);
         },
       });
       if (cleaned) console.log(`[CLEANED] ${path}`);

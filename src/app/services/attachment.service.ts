@@ -71,11 +71,18 @@ export function hasRequestFieldChanges(patch: unknown): boolean {
   return typeof patch === 'object' && patch !== null && Object.keys(patch).length > 0;
 }
 
+/** 注入建 cleanup 失敗 payload 所需的 FieldValue 工廠；預設用 SDK 實作，測試可注入假工廠。 */
+export interface CleanupFailureFieldValues {
+  increment: (operand: number) => unknown;
+  serverTimestamp: () => unknown;
+}
+
 /** cleanup 失敗寫回 queue 文件的 payload（issue #32 方案 A，兩種錯誤碼共用同一形狀）。 */
 export function buildCleanupFailureUpdate(
-  lastErrorCode: 'storage-delete-failed' | 'queue-delete-failed'
+  lastErrorCode: 'storage-delete-failed' | 'queue-delete-failed',
+  fieldValues: CleanupFailureFieldValues = { increment, serverTimestamp }
 ): DocumentData {
-  return { attemptCount: increment(1), lastAttemptAt: serverTimestamp(), lastErrorCode };
+  return { attemptCount: fieldValues.increment(1), lastAttemptAt: fieldValues.serverTimestamp(), lastErrorCode };
 }
 
 export function exceedsAttachmentLimit(changes: AttachmentChanges): boolean {
@@ -294,11 +301,17 @@ export class AttachmentService {
     lastErrorCode: 'storage-delete-failed' | 'queue-delete-failed',
     context: Record<string, unknown>
   ): Promise<void> {
+    // 失敗本身即為診斷事件：即使寫回成功，仍留一行 warn 方便在前端除錯追蹤。
+    console.warn('附件清理失敗，寫回 cleanup queue', { ...context, lastErrorCode });
     await this.bestEffort(
-      () => updateDoc(queueRef, buildCleanupFailureUpdate(lastErrorCode)),
+      () => this.writeCleanupFailure(queueRef, buildCleanupFailureUpdate(lastErrorCode)),
       '附件清理佇列更新失敗',
       { ...context, lastErrorCode }
     );
+  }
+
+  private writeCleanupFailure(queueRef: ReturnType<typeof doc>, payload: DocumentData): Promise<void> {
+    return updateDoc(queueRef, payload);
   }
 
   private audit(action: '新增附件' | '刪除附件', actorUid: string, attachments: readonly AttachmentMetadata[]): DocumentData {

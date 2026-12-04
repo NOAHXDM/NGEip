@@ -182,36 +182,53 @@ describe('AttachmentService', () => {
     expect((service as any).errorCode(null)).toBe('unknown');
   });
 
-  it('builds the cleanup failure payload with increment, server timestamp and the given code (issue #32)', () => {
+  it('builds the cleanup failure payload with the injected field values (issue #32)', () => {
+    // 以注入的假工廠精確驗證 payload，不依賴 Firestore FieldValue 的私有內部欄位。
+    const fieldValues = {
+      increment: (operand: number) => `increment(${operand})`,
+      serverTimestamp: () => 'serverTimestamp',
+    };
+    for (const code of ['storage-delete-failed', 'queue-delete-failed'] as const) {
+      expect(buildCleanupFailureUpdate(code, fieldValues)).toEqual({
+        attemptCount: 'increment(1)',
+        lastAttemptAt: 'serverTimestamp',
+        lastErrorCode: code,
+      });
+    }
+    // 預設（SDK）工廠只斷言可觀察的形狀：三欄 key 與錯誤碼。
     for (const code of ['storage-delete-failed', 'queue-delete-failed'] as const) {
       const payload = buildCleanupFailureUpdate(code);
       expect(payload['lastErrorCode']).toBe(code);
-      // FieldValue sentinel 的內部標記：increment 與 serverTimestamp（operand 的內部
-      // 表示在 node／web bundle 不一致，不在此斷言）。
-      expect((payload['attemptCount'] as { _methodName: string })._methodName).toBe('increment');
-      expect((payload['lastAttemptAt'] as { _methodName: string })._methodName).toBe('serverTimestamp');
       expect(Object.keys(payload).sort()).toEqual(['attemptCount', 'lastAttemptAt', 'lastErrorCode']);
     }
   });
 
   it('writes queue-delete-failed back to the cleanup queue like storage-delete-failed (issue #32, plan A)', async () => {
     const service = serviceWithStorage({});
-    const bestEffort = spyOn<any>(service, 'bestEffort').and.resolveTo();
+    // 執行 bestEffort 收到的 operation 閉包，證明寫入真的收到正確 payload。
+    const write = spyOn<any>(service, 'writeCleanupFailure').and.resolveTo();
+    const bestEffort = spyOn<any>(service, 'bestEffort').and.callFake(
+      async (operation: () => Promise<void>) => { await operation(); }
+    );
     const queueRef = { path: 'requestAttachmentCleanupQueue/a-1' } as any;
 
     await (service as any).recordCleanupFailure(queueRef, 'queue-delete-failed', { attachmentId: 'a-1' });
     await (service as any).recordCleanupFailure(queueRef, 'storage-delete-failed', { attachmentId: 'a-1' });
 
-    // 兩種錯誤碼皆走 bestEffort(updateDoc(...)) 寫回，不再有 queue-delete-failed 僅記 log 的分支。
+    // 兩種錯誤碼皆走 bestEffort(writeCleanupFailure(...)) 寫回，不再有 queue-delete-failed 僅記 log 的分支。
     expect(bestEffort).toHaveBeenCalledTimes(2);
     for (const call of bestEffort.calls.all()) {
-      const [operation, message, context] = call.args as unknown as [unknown, string, { attachmentId: string }];
-      expect(typeof operation).toBe('function');
+      const [_operation, message, context] = call.args as unknown as [unknown, string, { attachmentId: string }];
       expect(message).toBe('附件清理佇列更新失敗');
       expect(context.attachmentId).toBe('a-1');
     }
-    expect((bestEffort.calls.argsFor(0)[2] as { lastErrorCode: string }).lastErrorCode).toBe('queue-delete-failed');
-    expect((bestEffort.calls.argsFor(1)[2] as { lastErrorCode: string }).lastErrorCode).toBe('storage-delete-failed');
+    expect(write).toHaveBeenCalledTimes(2);
+    const firstPayload = write.calls.argsFor(0)[1] as Record<string, unknown>;
+    const secondPayload = write.calls.argsFor(1)[1] as Record<string, unknown>;
+    expect(write.calls.argsFor(0)[0]).toBe(queueRef);
+    expect(firstPayload['lastErrorCode']).toBe('queue-delete-failed');
+    expect(Object.keys(firstPayload).sort()).toEqual(['attemptCount', 'lastAttemptAt', 'lastErrorCode']);
+    expect(secondPayload['lastErrorCode']).toBe('storage-delete-failed');
   });
 
   it('keeps best-effort governance failures from rejecting the saved request flow', async () => {
