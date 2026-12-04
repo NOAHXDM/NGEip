@@ -270,24 +270,28 @@ export class AttachmentService {
     return processAttachmentCleanup(attachment, {
       deleteAttachment: (storagePath) => firstValueFrom(this.storage.deleteAttachment(storagePath)),
       deleteQueue: () => deleteDoc(queueRef),
-      // 刻意保留 request domain 既有寫入語意，與 journey 的 recordFailure 在此分歧：
-      // - storage-delete-failed：更新 queue 文件（attemptCount++ / lastErrorCode），維持原有重試治理。
-      // - queue-delete-failed：僅記錄 log，不寫回文件。此為既有行為；request domain 的 cleanup queue
-      //   不依賴 queue 文件本身的 attemptCount/lastErrorCode 來判斷 queue 刪除重試，且該文件本就刪除失敗，
-      //   再對其 updateDoc 並無治理價值。統一兩 domain 的寫入語意留待後續 adapter 增量處理。
-      recordFailure: (lastErrorCode, context) => {
-        if (lastErrorCode === 'storage-delete-failed') {
-          return this.bestEffort(
-            () => updateDoc(queueRef, { attemptCount: increment(1), lastAttemptAt: serverTimestamp(), lastErrorCode }),
-            '附件清理佇列更新失敗',
-            context
-          );
-        }
-        console.error('附件已清理但佇列移除失敗', context);
-        return Promise.resolve();
-      },
+      // 統一兩 domain 的寫入語意（issue #32，方案 A，與 journey 的 recordCleanupFailure 一致）：
+      // storage-delete-failed 與 queue-delete-failed 皆寫回 queue 文件
+      // （attemptCount++ / lastAttemptAt / lastErrorCode）。attemptCount/lastErrorCode 是維運
+      // 診斷通道而非重試 gate：重試 worker 掃描 queue 全量文件，不依這兩欄判斷；寫回是為了
+      // 讓維運端能區分「尚未處理」與「已處理但刪不掉」，且兩種錯誤碼的處置不同
+      // （前者檔案還在、要重刪；後者檔案已刪、只剩孤兒 queue 文件待收）。
+      // 寫入包在 bestEffort 內，updateDoc 本身失敗時僅記錄 log，不再向上拋。
+      recordFailure: (lastErrorCode, context) => this.recordCleanupFailure(queueRef, lastErrorCode, context),
       errorCode: (error) => this.errorCode(error),
     });
+  }
+
+  private async recordCleanupFailure(
+    queueRef: ReturnType<typeof doc>,
+    lastErrorCode: 'storage-delete-failed' | 'queue-delete-failed',
+    context: Record<string, unknown>
+  ): Promise<void> {
+    await this.bestEffort(
+      () => updateDoc(queueRef, { attemptCount: increment(1), lastAttemptAt: serverTimestamp(), lastErrorCode }),
+      '附件清理佇列更新失敗',
+      { ...context, lastErrorCode }
+    );
   }
 
   private audit(action: '新增附件' | '刪除附件', actorUid: string, attachments: readonly AttachmentMetadata[]): DocumentData {

@@ -181,6 +181,26 @@ describe('AttachmentService', () => {
     expect((service as any).errorCode(null)).toBe('unknown');
   });
 
+  it('writes queue-delete-failed back to the cleanup queue like storage-delete-failed (issue #32, plan A)', async () => {
+    const service = serviceWithStorage({});
+    const bestEffort = spyOn<any>(service, 'bestEffort').and.resolveTo();
+    const queueRef = { path: 'requestAttachmentCleanupQueue/a-1' } as any;
+
+    await (service as any).recordCleanupFailure(queueRef, 'queue-delete-failed', { attachmentId: 'a-1' });
+    await (service as any).recordCleanupFailure(queueRef, 'storage-delete-failed', { attachmentId: 'a-1' });
+
+    // 兩種錯誤碼皆走 bestEffort(updateDoc(...)) 寫回，不再有 queue-delete-failed 僅記 log 的分支。
+    expect(bestEffort).toHaveBeenCalledTimes(2);
+    for (const call of bestEffort.calls.all()) {
+      const [operation, message, context] = call.args as unknown as [unknown, string, { attachmentId: string }];
+      expect(typeof operation).toBe('function');
+      expect(message).toBe('附件清理佇列更新失敗');
+      expect(context.attachmentId).toBe('a-1');
+    }
+    expect((bestEffort.calls.argsFor(0)[2] as { lastErrorCode: string }).lastErrorCode).toBe('queue-delete-failed');
+    expect((bestEffort.calls.argsFor(1)[2] as { lastErrorCode: string }).lastErrorCode).toBe('storage-delete-failed');
+  });
+
   it('keeps best-effort governance failures from rejecting the saved request flow', async () => {
     const service = serviceWithStorage({});
     const consoleSpy = spyOn(console, 'error');
