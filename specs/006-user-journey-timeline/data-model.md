@@ -42,7 +42,7 @@
 cleanup 失敗寫入語意與 request domain 一致（issue #32 方案 A）：`storage-delete-failed`
 （Storage 物件刪除失敗、檔案還在，需重刪）與 `queue-delete-failed`（檔案已刪、僅 queue
 文件刪除失敗，只剩孤兒文件待收）皆寫回 queue 文件（`attemptCount` 遞增、`lastAttemptAt`、
-`lastErrorCode`）。這兩欄是維運診斷欄位而非重試 gate；journey domain 目前沒有對應的
+`lastErrorCode`；寫回為盡力而為，失敗原因若同為權限／網路問題則不保證寫入成功）。這兩欄是維運診斷欄位而非重試 gate；journey domain 目前沒有對應的
 audit/cleanup worker，殘留 queue 文件靠 admin `list` 發現，`lastErrorCode` 是分辨
 「尚未處理」與「已處理但刪不掉」的主要手段。journey 版 audit/cleanup worker 的補建另見 issue #47。
 

@@ -301,8 +301,6 @@ export class AttachmentService {
     lastErrorCode: 'storage-delete-failed' | 'queue-delete-failed',
     context: Record<string, unknown>
   ): Promise<void> {
-    // 失敗本身即為診斷事件：即使寫回成功，仍留一行 warn 方便在前端除錯追蹤。
-    console.warn('附件清理失敗，寫回 cleanup queue', { ...context, lastErrorCode });
     await this.bestEffort(
       () => this.writeCleanupFailure(queueRef, buildCleanupFailureUpdate(lastErrorCode)),
       '附件清理佇列更新失敗',
