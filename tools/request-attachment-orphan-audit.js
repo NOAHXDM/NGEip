@@ -22,6 +22,30 @@ function classifyReferences(storagePaths, parentPaths, sessionPaths, queuePaths)
   };
 }
 
+/**
+ * 處理單筆 cleanup queue：先刪 Storage 物件，再刪 queue 文件。
+ * 兩段刪除分開標記錯誤碼（issue #32，統一與 service 端的寫入語意）：
+ * - Storage 刪除失敗 → recordFailure('storage-delete-failed')，且不嘗試刪 queue 文件。
+ * - queue 文件刪除失敗 → recordFailure('queue-delete-failed')（此時 Storage 物件已刪除）。
+ * 不再共用單一 catch 並以 error.code 混標，避免 queue 刪失敗被誤標為 storage-delete-failed。
+ * 回傳是否完成清理。
+ */
+async function processCleanupEntry(operations) {
+  try {
+    await operations.deleteStorage();
+  } catch (error) {
+    await operations.recordFailure('storage-delete-failed', error);
+    return false;
+  }
+  try {
+    await operations.deleteQueue();
+  } catch (error) {
+    await operations.recordFailure('queue-delete-failed', error);
+    return false;
+  }
+  return true;
+}
+
 async function main() {
   const fixtureIndex = process.argv.indexOf('--fixture');
   if (fixtureIndex >= 0) {
@@ -87,20 +111,21 @@ async function main() {
   if (processCleanup) {
     for (const path of queuePaths) {
       const queueDoc = queueByPath.get(path);
-      try {
-        await bucket.file(path).delete({ ignoreNotFound: true });
-        await queueDoc.ref.delete();
-        console.log(`[CLEANED] ${path}`);
-      } catch (error) {
-        await queueDoc.ref.update({
-          attemptCount: FieldValue.increment(1), lastAttemptAt: FieldValue.serverTimestamp(),
-          lastErrorCode: error.code || 'storage-delete-failed',
-        });
-        console.error(`[CLEANUP FAILED] ${path}`, error.message);
-      }
+      const cleaned = await processCleanupEntry({
+        deleteStorage: () => bucket.file(path).delete({ ignoreNotFound: true }),
+        deleteQueue: () => queueDoc.ref.delete(),
+        recordFailure: async (lastErrorCode, error) => {
+          await queueDoc.ref.update({
+            attemptCount: FieldValue.increment(1), lastAttemptAt: FieldValue.serverTimestamp(),
+            lastErrorCode,
+          });
+          console.error(`[CLEANUP FAILED] ${path}`, error.message);
+        },
+      });
+      if (cleaned) console.log(`[CLEANED] ${path}`);
     }
   }
 }
 
-module.exports = { classifyReferences };
+module.exports = { classifyReferences, processCleanupEntry };
 if (require.main === module) main().catch((error) => { console.error('稽核中止：', error); process.exitCode = 1; });

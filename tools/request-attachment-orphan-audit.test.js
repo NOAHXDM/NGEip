@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { classifyReferences } = require('./request-attachment-orphan-audit');
+const { classifyReferences, processCleanupEntry } = require('./request-attachment-orphan-audit');
 
 test('classifies parent, session, cleanup, orphan and broken references', () => {
   const result = classifyReferences(
@@ -14,4 +14,40 @@ test('classifies parent, session, cleanup, orphan and broken references', () => 
   assert.deepEqual(result.cleanup, ['cleanup']);
   assert.deepEqual(result.orphans, ['orphan']);
   assert.deepEqual(result.brokenReferences, ['broken']);
+});
+
+test('processCleanupEntry cleans storage and queue without recording a failure', async () => {
+  const calls = [];
+  const cleaned = await processCleanupEntry({
+    deleteStorage: async () => { calls.push('storage'); },
+    deleteQueue: async () => { calls.push('queue'); },
+    recordFailure: async (code) => { calls.push(code); },
+  });
+  assert.equal(cleaned, true);
+  assert.deepEqual(calls, ['storage', 'queue']);
+});
+
+test('processCleanupEntry marks storage failures as storage-delete-failed and keeps the queue doc', async () => {
+  const failures = [];
+  let queueDeleted = false;
+  const cleaned = await processCleanupEntry({
+    deleteStorage: async () => { throw new Error('storage unavailable'); },
+    deleteQueue: async () => { queueDeleted = true; },
+    recordFailure: async (code, error) => { failures.push([code, error.message]); },
+  });
+  assert.equal(cleaned, false);
+  assert.equal(queueDeleted, false);
+  assert.deepEqual(failures, [['storage-delete-failed', 'storage unavailable']]);
+});
+
+test('processCleanupEntry marks queue failures as queue-delete-failed, not storage-delete-failed', async () => {
+  const failures = [];
+  const cleaned = await processCleanupEntry({
+    deleteStorage: async () => {},
+    // 刻意不帶 .code 的錯誤：舊實作會被 fallback 誤標為 storage-delete-failed。
+    deleteQueue: async () => { throw new Error('firestore unavailable'); },
+    recordFailure: async (code, error) => { failures.push([code, error.message]); },
+  });
+  assert.equal(cleaned, false);
+  assert.deepEqual(failures, [['queue-delete-failed', 'firestore unavailable']]);
 });
