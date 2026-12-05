@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { classifyReferences, processCleanupEntry, buildCleanupFailureUpdate } = require('./request-attachment-orphan-audit');
+const { classifyReferences, processCleanupEntry, buildCleanupFailureUpdate, selectCleanupPaths, filterOrphansByAge } = require('./request-attachment-orphan-audit');
 
 test('classifies parent, session, cleanup, orphan and broken references', () => {
   const result = classifyReferences(
@@ -87,4 +87,31 @@ test('buildCleanupFailureUpdate only writes the keys allowed by firestore.rules'
   const payload = buildCleanupFailureUpdate(FieldValue, 'queue-delete-failed');
   assert.deepEqual(Object.keys(payload).sort(), ['attemptCount', 'lastAttemptAt', 'lastErrorCode']);
   assert.equal(payload.lastErrorCode, 'queue-delete-failed');
+});
+
+test('selectCleanupPaths skips queue paths still referenced by a parent in the same snapshot', () => {
+  assert.deepEqual(
+    selectCleanupPaths(new Set(['still-used', 'stale', 'also-stale']), new Set(['still-used'])),
+    { selected: ['stale', 'also-stale'], skipped: ['still-used'] }
+  );
+  assert.deepEqual(selectCleanupPaths(new Set([]), new Set(['a'])), { selected: [], skipped: [] });
+});
+
+test('selectCleanupPaths also skips queue paths still held by an upload session', () => {
+  assert.deepEqual(
+    selectCleanupPaths(new Set(['in-session', 'stale']), new Set(), new Set(['in-session'])),
+    { selected: ['stale'], skipped: ['in-session'] }
+  );
+});
+
+test('filterOrphansByAge only deletes orphans older than the minimum age', () => {
+  const now = Date.parse('2026-12-05T00:00:00Z');
+  const created = new Map([
+    ['old', '2026-12-01T00:00:00Z'],
+    ['just-now', '2026-12-04T23:59:59Z'],
+    ['unknown-age', undefined],
+  ]);
+  const { deletable, skippedRecent } = filterOrphansByAge(['old', 'just-now', 'unknown-age'], created, now);
+  assert.deepEqual(deletable, ['old']);
+  assert.deepEqual(skippedRecent, ['just-now', 'unknown-age']);
 });

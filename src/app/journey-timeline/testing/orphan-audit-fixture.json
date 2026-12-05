@@ -1,0 +1,16 @@
+{
+  "parentPaths": [
+    "journey-event-attachments/user/event/session/formal"
+  ],
+  "queuePaths": [
+    "journey-event-attachments/user/removed/session/cleanup"
+  ],
+  "sessionPaths": [
+    "journey-event-attachments/user/draft/session/uploading"
+  ],
+  "storagePaths": [
+    "journey-event-attachments/user/event/session/formal",
+    "journey-event-attachments/user/draft/session/uploading",
+    "journey-event-attachments/user/removed/session/cleanup"
+  ]
+}
