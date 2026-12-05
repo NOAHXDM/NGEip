@@ -92,15 +92,15 @@ test('buildCleanupFailureUpdate only writes the keys allowed by firestore.rules'
 test('selectCleanupPaths skips queue paths still referenced by a parent in the same snapshot', () => {
   assert.deepEqual(
     selectCleanupPaths(new Set(['still-used', 'stale', 'also-stale']), new Set(['still-used'])),
-    ['stale', 'also-stale']
+    { selected: ['stale', 'also-stale'], skipped: ['still-used'] }
   );
-  assert.deepEqual(selectCleanupPaths(new Set([]), new Set(['a'])), []);
+  assert.deepEqual(selectCleanupPaths(new Set([]), new Set(['a'])), { selected: [], skipped: [] });
 });
 
 test('selectCleanupPaths also skips queue paths still held by an upload session', () => {
   assert.deepEqual(
     selectCleanupPaths(new Set(['in-session', 'stale']), new Set(), new Set(['in-session'])),
-    ['stale']
+    { selected: ['stale'], skipped: ['in-session'] }
   );
 });
 

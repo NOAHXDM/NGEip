@@ -13,6 +13,9 @@
  *
  * 注意：請在無人操作時段執行。每次執行會全量 get() 三個 collection 與
  * Storage 全量 getFiles()，讀取數約等於文件／物件總數。
+ * --delete-orphans 與 --process-cleanup 同時指定時共用同一份快照。
+ * --fixture 模式發現孤兒時 exit code 為 2；正式模式僅回報孤兒、不設
+ * exit code（刪除失敗才設為 1），兩者語意不同，排程請勿混用判斷。
  */
 
 const {
@@ -41,7 +44,12 @@ function collectReferencePaths(events, sessions, cleanup) {
   const queueByPath = new Map();
   cleanup.forEach((item) => {
     const path = item.data.attachment?.storagePath;
-    if (path) { queuePaths.add(path); queueByPath.set(path, item); }
+    if (path) {
+      // 同一 path 多份 queue 文件時後者覆蓋前者，被覆蓋者不會被處理；
+      // 實務上同一 attachment 只會有一份 queue 文件，出現重複請人工檢視。
+      if (queueByPath.has(path)) console.warn(`[DUPLICATE QUEUE PATH] ${path}`);
+      queuePaths.add(path); queueByPath.set(path, item);
+    }
   });
   return { parentPaths, sessionPaths, queuePaths, queueByPath };
 }
@@ -72,6 +80,8 @@ async function main() {
   });
   const db = getFirestore();
   const bucket = getStorage().bucket();
+  // 變更模式先印出目標 bucket：預設值寫死為正式專案，執行前請確認專案正確。
+  if (deleteOrphans || processCleanup) console.log(`[TARGET BUCKET] ${bucket.name}`);
   // 只取稽核需要的欄位（field mask），降低傳輸量與記憶體；讀取數不變。
   const [events, sessions, cleanup, [files]] = await Promise.all([
     db.collection('userJourneyEvents').select('attachments').get(),
@@ -110,9 +120,9 @@ async function main() {
     }
   }
   if (processCleanup) {
-    const selected = selectCleanupPaths(queuePaths, parentPaths, sessionPaths);
-    const skipped = [...queuePaths].filter((path) => !selected.includes(path));
-    if (skipped.length) console.log(`[SKIPPED STILL REFERENCED] ${skipped.join(', ')}`);
+    const { selected, skipped } = selectCleanupPaths(queuePaths, parentPaths, sessionPaths);
+    // 被跳過者不會收斂：若同一 path 長期被參照，請人工檢視是否為殘留 queue 文件。
+    if (skipped.length) console.log(`[SKIPPED STILL REFERENCED - REVIEW MANUALLY IF PERSISTENT] ${skipped.join(', ')}`);
     for (const path of selected) {
       const queueDoc = queueByPath.get(path);
       const cleaned = await processCleanupEntry({

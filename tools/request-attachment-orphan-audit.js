@@ -9,6 +9,9 @@
  *
  * 注意：請在無人操作時段執行。每次執行會全量 get() 三個 collection 與
  * Storage 全量 getFiles()，讀取數約等於文件／物件總數。
+ * --delete-orphans 與 --process-cleanup 同時指定時共用同一份快照。
+ * --fixture 模式發現孤兒時 exit code 為 2；正式模式僅回報孤兒、不設
+ * exit code（刪除失敗才設為 1），兩者語意不同，排程請勿混用判斷。
  */
 
 const PREFIX = 'request-attachments/';
@@ -60,10 +63,17 @@ async function processCleanupEntry(operations) {
 /**
  * 從 cleanup queue 挑出可安全清理的 path：同一份快照內仍被 parent 或
  * upload session 參照的 path 跳過（避免快照期間的並行更新被刪到仍有效的
- * 檔案），留待下次執行。
+ * 檔案），留待下次執行。回傳 `{ selected, skipped }` 讓呼叫端直接取用，
+ * 不再以 O(n²) 的 includes 反推被跳過者。
  */
 function selectCleanupPaths(queuePaths, parentPaths, sessionPaths = new Set()) {
-  return [...queuePaths].filter((path) => !parentPaths.has(path) && !sessionPaths.has(path));
+  const selected = [];
+  const skipped = [];
+  for (const path of queuePaths) {
+    if (parentPaths.has(path) || sessionPaths.has(path)) skipped.push(path);
+    else selected.push(path);
+  }
+  return { selected, skipped };
 }
 
 /** 孤兒物件的最小年齡門檻：建立未滿此時間者不刪，避免快照競態誤刪剛上傳的檔案。 */
@@ -122,6 +132,8 @@ async function main() {
   });
   const db = getFirestore();
   const bucket = getStorage().bucket();
+  // 變更模式先印出目標 bucket：預設值寫死為正式專案，執行前請確認專案正確。
+  if (deleteOrphans || processCleanup) console.log(`[TARGET BUCKET] ${bucket.name}`);
   const [attendance, subsidies, sessions, cleanup, [files]] = await Promise.all([
     db.collection('attendanceLogs').get(),
     db.collection('subsidyApplications').get(),
@@ -140,7 +152,12 @@ async function main() {
   const queueByPath = new Map();
   cleanup.forEach((item) => {
     const path = item.data().attachment?.storagePath;
-    if (path) { queuePaths.add(path); queueByPath.set(path, item); }
+    if (path) {
+      // 同一 path 多份 queue 文件時後者覆蓋前者，被覆蓋者不會被處理；
+      // 實務上同一 attachment 只會有一份 queue 文件，出現重複請人工檢視。
+      if (queueByPath.has(path)) console.warn(`[DUPLICATE QUEUE PATH] ${path}`);
+      queuePaths.add(path); queueByPath.set(path, item);
+    }
   });
 
   const report = classifyReferences(new Set(files.map((file) => file.name)), parentPaths, sessionPaths, queuePaths);
@@ -164,9 +181,9 @@ async function main() {
     }
   }
   if (processCleanup) {
-    const selected = selectCleanupPaths(queuePaths, parentPaths, sessionPaths);
-    const skipped = [...queuePaths].filter((path) => !selected.includes(path));
-    if (skipped.length) console.log(`[SKIPPED STILL REFERENCED] ${skipped.join(', ')}`);
+    const { selected, skipped } = selectCleanupPaths(queuePaths, parentPaths, sessionPaths);
+    // 被跳過者不會收斂：若同一 path 長期被參照，請人工檢視是否為殘留 queue 文件。
+    if (skipped.length) console.log(`[SKIPPED STILL REFERENCED - REVIEW MANUALLY IF PERSISTENT] ${skipped.join(', ')}`);
     for (const path of selected) {
       const queueDoc = queueByPath.get(path);
       const cleaned = await processCleanupEntry({

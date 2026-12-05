@@ -35,15 +35,28 @@ test('collectReferencePaths reads { data, ref } wrappers without clobbering a da
 test('selectCleanupPaths skips queue paths still referenced by a parent in the same snapshot', () => {
   assert.deepEqual(
     selectCleanupPaths(new Set(['still-used', 'stale']), new Set(['still-used'])),
-    ['stale']
+    { selected: ['stale'], skipped: ['still-used'] }
   );
 });
 
 test('selectCleanupPaths also skips queue paths still held by an upload session', () => {
   assert.deepEqual(
     selectCleanupPaths(new Set(['in-session', 'stale']), new Set(), new Set(['in-session'])),
-    ['stale']
+    { selected: ['stale'], skipped: ['in-session'] }
   );
+});
+
+test('filterOrphansByAge boundary cases via the journey re-export', () => {
+  const { filterOrphansByAge } = require('./journey-event-attachment-orphan-audit');
+  const now = Date.parse('2026-12-05T00:00:00Z');
+  const created = new Map([
+    ['exactly-24h', '2026-12-04T00:00:00Z'],
+    ['future', '2026-12-06T00:00:00Z'],
+    ['garbage', 'not-a-date'],
+  ]);
+  const { deletable, skippedRecent } = filterOrphansByAge(['exactly-24h', 'future', 'garbage'], created, now);
+  assert.deepEqual(deletable, ['exactly-24h']);
+  assert.deepEqual(skippedRecent, ['future', 'garbage']);
 });
 
 test('classifies journey storage objects against the collected references', () => {
