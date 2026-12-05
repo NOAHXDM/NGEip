@@ -106,12 +106,23 @@ uploading
 | `createdAt` | Timestamp | 是 | server timestamp |
 | `lastAttemptAt` | Timestamp | 否 | 最近一次嘗試 |
 | `attemptCount` | number | 是 | 初始 0，只能遞增 |
-| `lastErrorCode` | string | 否 | 歸類後錯誤碼 |
+| `lastErrorCode` | string | 否 | 歸類後錯誤碼，見下方兩種語意 |
+
+`lastErrorCode` 的兩種語意（issue #32 方案 A，request 與 journey 兩 domain 一致）：
+
+- `storage-delete-failed`：Storage 物件刪除失敗，檔案還在。處置：保留 queue，重試時重刪 Storage 物件。
+- `queue-delete-failed`：Storage 物件已刪除，但 queue 文件本身刪除失敗。處置：只剩孤兒 queue 文件待收；worker 重跑時仍會重呼叫 Storage 刪除，但該刪除為冪等（`ignoreNotFound: true`，物件不存在視為成功），實際只需再試刪 queue 文件。
+
+兩種失敗皆寫回 queue 文件（`attemptCount` 遞增、`lastAttemptAt`、`lastErrorCode`）。寫回為盡力而為（best-effort）：若刪除失敗源於權限或網路問題，寫回的 `updateDoc` 也可能同樣失敗，此時診斷欄位不保證存在，僅 log 留有紀錄。
+`attemptCount`/`lastErrorCode` 是維運診斷欄位，不是重試 gate：清理 worker
+（`tools/request-attachment-orphan-audit.js --process-cleanup`）掃描 queue 全量文件處理，
+不依這兩欄決定是否重試；寫回是為了讓維運端能區分「尚未處理」與「已處理但刪不掉」。
 
 ```text
 transaction 建 queue + parent 移除 metadata
   ├─ Storage delete 成功/object-not-found ──> 刪除 queue
-  └─ delete 失敗 ───────────────────────────> 保留 queue、遞增 attemptCount
+  │     └─ queue 刪除失敗 ──────────────────> 保留 queue、遞增 attemptCount、lastErrorCode=queue-delete-failed
+  └─ Storage delete 失敗 ───────────────────> 保留 queue、遞增 attemptCount、lastErrorCode=storage-delete-failed
 ```
 
 ## Audit Trail 擴充

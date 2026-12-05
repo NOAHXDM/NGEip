@@ -250,6 +250,8 @@ async function main() {
     await assertSucceeds(cleanupBatch.commit());
     const cleanupRef = doc(ownerDb, 'requestAttachmentCleanupQueue', 'a1');
     await assertSucceeds(updateDoc(cleanupRef, { attemptCount: 1, lastAttemptAt: new Date(), lastErrorCode: 'storage-delete-failed' }));
+    // issue #32 方案 A：queue-delete-failed 同樣寫回這三欄（rules 只驗 key 不驗值，此為文件性斷言）。
+    await assertSucceeds(updateDoc(cleanupRef, { attemptCount: 2, lastAttemptAt: new Date(), lastErrorCode: 'queue-delete-failed' }));
     await assertFails(updateDoc(cleanupRef, { actorUid: otherUid }));
     await assertSucceeds(deleteDoc(sessionRef));
     await assertSucceeds(deleteObject(fileRef));
