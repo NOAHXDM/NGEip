@@ -7,9 +7,13 @@
 
 ## [Unreleased]
 
+### 新增
+
+- journey 事件附件孤兒稽核／cleanup 重試 worker（issue #47）：`tools/journey-event-attachment-orphan-audit.js`（`npm run audit:journey-attachments`），比照 request 版提供分類回報、`--delete-orphans` 與 `--process-cleanup`，純邏輯共用 request 版函式。
+
 ### 修正
 
-- 統一 request 與 journey 兩 domain 的附件 cleanup 寫入語意（issue #32，方案 A）：`queue-delete-failed` 時 request domain 比照 journey 寫回 queue 文件（`attemptCount`、`lastAttemptAt`、`lastErrorCode`），不再僅記錄 log；稽核 worker 處理 cleanup 時，queue 文件刪除失敗不再誤標為 `storage-delete-failed`。journey domain 尚無對應的稽核／重試 worker，另開 issue #47 追蹤。
+- 統一 request 與 journey 兩 domain 的附件 cleanup 寫入語意（issue #32，方案 A）：`queue-delete-failed` 時 request domain 比照 journey 寫回 queue 文件（`attemptCount`、`lastAttemptAt`、`lastErrorCode`），不再僅記錄 log；稽核 worker 處理 cleanup 時，queue 文件刪除失敗不再誤標為 `storage-delete-failed`。journey domain 尚無對應的稽核／重試 worker，另開 issue #47 追蹤（已於本版補建，見上）。
 
 ## [4.7.6] - 2026-12-04
 
