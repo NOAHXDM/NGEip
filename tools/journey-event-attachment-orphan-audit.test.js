@@ -4,6 +4,7 @@ const {
   collectReferencePaths,
   classifyReferences,
   buildCleanupFailureUpdate,
+  selectCleanupPaths,
 } = require('./journey-event-attachment-orphan-audit');
 
 test('collects journey parent, session and cleanup queue paths from collection data', () => {
@@ -17,6 +18,25 @@ test('collects journey parent, session and cleanup queue paths from collection d
   assert.deepEqual([...sessionPaths], ['journey-event-attachments/u/e/s2/a4']);
   assert.deepEqual([...queuePaths], ['journey-event-attachments/u/e/s/a3']);
   assert.equal(queueByPath.get('journey-event-attachments/u/e/s/a3').ref, queueRef);
+});
+
+test('collectReferencePaths reads { data, ref } wrappers without clobbering a data field named ref', () => {
+  const queueRef = { path: 'journeyEventAttachmentCleanupQueue/a3' };
+  const { queuePaths, queueByPath } = collectReferencePaths(
+    [{ data: { attachments: [{ storagePath: 'formal' }], ref: 'not-a-firestore-ref' } }],
+    [],
+    [{ data: { attachment: { storagePath: 'cleanup' } }, ref: queueRef }]
+  );
+  assert.deepEqual([...queuePaths], ['cleanup']);
+  assert.equal(queueByPath.get('cleanup').ref, queueRef);
+  assert.equal(queueByPath.get('cleanup').data.ref, undefined);
+});
+
+test('selectCleanupPaths skips queue paths still referenced by a parent in the same snapshot', () => {
+  assert.deepEqual(
+    selectCleanupPaths(new Set(['still-used', 'stale']), new Set(['still-used'])),
+    ['stale']
+  );
 });
 
 test('classifies journey storage objects against the collected references', () => {

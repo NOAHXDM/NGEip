@@ -10,32 +10,37 @@
  *   node tools/journey-event-attachment-orphan-audit.js
  *   node tools/journey-event-attachment-orphan-audit.js --delete-orphans
  *   node tools/journey-event-attachment-orphan-audit.js --process-cleanup
+ *
+ * 注意：請在無人操作時段執行。每次執行會全量 get() 三個 collection 與
+ * Storage 全量 getFiles()，讀取數約等於文件／物件總數。
  */
 
 const {
   classifyReferences,
   processCleanupEntry,
   buildCleanupFailureUpdate,
+  selectCleanupPaths,
 } = require('./request-attachment-orphan-audit');
 
 const PREFIX = 'journey-event-attachments/';
 
 /**
  * 從三個 collection 的文件資料彙整 reference 集合（純函式，供單元測試）。
- * events／sessions／cleanup 為文件 data 物件的陣列；cleanup 文件另需帶 ref
- * （實際執行時傳入 Firestore 文件快照的 ref，測試可省略）。
+ * 每個元素為 `{ data, ref }`（ref 為 Firestore 文件參照；測試可省略）或
+ * 直接傳 data 物件；ref 放在 data 外層，避免與文件內名為 ref 的欄位衝突。
  */
 function collectReferencePaths(events, sessions, cleanup) {
+  const dataOf = (item) => item.data ?? item;
   const parentPaths = new Set();
   for (const event of events) {
-    (event.attachments || []).forEach((a) => { if (a?.storagePath) parentPaths.add(a.storagePath); });
+    (dataOf(event).attachments || []).forEach((a) => { if (a?.storagePath) parentPaths.add(a.storagePath); });
   }
   const sessionPaths = new Set();
-  sessions.forEach((item) => (item.plannedPaths || []).forEach((path) => sessionPaths.add(path)));
+  sessions.forEach((item) => (dataOf(item).plannedPaths || []).forEach((path) => sessionPaths.add(path)));
   const queuePaths = new Set();
   const queueByPath = new Map();
   cleanup.forEach((item) => {
-    const path = item.attachment?.storagePath;
+    const path = dataOf(item).attachment?.storagePath;
     if (path) { queuePaths.add(path); queueByPath.set(path, item); }
   });
   return { parentPaths, sessionPaths, queuePaths, queueByPath };
@@ -76,7 +81,7 @@ async function main() {
 
   const toData = (snapshot) => {
     const items = [];
-    snapshot.forEach((item) => items.push({ ...item.data(), ref: item.ref }));
+    snapshot.forEach((item) => items.push({ data: item.data(), ref: item.ref }));
     return items;
   };
   const { parentPaths, sessionPaths, queuePaths, queueByPath } = collectReferencePaths(
@@ -99,7 +104,9 @@ async function main() {
     }
   }
   if (processCleanup) {
-    for (const path of queuePaths) {
+    const skipped = [...queuePaths].filter((path) => parentPaths.has(path));
+    if (skipped.length) console.log(`[SKIPPED STILL REFERENCED] ${skipped.join(', ')}`);
+    for (const path of selectCleanupPaths(queuePaths, parentPaths)) {
       const queueDoc = queueByPath.get(path);
       const cleaned = await processCleanupEntry({
         deleteStorage: () => bucket.file(path).delete({ ignoreNotFound: true }),
@@ -115,5 +122,5 @@ async function main() {
   }
 }
 
-module.exports = { collectReferencePaths, classifyReferences, processCleanupEntry, buildCleanupFailureUpdate };
+module.exports = { collectReferencePaths, classifyReferences, processCleanupEntry, buildCleanupFailureUpdate, selectCleanupPaths };
 if (require.main === module) main().catch((error) => { console.error('稽核中止：', error); process.exitCode = 1; });

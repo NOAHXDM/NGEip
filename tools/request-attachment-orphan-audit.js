@@ -6,6 +6,9 @@
  *   node tools/request-attachment-orphan-audit.js
  *   node tools/request-attachment-orphan-audit.js --delete-orphans
  *   node tools/request-attachment-orphan-audit.js --process-cleanup
+ *
+ * 注意：請在無人操作時段執行。每次執行會全量 get() 三個 collection 與
+ * Storage 全量 getFiles()，讀取數約等於文件／物件總數。
  */
 
 const PREFIX = 'request-attachments/';
@@ -52,6 +55,14 @@ async function processCleanupEntry(operations) {
     return false;
   }
   return true;
+}
+
+/**
+ * 從 cleanup queue 挑出可安全清理的 path：同一份快照內仍被 parent 參照的
+ * path 跳過（快照期間若有並行更新，刪到仍有效的檔案），留待下次執行。
+ */
+function selectCleanupPaths(queuePaths, parentPaths) {
+  return [...queuePaths].filter((path) => !parentPaths.has(path));
 }
 
 /**
@@ -129,7 +140,9 @@ async function main() {
     }
   }
   if (processCleanup) {
-    for (const path of queuePaths) {
+    const skipped = [...queuePaths].filter((path) => parentPaths.has(path));
+    if (skipped.length) console.log(`[SKIPPED STILL REFERENCED] ${skipped.join(', ')}`);
+    for (const path of selectCleanupPaths(queuePaths, parentPaths)) {
       const queueDoc = queueByPath.get(path);
       const cleaned = await processCleanupEntry({
         deleteStorage: () => bucket.file(path).delete({ ignoreNotFound: true }),
@@ -145,5 +158,5 @@ async function main() {
   }
 }
 
-module.exports = { classifyReferences, processCleanupEntry, buildCleanupFailureUpdate };
+module.exports = { classifyReferences, processCleanupEntry, buildCleanupFailureUpdate, selectCleanupPaths };
 if (require.main === module) main().catch((error) => { console.error('稽核中止：', error); process.exitCode = 1; });

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { classifyReferences, processCleanupEntry, buildCleanupFailureUpdate } = require('./request-attachment-orphan-audit');
+const { classifyReferences, processCleanupEntry, buildCleanupFailureUpdate, selectCleanupPaths } = require('./request-attachment-orphan-audit');
 
 test('classifies parent, session, cleanup, orphan and broken references', () => {
   const result = classifyReferences(
@@ -87,4 +87,12 @@ test('buildCleanupFailureUpdate only writes the keys allowed by firestore.rules'
   const payload = buildCleanupFailureUpdate(FieldValue, 'queue-delete-failed');
   assert.deepEqual(Object.keys(payload).sort(), ['attemptCount', 'lastAttemptAt', 'lastErrorCode']);
   assert.equal(payload.lastErrorCode, 'queue-delete-failed');
+});
+
+test('selectCleanupPaths skips queue paths still referenced by a parent in the same snapshot', () => {
+  assert.deepEqual(
+    selectCleanupPaths(new Set(['still-used', 'stale', 'also-stale']), new Set(['still-used'])),
+    ['stale', 'also-stale']
+  );
+  assert.deepEqual(selectCleanupPaths(new Set([]), new Set(['a'])), []);
 });
