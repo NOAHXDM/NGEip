@@ -14,6 +14,7 @@
 ### 修正
 
 - 統一 request 與 journey 兩 domain 的附件 cleanup 寫入語意（issue #32，方案 A）：`queue-delete-failed` 時 request domain 比照 journey 寫回 queue 文件（`attemptCount`、`lastAttemptAt`、`lastErrorCode`），不再僅記錄 log；稽核 worker 處理 cleanup 時，queue 文件刪除失敗不再誤標為 `storage-delete-failed`。
+- request 與 journey 兩版稽核 worker 的行為變更（issue #47 複審回應）：`--delete-orphans` 僅刪建立逾 24 小時的孤兒物件（`timeCreated` 缺失者跳過）；`--process-cleanup` 跳過同一份快照內仍被正式 parent 或 upload session 參照的 path；`--delete-orphans` 刪除失敗時 exit code 為 1（原為 0）。
 
 ## [4.7.6] - 2026-12-04
 
