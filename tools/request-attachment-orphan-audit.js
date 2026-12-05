@@ -54,6 +54,18 @@ async function processCleanupEntry(operations) {
   return true;
 }
 
+/**
+ * 建立 cleanup queue 失敗寫回 payload（與 service 端 buildCleanupFailureUpdate 同語意）。
+ * fieldValue 注入 firebase-admin 的 FieldValue，以便單元測試不依賴 SDK 內部表示。
+ */
+function buildCleanupFailureUpdate(fieldValue, lastErrorCode) {
+  return {
+    attemptCount: fieldValue.increment(1),
+    lastAttemptAt: fieldValue.serverTimestamp(),
+    lastErrorCode,
+  };
+}
+
 async function main() {
   const fixtureIndex = process.argv.indexOf('--fixture');
   if (fixtureIndex >= 0) {
@@ -125,10 +137,7 @@ async function main() {
         recordFailure: async (lastErrorCode, error) => {
           // 先記原始錯誤與 path：update 本身若拋錯，這行 log 仍已留下紀錄。
           console.error(`[CLEANUP FAILED] ${path}`, error.message);
-          await queueDoc.ref.update({
-            attemptCount: FieldValue.increment(1), lastAttemptAt: FieldValue.serverTimestamp(),
-            lastErrorCode,
-          });
+          await queueDoc.ref.update(buildCleanupFailureUpdate(FieldValue, lastErrorCode));
         },
       });
       if (cleaned) console.log(`[CLEANED] ${path}`);
@@ -136,5 +145,5 @@ async function main() {
   }
 }
 
-module.exports = { classifyReferences, processCleanupEntry };
+module.exports = { classifyReferences, processCleanupEntry, buildCleanupFailureUpdate };
 if (require.main === module) main().catch((error) => { console.error('稽核中止：', error); process.exitCode = 1; });

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { classifyReferences, processCleanupEntry } = require('./request-attachment-orphan-audit');
+const { classifyReferences, processCleanupEntry, buildCleanupFailureUpdate } = require('./request-attachment-orphan-audit');
 
 test('classifies parent, session, cleanup, orphan and broken references', () => {
   const result = classifyReferences(
@@ -66,4 +66,25 @@ test('processCleanupEntry swallows recordFailure errors so the batch loop is not
     recordFailure: async () => { throw new Error('queue update failed'); },
   });
   assert.equal(cleanedQueuePath, false);
+});
+
+test('buildCleanupFailureUpdate writes attemptCount++, lastAttemptAt and the given lastErrorCode', () => {
+  const fakeFieldValue = {
+    increment: (n) => ({ op: 'increment', n }),
+    serverTimestamp: () => ({ op: 'serverTimestamp' }),
+  };
+  for (const code of ['storage-delete-failed', 'queue-delete-failed']) {
+    assert.deepEqual(buildCleanupFailureUpdate(fakeFieldValue, code), {
+      attemptCount: { op: 'increment', n: 1 },
+      lastAttemptAt: { op: 'serverTimestamp' },
+      lastErrorCode: code,
+    });
+  }
+});
+
+test('buildCleanupFailureUpdate only writes the keys allowed by firestore.rules', () => {
+  const { FieldValue } = require('firebase-admin/firestore');
+  const payload = buildCleanupFailureUpdate(FieldValue, 'queue-delete-failed');
+  assert.deepEqual(Object.keys(payload).sort(), ['attemptCount', 'lastAttemptAt', 'lastErrorCode']);
+  assert.equal(payload.lastErrorCode, 'queue-delete-failed');
 });
