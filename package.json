@@ -20,6 +20,7 @@
     "test:jsm-weekly": "npm run functions:build && firebase emulators:exec --config firebase.weekly-test.json --project demo-jsm-weekly --only firestore \"node --test tools/jsm-weekly-emulator-tests.cjs\"",
     "test:debug": "ng test --browsers=Chrome",
     "test:attachment-audit": "node --test tools/request-attachment-orphan-audit.test.js",
+    "test:journey-audit": "node --test tools/journey-event-attachment-orphan-audit.test.js",
     "test:attachment-rules": "firebase emulators:exec --config firebase.local.json --project demo-request-attachments --only firestore,storage \"node tools/request-attachment-emulator-tests.cjs\"",
     "test:system-config-rules": "firebase emulators:exec --config firebase.local.json --project demo-system-config-rules --only firestore \"node tools/system-config-rules-emulator-tests.cjs\"",
     "test:attendance-rules": "firebase emulators:exec --config firebase.local.json --project demo-attendance-permission --only firestore \"node tools/attendance-permission-emulator-tests.cjs\"",
@@ -27,6 +28,8 @@
     "test:journey-integration": "firebase emulators:exec --config firebase.local.json --project demo-user-journey-angular --only firestore \"npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox --include='src/app/journey-timeline/testing/us1-integration.spec.ts' --karma-config=karma.journey-integration.conf.cjs\"",
     "audit:request-attachments": "node tools/request-attachment-orphan-audit.js",
     "audit:request-attachments:local": "node tools/request-attachment-orphan-audit.js --fixture src/app/attachments/testing/orphan-audit-fixture.json",
+    "audit:journey-attachments": "node tools/journey-event-attachment-orphan-audit.js",
+    "audit:journey-attachments:local": "node tools/journey-event-attachment-orphan-audit.js --fixture src/app/journey-timeline/testing/orphan-audit-fixture.json",
     "test:evaluation-integration": "firebase emulators:exec --config firebase.local.json --project demo-evaluation-angular --only firestore \"npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox --include='src/app/evaluation/testing/*.spec.ts' --karma-config=karma.evaluation-integration.conf.cjs\""
   },
   "overrides": {
