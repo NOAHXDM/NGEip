@@ -20,27 +20,27 @@ const {
   processCleanupEntry,
   buildCleanupFailureUpdate,
   selectCleanupPaths,
+  filterOrphansByAge,
 } = require('./request-attachment-orphan-audit');
 
 const PREFIX = 'journey-event-attachments/';
 
 /**
  * 從三個 collection 的文件資料彙整 reference 集合（純函式，供單元測試）。
- * 每個元素為 `{ data, ref }`（ref 為 Firestore 文件參照；測試可省略）或
- * 直接傳 data 物件；ref 放在 data 外層，避免與文件內名為 ref 的欄位衝突。
+ * 每個元素統一為 `{ data, ref }`：ref 放在 data 外層，避免與文件內
+ * 名為 ref 的欄位衝突。
  */
 function collectReferencePaths(events, sessions, cleanup) {
-  const dataOf = (item) => item.data ?? item;
   const parentPaths = new Set();
   for (const event of events) {
-    (dataOf(event).attachments || []).forEach((a) => { if (a?.storagePath) parentPaths.add(a.storagePath); });
+    (event.data.attachments || []).forEach((a) => { if (a?.storagePath) parentPaths.add(a.storagePath); });
   }
   const sessionPaths = new Set();
-  sessions.forEach((item) => (dataOf(item).plannedPaths || []).forEach((path) => sessionPaths.add(path)));
+  sessions.forEach((item) => (item.data.plannedPaths || []).forEach((path) => sessionPaths.add(path)));
   const queuePaths = new Set();
   const queueByPath = new Map();
   cleanup.forEach((item) => {
-    const path = dataOf(item).attachment?.storagePath;
+    const path = item.data.attachment?.storagePath;
     if (path) { queuePaths.add(path); queueByPath.set(path, item); }
   });
   return { parentPaths, sessionPaths, queuePaths, queueByPath };
@@ -72,10 +72,11 @@ async function main() {
   });
   const db = getFirestore();
   const bucket = getStorage().bucket();
+  // 只取稽核需要的欄位（field mask），降低傳輸量與記憶體；讀取數不變。
   const [events, sessions, cleanup, [files]] = await Promise.all([
-    db.collection('userJourneyEvents').get(),
-    db.collection('journeyEventAttachmentUploadSessions').get(),
-    db.collection('journeyEventAttachmentCleanupQueue').get(),
+    db.collection('userJourneyEvents').select('attachments').get(),
+    db.collection('journeyEventAttachmentUploadSessions').select('plannedPaths').get(),
+    db.collection('journeyEventAttachmentCleanupQueue').select('attachment').get(),
     bucket.getFiles({ prefix: PREFIX }),
   ]);
 
@@ -98,15 +99,21 @@ async function main() {
   }, null, 2));
 
   if (deleteOrphans) {
-    for (const path of report.orphans) {
+    // 年齡門檻防快照競態（與 request 版共用 filterOrphansByAge）：建立未滿
+    // ORPHAN_MIN_AGE_MS 的孤兒一律跳過，留待下次執行再判定。
+    const timeCreatedByPath = new Map(files.map((file) => [file.name, file.metadata?.timeCreated]));
+    const { deletable, skippedRecent } = filterOrphansByAge(report.orphans, timeCreatedByPath, Date.now());
+    if (skippedRecent.length) console.log(`[SKIPPED RECENT ORPHAN] ${skippedRecent.join(', ')}`);
+    for (const path of deletable) {
       try { await bucket.file(path).delete({ ignoreNotFound: true }); console.log(`[DELETED ORPHAN] ${path}`); }
-      catch (error) { console.error(`[DELETE FAILED] ${path}`, error.message); }
+      catch (error) { console.error(`[DELETE FAILED] ${path}`, error.message); process.exitCode = 1; }
     }
   }
   if (processCleanup) {
-    const skipped = [...queuePaths].filter((path) => parentPaths.has(path));
+    const selected = selectCleanupPaths(queuePaths, parentPaths, sessionPaths);
+    const skipped = [...queuePaths].filter((path) => !selected.includes(path));
     if (skipped.length) console.log(`[SKIPPED STILL REFERENCED] ${skipped.join(', ')}`);
-    for (const path of selectCleanupPaths(queuePaths, parentPaths)) {
+    for (const path of selected) {
       const queueDoc = queueByPath.get(path);
       const cleaned = await processCleanupEntry({
         deleteStorage: () => bucket.file(path).delete({ ignoreNotFound: true }),
@@ -122,5 +129,5 @@ async function main() {
   }
 }
 
-module.exports = { collectReferencePaths, classifyReferences, processCleanupEntry, buildCleanupFailureUpdate, selectCleanupPaths };
+module.exports = { collectReferencePaths, classifyReferences, processCleanupEntry, buildCleanupFailureUpdate, selectCleanupPaths, filterOrphansByAge };
 if (require.main === module) main().catch((error) => { console.error('稽核中止：', error); process.exitCode = 1; });

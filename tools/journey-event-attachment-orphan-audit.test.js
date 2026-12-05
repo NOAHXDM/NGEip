@@ -10,9 +10,9 @@ const {
 test('collects journey parent, session and cleanup queue paths from collection data', () => {
   const queueRef = { path: 'journeyEventAttachmentCleanupQueue/a3' };
   const { parentPaths, sessionPaths, queuePaths, queueByPath } = collectReferencePaths(
-    [{ attachments: [{ storagePath: 'journey-event-attachments/u/e/s/a1' }, { storagePath: 'journey-event-attachments/u/e/s/a2' }] }],
-    [{ plannedPaths: ['journey-event-attachments/u/e/s2/a4'] }],
-    [{ attachment: { storagePath: 'journey-event-attachments/u/e/s/a3' }, ref: queueRef }, { attachment: {} }]
+    [{ data: { attachments: [{ storagePath: 'journey-event-attachments/u/e/s/a1' }, { storagePath: 'journey-event-attachments/u/e/s/a2' }] } }],
+    [{ data: { plannedPaths: ['journey-event-attachments/u/e/s2/a4'] } }],
+    [{ data: { attachment: { storagePath: 'journey-event-attachments/u/e/s/a3' } }, ref: queueRef }, { data: { attachment: {} } }]
   );
   assert.deepEqual([...parentPaths], ['journey-event-attachments/u/e/s/a1', 'journey-event-attachments/u/e/s/a2']);
   assert.deepEqual([...sessionPaths], ['journey-event-attachments/u/e/s2/a4']);
@@ -39,11 +39,18 @@ test('selectCleanupPaths skips queue paths still referenced by a parent in the s
   );
 });
 
+test('selectCleanupPaths also skips queue paths still held by an upload session', () => {
+  assert.deepEqual(
+    selectCleanupPaths(new Set(['in-session', 'stale']), new Set(), new Set(['in-session'])),
+    ['stale']
+  );
+});
+
 test('classifies journey storage objects against the collected references', () => {
   const { parentPaths, sessionPaths, queuePaths } = collectReferencePaths(
-    [{ attachments: [{ storagePath: 'formal' }] }],
-    [{ plannedPaths: ['session'] }],
-    [{ attachment: { storagePath: 'cleanup' } }]
+    [{ data: { attachments: [{ storagePath: 'formal' }] } }],
+    [{ data: { plannedPaths: ['session'] } }],
+    [{ data: { attachment: { storagePath: 'cleanup' } } }]
   );
   const result = classifyReferences(new Set(['formal', 'session', 'cleanup', 'orphan']), parentPaths, sessionPaths, queuePaths);
   assert.deepEqual(result.formal, ['formal']);

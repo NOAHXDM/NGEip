@@ -58,11 +58,30 @@ async function processCleanupEntry(operations) {
 }
 
 /**
- * 從 cleanup queue 挑出可安全清理的 path：同一份快照內仍被 parent 參照的
- * path 跳過（快照期間若有並行更新，刪到仍有效的檔案），留待下次執行。
+ * 從 cleanup queue 挑出可安全清理的 path：同一份快照內仍被 parent 或
+ * upload session 參照的 path 跳過（避免快照期間的並行更新被刪到仍有效的
+ * 檔案），留待下次執行。
  */
-function selectCleanupPaths(queuePaths, parentPaths) {
-  return [...queuePaths].filter((path) => !parentPaths.has(path));
+function selectCleanupPaths(queuePaths, parentPaths, sessionPaths = new Set()) {
+  return [...queuePaths].filter((path) => !parentPaths.has(path) && !sessionPaths.has(path));
+}
+
+/** 孤兒物件的最小年齡門檻：建立未滿此時間者不刪，避免快照競態誤刪剛上傳的檔案。 */
+const ORPHAN_MIN_AGE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * 依建立時間過濾孤兒清單（純函式）：只保留 timeCreated 早於門檻者。
+ * timeCreated 缺失或無法解析時保守跳過（不刪）。
+ */
+function filterOrphansByAge(orphans, timeCreatedByPath, nowMs, minAgeMs = ORPHAN_MIN_AGE_MS) {
+  const deletable = [];
+  const skippedRecent = [];
+  for (const path of orphans) {
+    const createdMs = Date.parse(timeCreatedByPath.get(path) ?? '');
+    if (Number.isFinite(createdMs) && nowMs - createdMs >= minAgeMs) deletable.push(path);
+    else skippedRecent.push(path);
+  }
+  return { deletable, skippedRecent };
 }
 
 /**
@@ -134,15 +153,21 @@ async function main() {
   }, null, 2));
 
   if (deleteOrphans) {
-    for (const path of report.orphans) {
+    // 年齡門檻防快照競態：快照後才上傳完成的檔案可能尚未被任何文件參照，
+    // 建立未滿 ORPHAN_MIN_AGE_MS 者一律跳過，留待下次執行再判定。
+    const timeCreatedByPath = new Map(files.map((file) => [file.name, file.metadata?.timeCreated]));
+    const { deletable, skippedRecent } = filterOrphansByAge(report.orphans, timeCreatedByPath, Date.now());
+    if (skippedRecent.length) console.log(`[SKIPPED RECENT ORPHAN] ${skippedRecent.join(', ')}`);
+    for (const path of deletable) {
       try { await bucket.file(path).delete({ ignoreNotFound: true }); console.log(`[DELETED ORPHAN] ${path}`); }
-      catch (error) { console.error(`[DELETE FAILED] ${path}`, error.message); }
+      catch (error) { console.error(`[DELETE FAILED] ${path}`, error.message); process.exitCode = 1; }
     }
   }
   if (processCleanup) {
-    const skipped = [...queuePaths].filter((path) => parentPaths.has(path));
+    const selected = selectCleanupPaths(queuePaths, parentPaths, sessionPaths);
+    const skipped = [...queuePaths].filter((path) => !selected.includes(path));
     if (skipped.length) console.log(`[SKIPPED STILL REFERENCED] ${skipped.join(', ')}`);
-    for (const path of selectCleanupPaths(queuePaths, parentPaths)) {
+    for (const path of selected) {
       const queueDoc = queueByPath.get(path);
       const cleaned = await processCleanupEntry({
         deleteStorage: () => bucket.file(path).delete({ ignoreNotFound: true }),
@@ -158,5 +183,5 @@ async function main() {
   }
 }
 
-module.exports = { classifyReferences, processCleanupEntry, buildCleanupFailureUpdate, selectCleanupPaths };
+module.exports = { classifyReferences, processCleanupEntry, buildCleanupFailureUpdate, selectCleanupPaths, filterOrphansByAge, ORPHAN_MIN_AGE_MS };
 if (require.main === module) main().catch((error) => { console.error('稽核中止：', error); process.exitCode = 1; });

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { classifyReferences, processCleanupEntry, buildCleanupFailureUpdate, selectCleanupPaths } = require('./request-attachment-orphan-audit');
+const { classifyReferences, processCleanupEntry, buildCleanupFailureUpdate, selectCleanupPaths, filterOrphansByAge } = require('./request-attachment-orphan-audit');
 
 test('classifies parent, session, cleanup, orphan and broken references', () => {
   const result = classifyReferences(
@@ -95,4 +95,23 @@ test('selectCleanupPaths skips queue paths still referenced by a parent in the s
     ['stale', 'also-stale']
   );
   assert.deepEqual(selectCleanupPaths(new Set([]), new Set(['a'])), []);
+});
+
+test('selectCleanupPaths also skips queue paths still held by an upload session', () => {
+  assert.deepEqual(
+    selectCleanupPaths(new Set(['in-session', 'stale']), new Set(), new Set(['in-session'])),
+    ['stale']
+  );
+});
+
+test('filterOrphansByAge only deletes orphans older than the minimum age', () => {
+  const now = Date.parse('2026-12-05T00:00:00Z');
+  const created = new Map([
+    ['old', '2026-12-01T00:00:00Z'],
+    ['just-now', '2026-12-04T23:59:59Z'],
+    ['unknown-age', undefined],
+  ]);
+  const { deletable, skippedRecent } = filterOrphansByAge(['old', 'just-now', 'unknown-age'], created, now);
+  assert.deepEqual(deletable, ['old']);
+  assert.deepEqual(skippedRecent, ['just-now', 'unknown-age']);
 });
