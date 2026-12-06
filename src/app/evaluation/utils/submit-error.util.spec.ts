@@ -94,12 +94,49 @@ describe('submit-error.util（issue #51）', () => {
       ).toBe('此考評指派已逾期，無法提交或修改');
     });
 
-    it('其他 Firebase 錯誤 → 原訊息透傳（行為不變）', () => {
+    it('未映射的 Firebase 錯誤 → 原訊息透傳（行為不變）', () => {
+      expect(
+        evaluationSubmitErrorMessage(firestoreError('internal', 'Internal error.')),
+      ).toBe('Internal error.');
+      expect(
+        evaluationSubmitErrorMessage(firestoreError('cancelled', 'The operation was cancelled.')),
+      ).toBe('The operation was cancelled.');
+    });
+
+    it('已知 Firebase code → 中文可行動訊息（issue #55）', () => {
       expect(
         evaluationSubmitErrorMessage(
           firestoreError('unavailable', 'The service is unavailable.'),
         ),
-      ).toBe('The service is unavailable.');
+      ).toBe('連線暫時無法使用，請確認網路連線後再試一次。');
+      expect(
+        evaluationSubmitErrorMessage(firestoreError('unauthenticated', 'Unauthenticated.')),
+      ).toBe('登入狀態已失效，請重新登入後再試一次。');
+      expect(
+        evaluationSubmitErrorMessage(
+          firestoreError('deadline-exceeded', 'Deadline exceeded.'),
+        ),
+      ).toBe('連線逾時，請確認網路連線後再試一次。');
+      expect(
+        evaluationSubmitErrorMessage(
+          firestoreError('resource-exhausted', 'Resource exhausted.'),
+        ),
+      ).toBe('服務暫時忙碌，請稍後再試一次。');
+    });
+
+    it('已知 Firebase code 帶 firestore/ 前綴 → 同樣映射（issue #55）', () => {
+      expect(
+        evaluationSubmitErrorMessage({
+          code: 'firestore/unavailable',
+          message: 'The service is unavailable.',
+        }),
+      ).toBe('連線暫時無法使用，請確認網路連線後再試一次。');
+      expect(
+        evaluationSubmitErrorMessage({
+          code: 'firestore/unauthenticated',
+          message: 'Unauthenticated.',
+        }),
+      ).toBe('登入狀態已失效，請重新登入後再試一次。');
     });
 
     it('非 Error 但帶字串 message 的物件 → 透傳該 message', () => {
@@ -156,13 +193,21 @@ describe('submit-error.util（issue #51）', () => {
       });
     });
 
-    it('其他 Firebase 錯誤 → 原訊息透傳＋「關閉」（中文化映射為 #55 範圍，此處不變）', () => {
+    it('已知 Firebase code → 中文映射訊息＋「關閉」（issue #55；action 與顯示時間不變）', () => {
       const presentation = evaluationSubmitErrorPresentation(
         firestoreError('unavailable', 'The service is unavailable.'),
       );
-      expect(presentation.message).toBe('The service is unavailable.');
+      expect(presentation.message).toBe('連線暫時無法使用，請確認網路連線後再試一次。');
       expect(presentation.action).toBe('dismiss');
       expect(presentation.durationMs).toBe(SUBMIT_ERROR_DURATION_MS);
+    });
+
+    it('未映射的 Firebase 錯誤 → 原訊息透傳＋「關閉」', () => {
+      const presentation = evaluationSubmitErrorPresentation(
+        firestoreError('internal', 'Internal error.'),
+      );
+      expect(presentation.message).toBe('Internal error.');
+      expect(presentation.action).toBe('dismiss');
     });
 
     it('非 Error → 通用文字＋「關閉」', () => {

@@ -66,9 +66,45 @@ function passthroughSubmitErrorMessage(error: unknown): string {
 }
 
 /**
+ * 已知 Firebase／Firestore 錯誤 code 的中文可行動訊息（issue #55）。
+ *
+ * 只列「能給出明確下一步」的 code；其餘 code（如 internal、cancelled、
+ * invalid-argument 等偏向資料／邏輯問題者）不映射、維持原訊息透傳，
+ * 以保留除錯資訊。新增映射時比照此原則評估。
+ */
+const FIREBASE_CODE_SUBMIT_MESSAGES: Readonly<Record<string, string>> = {
+  unavailable: '連線暫時無法使用，請確認網路連線後再試一次。',
+  unauthenticated: '登入狀態已失效，請重新登入後再試一次。',
+  'deadline-exceeded': '連線逾時，請確認網路連線後再試一次。',
+  'resource-exhausted': '服務暫時忙碌，請稍後再試一次。',
+};
+
+/** 正規化錯誤 code：去掉 'firestore/' 服務前綴（與 permission-denied 的辨識形式一致） */
+function normalizedErrorCode(error: unknown): string {
+  const code = errorCode(error);
+  return code.startsWith('firestore/') ? code.slice('firestore/'.length) : code;
+}
+
+/** 已知 Firebase code 的中文映射訊息；不在映射表內回傳 null */
+function firebaseCodeSubmitMessage(error: unknown): string | null {
+  const code = normalizedErrorCode(error);
+  return code ? (FIREBASE_CODE_SUBMIT_MESSAGES[code] ?? null) : null;
+}
+
+/**
+ * 非 permission-denied 錯誤的最終訊息：
+ * 已知 Firebase code → 中文映射（#55）；其餘 → 原訊息透傳。
+ * service 層驗證錯誤沒有 Firebase code，不受映射影響、維持中文透傳。
+ */
+function nonPermissionDeniedSubmitMessage(error: unknown): string {
+  return firebaseCodeSubmitMessage(error) ?? passthroughSubmitErrorMessage(error);
+}
+
+/**
  * 提交失敗時要顯示給使用者的訊息。
  *
  * - permission-denied → 重新整理提示，不露出 SDK 原始訊息
+ * - 已知 Firebase code（unavailable 等）→ 中文可行動訊息（#55）
  * - 其他 Error → 原訊息透傳（service 層驗證錯誤為中文自訂訊息，仰賴此透傳：
  *   評語字數、極端分數說明、未登入、指派不一致／逾期等）
  * - 非 Error 或訊息為空 → 通用文字
@@ -77,7 +113,7 @@ export function evaluationSubmitErrorMessage(error: unknown): string {
   if (isPermissionDeniedError(error)) {
     return PERMISSION_DENIED_SUBMIT_MESSAGE;
   }
-  return passthroughSubmitErrorMessage(error);
+  return nonPermissionDeniedSubmitMessage(error);
 }
 
 /** 一般提交錯誤的 snackBar 顯示時間（與 #51 前元件既有行為相同） */
@@ -131,8 +167,8 @@ export function evaluationSubmitErrorPresentation(
     };
   }
   return {
-    // 已確認非 permission-denied，直接走透傳分支，不重複分類判斷
-    message: passthroughSubmitErrorMessage(error),
+    // 已確認非 permission-denied，走「已知 code 映射、其餘透傳」分支，不重複分類判斷
+    message: nonPermissionDeniedSubmitMessage(error),
     actionLabel: DISMISS_ACTION_LABEL,
     action: 'dismiss',
     durationMs: SUBMIT_ERROR_DURATION_MS,
