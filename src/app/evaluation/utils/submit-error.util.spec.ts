@@ -119,7 +119,8 @@ describe('submit-error.util（issue #51）', () => {
     it('action 按鈕文字常數與提示文案的關鍵字固定（避免常數比對測不到文案漂移）', () => {
       expect(RELOAD_ACTION_LABEL).toBe('重新整理');
       expect(DISMISS_ACTION_LABEL).toBe('關閉');
-      expect(PERMISSION_DENIED_SUBMIT_MESSAGE).toContain('可先複製已填寫的評語');
+      expect(PERMISSION_DENIED_SUBMIT_MESSAGE).toContain('重新整理將清除目前填寫內容');
+      expect(PERMISSION_DENIED_SUBMIT_MESSAGE).toContain('可先複製評語留存');
     });
 
     it('permission-denied → 重新整理提示＋「重新整理」action＋加長顯示', () => {

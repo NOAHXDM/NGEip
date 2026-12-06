@@ -13,9 +13,9 @@
  * attachmentErrorCode 既有先例一致，且被包裝過的錯誤仍可由 message 辨識。
  */
 
-/** 提交遭 permission-denied 拒絕時顯示的提示（措辭保留「可能」，因也可能是真正的權限問題；#54 起加註可先複製評語，因重整會遺失填寫中內容） */
+/** 提交遭 permission-denied 拒絕時顯示的提示（措辭保留「可能」，因也可能是真正的權限問題；#54 起加註重整將清除填寫中內容、可先複製評語留存） */
 export const PERMISSION_DENIED_SUBMIT_MESSAGE =
-  '權限已被拒絕，可能是頁面版本過舊，請重新整理頁面後再試一次（可先複製已填寫的評語留存）。';
+  '權限已被拒絕，可能是頁面版本過舊，請重新整理頁面後再試一次（重新整理將清除目前填寫內容，可先複製評語留存）。';
 
 /** 無法取得可用訊息時的通用提交失敗文字（與元件原有 fallback 相同） */
 export const GENERIC_SUBMIT_ERROR_MESSAGE = '提交失敗，請稍後再試。';
@@ -59,6 +59,12 @@ export function isPermissionDeniedError(error: unknown): boolean {
   return errorMessageText(error).includes('Missing or insufficient permissions');
 }
 
+/** 非 permission-denied 錯誤的訊息：原訊息透傳，無可用訊息時回通用文字 */
+function passthroughSubmitErrorMessage(error: unknown): string {
+  const message = errorMessageText(error);
+  return message ? message : GENERIC_SUBMIT_ERROR_MESSAGE;
+}
+
 /**
  * 提交失敗時要顯示給使用者的訊息。
  *
@@ -67,12 +73,6 @@ export function isPermissionDeniedError(error: unknown): boolean {
  *   評語字數、極端分數說明、未登入、指派不一致／逾期等）
  * - 非 Error 或訊息為空 → 通用文字
  */
-/** 非 permission-denied 錯誤的訊息：原訊息透傳，無可用訊息時回通用文字 */
-function passthroughSubmitErrorMessage(error: unknown): string {
-  const message = errorMessageText(error);
-  return message ? message : GENERIC_SUBMIT_ERROR_MESSAGE;
-}
-
 export function evaluationSubmitErrorMessage(error: unknown): string {
   if (isPermissionDeniedError(error)) {
     return PERMISSION_DENIED_SUBMIT_MESSAGE;
