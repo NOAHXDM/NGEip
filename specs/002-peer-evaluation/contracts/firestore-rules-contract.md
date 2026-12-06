@@ -12,8 +12,8 @@
 | 集合 | Read | Create | Update | Delete |
 |------|------|--------|--------|--------|
 | `evaluationCycles` | 已登入使用者 | Admin only | Admin or 已登入（僅限 `completedAssignments`） | Admin only |
-| `evaluationAssignments` | 相關評核者 or Admin | Admin only | 評核者（自己）or Admin | Admin only |
-| `evaluationForms` | **本人評核者** or Admin（**受評者拒絕讀取**） | 已存在指派的評核者（本人、受評者與週期一致，禁止自評） | Admin 或仍符合指派的評核者本人（僅截止日前、且不可改關聯欄位） | 禁止 |
+| `evaluationAssignments` | 相關評核者 or Admin | Admin only | 評核者（僅經正常提交流程：pending→completed 且同 batch 表單存在）or Admin | Admin only |
+| `evaluationForms` | **本人評核者** or Admin（**受評者拒絕讀取**） | 已存在指派的評核者（本人、受評者與週期一致，禁止自評；表單 ID＝assignmentId、指派須 pending、週期未截止） | Admin 或仍符合指派的評核者本人（僅截止日前、且不可改關聯欄位） | 禁止 |
 | `userAttributeSnapshots` | 本人受評者 or Admin | 評核者（建立預覽）or Admin | 評核者（更新預覽）or Admin | 禁止 |
 
 ---
@@ -46,14 +46,26 @@ match /evaluationAssignments/{assignmentId} {
   // 僅管理者可建立（指派評核關係）
   allow create: if isAdmin();
 
-  // 評核者只能更新自己的任務狀態（pending → completed）
-  // 確保不能更改 evaluatorUid / evaluateeUid / cycleId
+  // 評核者只能透過正常提交流程更新任務狀態（pending → completed，且同 batch 表單存在）
+  // 確保不能更改 evaluatorUid / evaluateeUid / cycleId，也不能異動 status／completedAt 以外欄位
+  // 一般評核者僅能透過正常提交流程完成指派：只能異動 status 與 completedAt、
+  // 只能由 pending 轉為 completed，且寫入後（getAfter）必須存在 ID 等於本指派 ID
+  // 的表單且關聯一致，避免在沒有表單的情況下自行標記完成（#42）。
   allow update: if isAdmin() ||
     (isSignedIn() &&
      resource.data.evaluatorUid == request.auth.uid &&
      request.resource.data.evaluatorUid == resource.data.evaluatorUid &&
      request.resource.data.evaluateeUid == resource.data.evaluateeUid &&
-     request.resource.data.cycleId == resource.data.cycleId);
+     request.resource.data.cycleId == resource.data.cycleId &&
+     request.resource.data.diff(resource.data).affectedKeys()
+       .hasOnly(['status', 'completedAt']) &&
+     resource.data.status == 'pending' &&
+     request.resource.data.status == 'completed' &&
+     existsAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)) &&
+     getAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)).data.assignmentId == assignmentId &&
+     getAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)).data.evaluatorUid == request.auth.uid &&
+     getAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)).data.evaluateeUid == resource.data.evaluateeUid &&
+     getAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)).data.cycleId == resource.data.cycleId);
 
   // 僅管理者可刪除（刪除未提交的指派）
   allow delete: if isAdmin();
@@ -78,10 +90,18 @@ match /evaluationForms/{formId} {
   allow read: if isAdmin() ||
     (isSignedIn() && resource.data.evaluatorUid == request.auth.uid);
 
+  // 建立表單（#42）：表單 ID 固定等於 assignmentId（同一指派只能有一份表單）、
+  // 寫入前指派狀態必須為 pending、且週期尚未截止。
+  // pending 檢查不放進 matchesExistingAssignment：該函式與 update 共用，
+  // 而 completed 後的截止前編輯走 update，放進去會擋掉正常編輯。
   allow create: if isSignedIn() &&
     request.resource.data.assignmentId is string &&
+    formId == request.resource.data.assignmentId &&
     exists(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)) &&
     matchesExistingAssignment(request.resource.data) &&
+    get(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)).data.status == 'pending' &&
+    exists(/databases/$(database)/documents/evaluationCycles/$(request.resource.data.cycleId)) &&
+    get(/databases/$(database)/documents/evaluationCycles/$(request.resource.data.cycleId)).data.deadline > request.time &&
     // 確保 10 道題分數值在合法範圍（1–10）
     isValidScores(request.resource.data.scores) &&
     // 確保整體評價字數在範圍內（20–500 字）
@@ -191,12 +211,24 @@ match /evaluationAssignments/{assignmentId} {
   allow read: if isAdmin() ||
     (isSignedIn() && resource.data.evaluatorUid == request.auth.uid);
   allow create: if isAdmin();
+  // 一般評核者僅能透過正常提交流程完成指派：只能異動 status 與 completedAt、
+  // 只能由 pending 轉為 completed，且寫入後（getAfter）必須存在 ID 等於本指派 ID
+  // 的表單且關聯一致，避免在沒有表單的情況下自行標記完成（#42）。
   allow update: if isAdmin() ||
     (isSignedIn() &&
      resource.data.evaluatorUid == request.auth.uid &&
      request.resource.data.evaluatorUid == resource.data.evaluatorUid &&
      request.resource.data.evaluateeUid == resource.data.evaluateeUid &&
-     request.resource.data.cycleId == resource.data.cycleId);
+     request.resource.data.cycleId == resource.data.cycleId &&
+     request.resource.data.diff(resource.data).affectedKeys()
+       .hasOnly(['status', 'completedAt']) &&
+     resource.data.status == 'pending' &&
+     request.resource.data.status == 'completed' &&
+     existsAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)) &&
+     getAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)).data.assignmentId == assignmentId &&
+     getAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)).data.evaluatorUid == request.auth.uid &&
+     getAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)).data.evaluateeUid == resource.data.evaluateeUid &&
+     getAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)).data.cycleId == resource.data.cycleId);
   allow delete: if isAdmin();
 }
 
@@ -215,10 +247,18 @@ match /evaluationForms/{formId} {
   allow read: if isAdmin() ||
     (isSignedIn() && resource.data.evaluatorUid == request.auth.uid);
 
+  // 建立表單（#42）：表單 ID 固定等於 assignmentId（同一指派只能有一份表單）、
+  // 寫入前指派狀態必須為 pending、且週期尚未截止。
+  // pending 檢查不放進 matchesExistingAssignment：該函式與 update 共用，
+  // 而 completed 後的截止前編輯走 update，放進去會擋掉正常編輯。
   allow create: if isSignedIn() &&
     request.resource.data.assignmentId is string &&
+    formId == request.resource.data.assignmentId &&
     exists(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)) &&
     matchesExistingAssignment(request.resource.data) &&
+    get(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)).data.status == 'pending' &&
+    exists(/databases/$(database)/documents/evaluationCycles/$(request.resource.data.cycleId)) &&
+    get(/databases/$(database)/documents/evaluationCycles/$(request.resource.data.cycleId)).data.deadline > request.time &&
     // 確保 10 道題分數值在合法範圍（1–10）
     isValidScores(request.resource.data.scores) &&
     // 確保整體評價字數在範圍內（20–500 字）
@@ -293,3 +333,11 @@ match /userAttributeSnapshots/{snapshotId} {
 - 缺失／已刪除或關聯不一致的歷史指派將阻止一般使用者修改對應表單；管理者可維護歷史資料，不自動補造指派。
 - 本次只收緊表單與指派關聯，不更改新建表單的截止日／指派狀態政策、計數與快照 Rules。
 - 發布時需包含 `firestore.rules`，建議先部署 Rules 再前端；只部署 Hosting 不會生效。Hosting rollback 不會回復 Rules，前端回復時仍保留本權限修正。
+
+## 2026-12-06 重複提交／截止日／指派收斂修正（#42）
+
+- `evaluationForms` create 新增三項檢查：表單文件 ID 必須等於 `assignmentId`（同一指派至多一份表單）、寫入前指派狀態必須為 `pending`、週期 `deadline` 必須晚於 `request.time`。`EvaluationFormService.submitForm` 的新建路徑同步改用 `assignmentId` 作為文件 ID（不再 auto-id）。
+- `evaluationAssignments` 一般評核者 update 收斂為：僅可異動 `status`／`completedAt`、僅 `pending → completed`，且 `getAfter()` 顯示 ID 等於指派 ID 的表單存在且關聯一致——即只能透過與表單建立同 batch 的正常提交流程完成，無法單獨竄改狀態或計數相關欄位。
+- 歷史相容性：ID 限制僅加於 create，update 不檢查文件 ID；既有隨機 ID 表單的讀取與截止前編輯不受影響，不需遷移。服務的 completed 編輯路徑維持以欄位查詢既有表單、再依其既有 ID 更新。
+- 驗證：`firestore-rules.spec.ts` 新增第二份表單被拒、重複提交被拒、截止後建立被拒、指派狀態竄改（無表單標 completed／completed 改回 pending／標 overdue／異動其他欄位）被拒案例，以及完整 batch 正常提交成功案例；`us2-integration.spec.ts` 同步改為 batch 模擬並反轉舊有「Rules 不檢查截止日」案例。
+- 發布順序：先部署 Firestore Rules、後部署 Hosting。

@@ -539,12 +539,24 @@ service cloud.firestore {
 
       allow create: if isAdmin();
 
+      // 一般評核者僅能透過正常提交流程完成指派：只能異動 status 與 completedAt、
+      // 只能由 pending 轉為 completed，且寫入後（getAfter）必須存在 ID 等於本指派 ID
+      // 的表單且關聯一致，避免在沒有表單的情況下自行標記完成（#42）。
       allow update: if isAdmin() ||
         (isSignedIn() &&
          resource.data.evaluatorUid == request.auth.uid &&
          request.resource.data.evaluatorUid == resource.data.evaluatorUid &&
          request.resource.data.evaluateeUid == resource.data.evaluateeUid &&
-         request.resource.data.cycleId == resource.data.cycleId);
+         request.resource.data.cycleId == resource.data.cycleId &&
+         request.resource.data.diff(resource.data).affectedKeys()
+           .hasOnly(['status', 'completedAt']) &&
+         resource.data.status == 'pending' &&
+         request.resource.data.status == 'completed' &&
+         existsAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)) &&
+         getAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)).data.assignmentId == assignmentId &&
+         getAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)).data.evaluatorUid == request.auth.uid &&
+         getAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)).data.evaluateeUid == resource.data.evaluateeUid &&
+         getAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)).data.cycleId == resource.data.cycleId);
 
       allow delete: if isAdmin();
     }
@@ -566,10 +578,18 @@ service cloud.firestore {
       allow read: if isAdmin() ||
         (isSignedIn() && resource.data.evaluatorUid == request.auth.uid);
 
+      // 建立表單（#42）：表單 ID 固定等於 assignmentId（同一指派只能有一份表單）、
+      // 寫入前指派狀態必須為 pending、且週期尚未截止。
+      // pending 檢查不放進 matchesExistingAssignment：該函式與 update 共用，
+      // 而 completed 後的截止前編輯走 update，放進去會擋掉正常編輯。
       allow create: if isSignedIn() &&
         request.resource.data.assignmentId is string &&
+        formId == request.resource.data.assignmentId &&
         exists(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)) &&
         matchesExistingAssignment(request.resource.data) &&
+        get(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)).data.status == 'pending' &&
+        exists(/databases/$(database)/documents/evaluationCycles/$(request.resource.data.cycleId)) &&
+        get(/databases/$(database)/documents/evaluationCycles/$(request.resource.data.cycleId)).data.deadline > request.time &&
         // 確保 10 道題分數值在合法範圍（1–10）
         isValidEvaluationScores(request.resource.data.scores) &&
         // 確保整體評價字數在範圍內（20–500 字）

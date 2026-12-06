@@ -12,7 +12,8 @@
  *         b. completed → 更新既有表單（截止日前可編輯）
  *         c. overdue   → 拒絕提交
  *      3. Firestore Batch Write：
- *         a. evaluationForms/{auto-id or existing-id} 建立或更新表單文件
+ *         a. evaluationForms/{assignmentId or existing-id} 建立或更新表單文件
+ *            （新建表單 ID 固定為 assignmentId，同一指派只能有一份，見 #42）
  *         b. userAttributeSnapshots/{cycleId}_{evaluateeUid}
  *                                                   arrayUnion overallComment、
  *                                                   更新預覽屬性、increment validEvaluatorCount
@@ -117,11 +118,6 @@ export class EvaluationFormService {
   /** 取得指定路徑的 DocumentReference */
   protected firestoreDocRef(path: string, ...segments: string[]): DocumentReference<DocumentData> {
     return doc(this.firestore, path, ...segments);
-  }
-
-  /** 取得新文件的自動 ID DocumentReference（用於 evaluationForms auto-id）*/
-  protected firestoreNewDocRef(collRef: CollectionReference<DocumentData>): DocumentReference<DocumentData> {
-    return doc(collRef);
   }
 
   /** 取得指定路徑的 CollectionReference */
@@ -449,9 +445,8 @@ export class EvaluationFormService {
       throw new Error(`不支援的考評指派狀態：${assignment.status}`);
     }
 
-    // 4b. pending：建立 evaluationForms 文件（auto-id）
-    const formsColRef = this.firestoreCollectionRef(FORMS_COLLECTION);
-    const formRef = this.firestoreNewDocRef(formsColRef);
+    // 4b. pending：建立 evaluationForms 文件（ID 固定為 assignmentId，#42）
+    const formRef = this.firestoreDocRef(FORMS_COLLECTION, assignmentId);
 
     batch.set(formRef, {
       id: formRef.id,
