@@ -633,11 +633,11 @@ service cloud.firestore {
     // 指派 completed 已由 #42 與表單雙向綁定（新提交必有表單），足以證明
     // 評核者對此受評者確有合法提交。
     function evaluatorAssignmentCompleted(assignmentId, evaluateeUid, cycleId) {
-      return exists(/databases/$(database)/documents/evaluationAssignments/$(assignmentId)) &&
-        get(/databases/$(database)/documents/evaluationAssignments/$(assignmentId)).data.evaluatorUid == request.auth.uid &&
-        get(/databases/$(database)/documents/evaluationAssignments/$(assignmentId)).data.evaluateeUid == evaluateeUid &&
-        get(/databases/$(database)/documents/evaluationAssignments/$(assignmentId)).data.cycleId == cycleId &&
-        get(/databases/$(database)/documents/evaluationAssignments/$(assignmentId)).data.status == 'completed';
+      let assignment = get(/databases/$(database)/documents/evaluationAssignments/$(assignmentId)).data;
+      return assignment.evaluatorUid == request.auth.uid &&
+        assignment.evaluateeUid == evaluateeUid &&
+        assignment.cycleId == cycleId &&
+        assignment.status == 'completed';
     }
 
     // 週期未截止（與表單建立／更新的截止檢查一致；形狀 (a) 已由同 batch 表單建立繼承此限制）

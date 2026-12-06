@@ -370,3 +370,4 @@ match /userAttributeSnapshots/{snapshotId} {
   - 存取上限：完整首次提交 batch（表單＋快照＋指派）由整合案例 12d 實測通過，同路徑存取於單次請求評估內去重，遠低於 batch 20 次上限。
   無指派或無表單者不得再建立或竄改任何人的 preview 快照（含灌入 overallComments 假評語）。
 - 殘留（已知且接受）：合法評核者在自己合法的編輯寫入中仍可扭曲 preview 屬性數值（Rules 無法重算跨評核者平均）；最終結果於關閉週期時由表單重算，不受 preview 竄改影響（無表單者例外，其 final 沿用 preview 值，但該等使用者本無任何合法提交）。
+- 相容前提：快照綁定的路徑推導要求指派 ID 維持複合鍵格式 {evaluatorUid}_{cycleId}_{evaluateeUid}（指派建立一律經 EvaluationAssignmentService.buildAssignmentKey，格式自功能上線以來未變）；#42 前的隨機 ID 僅存在於表單文件，已由形狀 (b) 只驗指派的設計涵蓋。

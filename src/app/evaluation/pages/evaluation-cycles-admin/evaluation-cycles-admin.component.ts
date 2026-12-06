@@ -269,28 +269,37 @@ export class EvaluationCyclesAdminComponent {
 
   /** 計數查詢進行中（避免同一週期重複發出查詢） */
   private readonly countLoading = new Set<string>();
+  /** 查詢進行中又收到新排放的週期：查詢完成後補查一次，避免數字停在舊值 */
+  private readonly countRecheck = new Set<string>();
 
   constructor() {
-    // 每個週期只查一次（含 closed：其計數不再變動，查一次即可正確顯示）。
     this.cycles$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((cycles) => {
       for (const cycle of cycles) {
         // 只快取 closed 週期（計數不再變動）；active 週期每次排放都重查，避免數字過期。
         if (cycle.status === 'closed' && this.completedCounts().has(cycle.id)) continue;
-        if (this.countLoading.has(cycle.id)) continue;
-        this.countLoading.add(cycle.id);
-        void this.cycleService
-          .getCompletedAssignmentCount(cycle.id)
-          .then((count) => {
-            this.completedCounts.update((m) => new Map(m).set(cycle.id, count));
-          })
-          .catch((err) => {
-            console.error(`載入「${cycle.name}」已完成數失敗：`, err);
-          })
-          .finally(() => {
-            this.countLoading.delete(cycle.id);
-          });
+        if (this.countLoading.has(cycle.id)) {
+          this.countRecheck.add(cycle.id);
+          continue;
+        }
+        this.loadCompletedCount(cycle);
       }
     });
+  }
+
+  private loadCompletedCount(cycle: EvaluationCycle): void {
+    this.countLoading.add(cycle.id);
+    void this.cycleService
+      .getCompletedAssignmentCount(cycle.id)
+      .then((count) => {
+        this.completedCounts.update((m) => new Map(m).set(cycle.id, count));
+      })
+      .catch((err) => {
+        console.error(`載入「${cycle.name}」已完成數失敗：`, err);
+      })
+      .finally(() => {
+        this.countLoading.delete(cycle.id);
+        if (this.countRecheck.delete(cycle.id)) this.loadCompletedCount(cycle);
+      });
   }
 
   statusOf(cycle: EvaluationCycle) {
