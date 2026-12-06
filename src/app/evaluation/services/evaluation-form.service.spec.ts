@@ -29,7 +29,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { Timestamp } from 'firebase/firestore';
-import { Firestore, FieldValue } from '@angular/fire/firestore';
+import { Firestore, FieldValue, DocumentReference } from '@angular/fire/firestore';
 import { Auth } from '@angular/fire/auth';
 
 import { EvaluationFormService } from './evaluation-form.service';
@@ -45,9 +45,9 @@ const MOCK_CYCLE_ID = 'mock-cycle-id-001';
 const MOCK_ASSIGNMENT_ID = `${MOCK_EVALUATOR_UID}_${MOCK_CYCLE_ID}_${MOCK_EVALUATEE_UID}`;
 
 /** 依 firestoreDocRef(path, ...segments) 呼叫產生對應的假 DocumentReference */
-function makeMockDocRef(path: string, ...segments: string[]) {
+function makeMockDocRef(path: string, ...segments: string[]): Pick<DocumentReference, 'id' | 'path'> {
   const id = segments.length > 0 ? segments[segments.length - 1] : path;
-  return { id, path: [path, ...segments].join('/') } as any;
+  return { id, path: [path, ...segments].join('/') };
 }
 
 /** 模擬 CollectionReference */
