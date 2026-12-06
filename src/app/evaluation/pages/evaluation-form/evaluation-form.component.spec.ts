@@ -25,12 +25,18 @@ describe('EvaluationFormComponent.submit（#51／#54）', () => {
   let submitForm: jasmine.Spy;
   /** snackBar action 被點擊時要發出的事件來源；預設不發出（不觸發 reload） */
   let actionSource: Observable<void> = EMPTY;
+  /** 元件呼叫 snackBarRef.onAction() 的次數（驗證回傳值有被使用、且只訂閱一次） */
+  let onActionCallCount = 0;
 
   function createComponent(): EvaluationFormComponent {
     actionSource = EMPTY;
-    snackBarOpen = jasmine
-      .createSpy('open')
-      .and.returnValue({ onAction: () => actionSource });
+    onActionCallCount = 0;
+    snackBarOpen = jasmine.createSpy('open').and.returnValue({
+      onAction: () => {
+        onActionCallCount++;
+        return actionSource;
+      },
+    });
     submitForm = jasmine.createSpy('submitForm');
 
     TestBed.configureTestingModule({
@@ -63,6 +69,11 @@ describe('EvaluationFormComponent.submit（#51／#54）', () => {
     return component;
   }
 
+  /** 攔截 protected reloadPage（元件刻意留的測試 seam），避免測試真的重整頁面；強轉集中於此一處 */
+  function spyOnReloadPage(component: EvaluationFormComponent): jasmine.Spy {
+    return spyOn(component as unknown as { reloadPage: () => void }, 'reloadPage');
+  }
+
   /** 模擬 FirestoreError：Error 子類，帶 code 屬性 */
   function firestoreError(code: string, message: string): Error & { code: string } {
     const err = new Error(message) as Error & { code: string };
@@ -87,15 +98,14 @@ describe('EvaluationFormComponent.submit（#51／#54）', () => {
         panelClass: ['snack-error'],
       },
     );
+    // snackBar.open 的回傳值有被使用，且 onAction 只訂閱一次
+    expect(onActionCallCount).toBe(1);
   });
 
   it('permission-denied 的 snackBar action 被點擊 → 重新整理頁面', async () => {
     const component = createComponent();
     actionSource = of(undefined);
-    const reloadSpy = spyOn(
-      component as unknown as { reloadPage: () => void },
-      'reloadPage',
-    );
+    const reloadSpy = spyOnReloadPage(component);
     submitForm.and.rejectWith(
       firestoreError('permission-denied', 'Missing or insufficient permissions.'),
     );
@@ -105,17 +115,15 @@ describe('EvaluationFormComponent.submit（#51／#54）', () => {
     expect(reloadSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('一般錯誤的 snackBar action 被點擊 → 不重新整理頁面', async () => {
+  it('一般錯誤 → 不訂閱 snackBar action，點擊也不重新整理頁面', async () => {
     const component = createComponent();
     actionSource = of(undefined);
-    const reloadSpy = spyOn(
-      component as unknown as { reloadPage: () => void },
-      'reloadPage',
-    );
+    const reloadSpy = spyOnReloadPage(component);
     submitForm.and.rejectWith(new Error('此考評指派已逾期，無法提交或修改'));
 
     await component.submit();
 
+    expect(onActionCallCount).toBe(0);
     expect(reloadSpy).not.toHaveBeenCalled();
   });
 

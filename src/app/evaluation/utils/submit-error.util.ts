@@ -67,12 +67,17 @@ export function isPermissionDeniedError(error: unknown): boolean {
  *   評語字數、極端分數說明、未登入、指派不一致／逾期等）
  * - 非 Error 或訊息為空 → 通用文字
  */
+/** 非 permission-denied 錯誤的訊息：原訊息透傳，無可用訊息時回通用文字 */
+function passthroughSubmitErrorMessage(error: unknown): string {
+  const message = errorMessageText(error);
+  return message ? message : GENERIC_SUBMIT_ERROR_MESSAGE;
+}
+
 export function evaluationSubmitErrorMessage(error: unknown): string {
   if (isPermissionDeniedError(error)) {
     return PERMISSION_DENIED_SUBMIT_MESSAGE;
   }
-  const message = errorMessageText(error);
-  return message ? message : GENERIC_SUBMIT_ERROR_MESSAGE;
+  return passthroughSubmitErrorMessage(error);
 }
 
 /** 一般提交錯誤的 snackBar 顯示時間（與 #51 前元件既有行為相同） */
@@ -93,12 +98,6 @@ export const RELOAD_ACTION_LABEL = '重新整理';
 /** 「關閉」action 的按鈕文字（與 SubmitErrorAction 的 dismiss 對應） */
 export const DISMISS_ACTION_LABEL = '關閉';
 
-/** action 種類 → 按鈕文字的對應，確保 label 與 action 永遠一致 */
-const ACTION_LABELS: Record<SubmitErrorAction, string> = {
-  dismiss: DISMISS_ACTION_LABEL,
-  reload: RELOAD_ACTION_LABEL,
-};
-
 /** 提交錯誤 snackBar 的完整呈現設定（訊息、action 與顯示時間），供元件直接套用 */
 export interface SubmitErrorPresentation {
   message: string;
@@ -114,6 +113,9 @@ export interface SubmitErrorPresentation {
  *   注意：重新整理會遺失填寫中的分數與評語（無草稿保存）；但遭 Rules 拒絕時
  *   舊頁面本就無法完成提交，內容無論如何都需於重整後重新填寫，且 snackBar
  *   顯示期間頁面內容仍可見、可先複製評語，故不另加確認步驟。
+ *   已知限制：permission-denied 也可能是真正的權限不足（週期已截止、指派狀態
+ *   已變等），目前無法與「舊版頁面被新 Rules 拒絕」區分，文案以「可能」措辭
+ *   因應；日後若有可比對的前端版本資訊，再收斂 reload action 的出現條件。
  * - 其他錯誤 → 原訊息＋「關閉」action＋一般顯示時間（6 秒），行為與既往相同；
  *   不提供重新整理 action，因重整對一般錯誤無助於解題且同樣會遺失輸入。
  */
@@ -123,14 +125,15 @@ export function evaluationSubmitErrorPresentation(
   if (isPermissionDeniedError(error)) {
     return {
       message: PERMISSION_DENIED_SUBMIT_MESSAGE,
-      actionLabel: ACTION_LABELS.reload,
+      actionLabel: RELOAD_ACTION_LABEL,
       action: 'reload',
       durationMs: PERMISSION_DENIED_SUBMIT_DURATION_MS,
     };
   }
   return {
-    message: evaluationSubmitErrorMessage(error),
-    actionLabel: ACTION_LABELS.dismiss,
+    // 已確認非 permission-denied，直接走透傳分支，不重複分類判斷
+    message: passthroughSubmitErrorMessage(error),
+    actionLabel: DISMISS_ACTION_LABEL,
     action: 'dismiss',
     durationMs: SUBMIT_ERROR_DURATION_MS,
   };

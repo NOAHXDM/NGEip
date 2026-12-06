@@ -122,7 +122,6 @@ describe('submit-error.util（issue #51）', () => {
       expect(PERMISSION_DENIED_SUBMIT_MESSAGE).toContain('可先複製已填寫的評語');
     });
 
-
     it('permission-denied → 重新整理提示＋「重新整理」action＋加長顯示', () => {
       const presentation = evaluationSubmitErrorPresentation(
         firestoreError('permission-denied', 'Missing or insufficient permissions.'),
