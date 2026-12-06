@@ -40,18 +40,22 @@ function errorMessageText(error: unknown): string {
 /**
  * 是否為 Firestore／Firebase 的 permission-denied 錯誤。
  *
- * 辨識方式（任一成立即是）：
+ * 辨識方式：
  *  1. code 為 'permission-denied'（FirestoreError 的標準 code）
  *  2. code 為 'firestore/permission-denied'（帶服務前綴的形式）
- *  3. message 含 'Missing or insufficient permissions'（錯誤被包裝、code 遺失時的後備；
- *     此為英文子字串比對，SDK 訊息改版或在地化時會失效，屆時退化為原訊息透傳、
- *     不會誤判，故 code 始終為主要判斷）
+ *  3. code 缺失時，message 含 'Missing or insufficient permissions'
+ *     （錯誤被包裝、code 遺失時的後備；此為英文子字串比對，SDK 訊息改版或
+ *     在地化時會失效，屆時退化為原訊息透傳、不會誤判，故 code 始終為主要判斷；
+ *     已有其他 code 的錯誤一律以 code 為準，不採 message 比對）
  */
 export function isPermissionDeniedError(error: unknown): boolean {
   const code = errorCode(error);
   if (code === 'permission-denied' || code === 'firestore/permission-denied') {
     return true;
   }
+  // message 後備僅在 code 缺失時採用：已有其他 code 的錯誤以 code 為準，
+  // 避免自訂／第三方錯誤因訊息恰含 SDK 原文而被誤判
+  if (code !== '') return false;
   return errorMessageText(error).includes('Missing or insufficient permissions');
 }
 

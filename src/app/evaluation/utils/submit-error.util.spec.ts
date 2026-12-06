@@ -38,6 +38,14 @@ describe('submit-error.util（issue #51）', () => {
       ).toBeTrue();
     });
 
+    it('已有其他 code 時以 code 為準，message 含 SDK 原文也不誤判 → false', () => {
+      expect(
+        isPermissionDeniedError(
+          firestoreError('unavailable', 'Missing or insufficient permissions.'),
+        ),
+      ).toBeFalse();
+    });
+
     it('其他 Firebase code → false', () => {
       expect(
         isPermissionDeniedError(firestoreError('unavailable', 'The service is unavailable.')),
@@ -89,7 +97,7 @@ describe('submit-error.util（issue #51）', () => {
       ).toBe('The service is unavailable.');
     });
 
-    it('非 Error 但帶字串 message 的物件 → 透傳該 message（PR #53 複審第 1 點，明訂此行為）', () => {
+    it('非 Error 但帶字串 message 的物件 → 透傳該 message', () => {
       expect(evaluationSubmitErrorMessage({ message: '自訂錯誤訊息' })).toBe('自訂錯誤訊息');
       expect(evaluationSubmitErrorMessage({ message: 42 })).toBe(GENERIC_SUBMIT_ERROR_MESSAGE);
     });

@@ -10,7 +10,7 @@ import { EvaluationCycleService } from '../../services/evaluation-cycle.service'
 import { PERMISSION_DENIED_SUBMIT_MESSAGE } from '../../utils/submit-error.util';
 
 /**
- * 元件層測試（issue #51／PR #53 複審第 3 點）：
+ * 元件層測試（issue #51）：
  * 只驗證 submit() 的 catch 有正確套用 submit-error.util 的訊息映射，
  * 不渲染模板（不呼叫 detectChanges，避免觸發 ngOnInit 的資料載入）。
  */
