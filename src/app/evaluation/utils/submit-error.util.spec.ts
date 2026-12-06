@@ -89,6 +89,11 @@ describe('submit-error.util（issue #51）', () => {
       ).toBe('The service is unavailable.');
     });
 
+    it('非 Error 但帶字串 message 的物件 → 透傳該 message（PR #53 複審第 1 點，明訂此行為）', () => {
+      expect(evaluationSubmitErrorMessage({ message: '自訂錯誤訊息' })).toBe('自訂錯誤訊息');
+      expect(evaluationSubmitErrorMessage({ message: 42 })).toBe(GENERIC_SUBMIT_ERROR_MESSAGE);
+    });
+
     it('非 Error／訊息為空 → 通用文字', () => {
       expect(evaluationSubmitErrorMessage(null)).toBe(GENERIC_SUBMIT_ERROR_MESSAGE);
       expect(evaluationSubmitErrorMessage('boom')).toBe(GENERIC_SUBMIT_ERROR_MESSAGE);

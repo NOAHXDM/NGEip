@@ -1,0 +1,86 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Firestore } from '@angular/fire/firestore';
+import { MatSnackBar } from '@angular/material/snack-bar';
+
+import { EvaluationFormComponent } from './evaluation-form.component';
+import { EvaluationFormService } from '../../services/evaluation-form.service';
+import { EvaluationCycleService } from '../../services/evaluation-cycle.service';
+import { PERMISSION_DENIED_SUBMIT_MESSAGE } from '../../utils/submit-error.util';
+
+/**
+ * 元件層測試（issue #51／PR #53 複審第 3 點）：
+ * 只驗證 submit() 的 catch 有正確套用 submit-error.util 的訊息映射，
+ * 不渲染模板（不呼叫 detectChanges，避免觸發 ngOnInit 的資料載入）。
+ */
+describe('EvaluationFormComponent.submit（#51）', () => {
+  let snackBarOpen: jasmine.Spy;
+  let submitForm: jasmine.Spy;
+
+  function createComponent(): EvaluationFormComponent {
+    snackBarOpen = jasmine.createSpy('open');
+    submitForm = jasmine.createSpy('submitForm');
+
+    TestBed.configureTestingModule({
+      imports: [EvaluationFormComponent],
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { params: { assignmentId: 'assignment-1' } } },
+        },
+        { provide: Router, useValue: { navigate: jasmine.createSpy('navigate') } },
+        { provide: Firestore, useValue: {} },
+        { provide: EvaluationFormService, useValue: { submitForm } },
+        { provide: EvaluationCycleService, useValue: {} },
+        { provide: MatSnackBar, useValue: { open: snackBarOpen } },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(EvaluationFormComponent);
+    const component = fixture.componentInstance;
+    component.assignment.set({
+      id: 'assignment-1',
+      cycleId: 'cycle-1',
+      evaluatorUid: 'evaluator-1',
+      evaluateeUid: 'evaluatee-1',
+      status: 'pending',
+    } as never);
+    // 評語滿 20 字、分數預設全 5 分（無極端值）→ 表單合法可提交
+    component.overallComment.set('整體表現穩定可靠，溝通清楚且能按時交付成果。');
+    return component;
+  }
+
+  /** 模擬 FirestoreError：Error 子類，帶 code 屬性 */
+  function firestoreError(code: string, message: string): Error & { code: string } {
+    const err = new Error(message) as Error & { code: string };
+    err.name = 'FirebaseError';
+    err.code = code;
+    return err;
+  }
+
+  it('submitForm 遭 permission-denied 拒絕 → snackBar 顯示重新整理提示，而非 SDK 原文', async () => {
+    const component = createComponent();
+    submitForm.and.rejectWith(
+      firestoreError('permission-denied', 'Missing or insufficient permissions.'),
+    );
+
+    await component.submit();
+
+    expect(snackBarOpen).toHaveBeenCalledWith(PERMISSION_DENIED_SUBMIT_MESSAGE, '關閉', {
+      duration: 6000,
+      panelClass: ['snack-error'],
+    });
+  });
+
+  it('submitForm 拋 service 驗證錯誤 → snackBar 透傳原中文訊息', async () => {
+    const component = createComponent();
+    submitForm.and.rejectWith(new Error('此考評指派已逾期，無法提交或修改'));
+
+    await component.submit();
+
+    expect(snackBarOpen).toHaveBeenCalledWith('此考評指派已逾期，無法提交或修改', '關閉', {
+      duration: 6000,
+      panelClass: ['snack-error'],
+    });
+  });
+});
