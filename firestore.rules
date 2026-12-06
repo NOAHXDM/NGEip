@@ -522,14 +522,12 @@ service cloud.firestore {
 
     // 考核週期：所有已登入使用者可讀，僅管理者可寫
     // 隨機快選儲存時，管理者可在 transaction 中更新 totalAssignments。
-    // 例外：一般使用者提交考評時可遞增 completedAssignments（原子性加一）
     match /evaluationCycles/{cycleId} {
       allow read: if isSignedIn();
       allow create, delete: if isAdmin();
-      allow update: if isAdmin() ||
-        (isSignedIn() &&
-         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completedAssignments']) &&
-         request.resource.data.completedAssignments == resource.data.completedAssignments + 1);
+      // completedAssignments 不再由提交流程維護（#50）：完成數一律由
+      // evaluationAssignments 的 status 即時計算，週期文件僅管理者可寫。
+      allow update: if isAdmin();
     }
 
     // 評核指派：評核者讀自己的指派 or 管理者；隨機快選與手動建立/刪除僅管理者；更新評核者自己 or 管理者
@@ -627,25 +625,84 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // 快照綁定（#50）：評核者寫入快照必須對應該受評者的一筆表單。
+    // 指派 ID 格式為 {evaluatorUid}_{cycleId}_{evaluateeUid}，表單 ID 與指派 ID 相同（#42），
+    // 故可由 auth.uid 與快照的 cycleId／userId 推導表單與指派路徑。
+    // 已存在（get）：本人的指派已為 completed（編輯／評語清理寫入用）。
+    // 僅驗指派而不驗表單：#42 前的歷史表單可能為隨機 ID，無法由複合鍵推導；
+    // 指派 completed 已由 #42 與表單雙向綁定（新提交必有表單），足以證明
+    // 評核者對此受評者確有合法提交。
+    function evaluatorAssignmentCompleted(assignmentId, evaluateeUid, cycleId) {
+      let assignment = get(/databases/$(database)/documents/evaluationAssignments/$(assignmentId)).data;
+      return assignment.evaluatorUid == request.auth.uid &&
+        assignment.evaluateeUid == evaluateeUid &&
+        assignment.cycleId == cycleId &&
+        assignment.status == 'completed';
+    }
+
+    // 週期未截止（與表單建立／更新的截止檢查一致；形狀 (a) 已由同 batch 表單建立繼承此限制）
+    function cycleBeforeDeadline(cycleId) {
+      return get(/databases/$(database)/documents/evaluationCycles/$(cycleId)).data.deadline > request.time;
+    }
+
+    // 同 batch 寫入後（getAfter）：表單於本 batch 新建（寫入前不存在）且指派已轉 completed
+    // （首次提交寫入用）。必須要求表單寫入前不存在，否則已完成者可單獨重送計數 +1：
+    // 對未異動的文件，getAfter 會直接回傳既有狀態，無法區分「同 batch 建立」與「先前已存在」。
+    function completedFormExistsAfter(assignmentId, evaluateeUid, cycleId) {
+      return !exists(/databases/$(database)/documents/evaluationForms/$(assignmentId)) &&
+        existsAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)) &&
+        getAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)).data.evaluatorUid == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)).data.evaluateeUid == evaluateeUid &&
+        getAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)).data.cycleId == cycleId &&
+        existsAfter(/databases/$(database)/documents/evaluationAssignments/$(assignmentId)) &&
+        getAfter(/databases/$(database)/documents/evaluationAssignments/$(assignmentId)).data.status == 'completed';
+    }
+
     // 使用者屬性快照：受評者讀自己 or 管理者；寫入限管理者或評核者（僅 preview 狀態）
     match /userAttributeSnapshots/{snapshotId} {
       allow read: if isAdmin() ||
         (isSignedIn() && resource.data.userId == request.auth.uid);
 
-      // 管理者可隨時建立；評核者只能建立 preview 狀態（不能建立自己的快照）
+      // 管理者可隨時建立；評核者僅得在下列情況建立 preview 快照（#50）：
+      //  (a) 首次提交的同一 batch（表單／指派以 getAfter 綁定，且表單提交前不存在，
+      //      否則已完成者可反覆送出 +1 灌水），且 validEvaluatorCount == 1
+      //  (b) 已有本人 completed 指派但快照缺失（歷史資料）時，不帶計數欄位補建；須在截止日前
       allow create: if isAdmin() ||
         (isSignedIn() &&
          request.resource.data.status == 'preview' &&
-         request.resource.data.userId != request.auth.uid);
+         request.resource.data.userId != request.auth.uid &&
+         snapshotId == request.resource.data.cycleId + '_' + request.resource.data.userId &&
+         request.resource.data.keys().hasOnly(['cycleId', 'userId', 'status', 'computedAt', 'attributes', 'totalScore', 'rawAttributes', 'rawTotalScore', 'careerArchetypes', 'validEvaluatorCount', 'overallComments', 'feedbackInsights']) &&
+         (
+           (request.resource.data.validEvaluatorCount == 1 &&
+            completedFormExistsAfter(request.auth.uid + '_' + request.resource.data.cycleId + '_' + request.resource.data.userId, request.resource.data.userId, request.resource.data.cycleId)) ||
+           (!request.resource.data.keys().hasAny(['validEvaluatorCount']) &&
+            evaluatorAssignmentCompleted(request.auth.uid + '_' + request.resource.data.cycleId + '_' + request.resource.data.userId, request.resource.data.userId, request.resource.data.cycleId) &&
+            cycleBeforeDeadline(request.resource.data.cycleId))
+         ));
 
-      // 管理者可隨時更新；評核者只能更新 preview → preview（不能升格為 final，不能更換受評者或週期）
+      // 管理者可隨時更新；評核者限 preview → preview、欄位白名單內，且符合下列其一（#50）：
+      //  (a) 首次提交同 batch：validEvaluatorCount 恰好 +1，表單於同 batch 新建
+      //      （提交前不存在，否則已完成者可反覆 +1 灌水），且指派於同 batch 轉 completed
+      //  (b) 編輯或評語清理：不異動 validEvaluatorCount，且本人指派已為 completed；須在截止日前
       allow update: if isAdmin() ||
         (isSignedIn() &&
          resource.data.status == 'preview' &&
          request.resource.data.status == 'preview' &&
          request.resource.data.userId == resource.data.userId &&
          request.resource.data.cycleId == resource.data.cycleId &&
-         resource.data.userId != request.auth.uid);
+         resource.data.userId != request.auth.uid &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['computedAt', 'attributes', 'totalScore', 'rawAttributes', 'rawTotalScore', 'careerArchetypes', 'validEvaluatorCount', 'overallComments', 'feedbackInsights']) &&
+         (
+           (((('validEvaluatorCount' in resource.data) &&
+              request.resource.data.validEvaluatorCount == resource.data.validEvaluatorCount + 1) ||
+             (!('validEvaluatorCount' in resource.data) &&
+              request.resource.data.validEvaluatorCount == 1)) &&
+            completedFormExistsAfter(request.auth.uid + '_' + resource.data.cycleId + '_' + resource.data.userId, resource.data.userId, resource.data.cycleId)) ||
+           (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['validEvaluatorCount']) &&
+            evaluatorAssignmentCompleted(request.auth.uid + '_' + resource.data.cycleId + '_' + resource.data.userId, resource.data.userId, resource.data.cycleId) &&
+            cycleBeforeDeadline(resource.data.cycleId))
+         ));
 
       // 禁止刪除（歷史快照永久保留）
       allow delete: if false;

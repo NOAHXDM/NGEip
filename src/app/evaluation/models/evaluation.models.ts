@@ -39,6 +39,11 @@ export interface EvaluationCycle {
   deadline: Timestamp;
   status: CycleStatus;
   totalAssignments: number;
+  /**
+   * @deprecated #50 起不再維護：提交流程不再遞增此欄位，完成數改以
+   * evaluationAssignments 的 status 即時計算（EvaluationCycleService.getCompletedAssignmentCount）。
+   * 欄位保留僅為相容既有文件，勿再以此值呈現或決策。
+   */
   completedAssignments: number;
   createdBy: string;
   createdAt: Timestamp;

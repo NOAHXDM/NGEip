@@ -34,6 +34,7 @@ describe('EvaluationOverviewAdminComponent', () => {
           provide: EvaluationCycleService,
           useValue: {
             getCycles: () => cycles$,
+            getCompletedAssignmentCount: () => Promise.resolve(1),
             recalculateRawScores: jasmine.createSpy().and.resolveTo(),
           },
         },

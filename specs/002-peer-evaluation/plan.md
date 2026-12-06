@@ -401,3 +401,8 @@ private ensureInsightsAutoScroll(): void {
 ### 2026-11-07：表單指派一致性
 
 `evaluationForms` 建立與一般評核者更新必須對應既有 `evaluationAssignments/{assignmentId}`，並核對評核者為登入者、受評者與週期一致且非自評。服務在建立 batch 前提供一致性錯誤；Rules 為最終權限檢查。管理者更新權限保留。完整條件與歷史資料影響見 [Rules 契約](contracts/firestore-rules-contract.md)。
+
+### 2026-12-06：計數與快照綁定（#50）
+
+`evaluationCycles.completedAssignments` 改由 `evaluationAssignments` 的 status 即時計算（Rules 移除一般使用者 +1 例外）；`userAttributeSnapshots` 評核者寫入改為與表單／指派綁定並加欄位白名單。代價：每次快照寫入額外約 2–4 次文件讀取（同路徑存取於單次請求內去重），管理端開啟清單時每週期一次 count 查詢。完整條件見 [Rules 契約](contracts/firestore-rules-contract.md) 的 #50 決議段。
+- `EvaluationCycle.completedAssignments` 欄位移除時機：待所有 #50 上線前建立的週期皆已 closed、且確認無任何程式碼讀取後，另開清理 PR 移除（model 欄位、createCycle 寫入與測試 fixture）。週期 create 規則為管理者專屬且未要求該欄位，停止寫入不影響建立流程。

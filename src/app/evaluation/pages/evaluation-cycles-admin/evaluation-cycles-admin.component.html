@@ -39,7 +39,7 @@
             </td>
             <td class="cell-progress">
               <div class="progress-text">
-                <span class="count">{{ cycle.completedAssignments }} / {{ cycle.totalAssignments }}</span>
+                <span class="count">{{ completedCounts().get(cycle.id) ?? 0 }} / {{ cycle.totalAssignments }}</span>
                 <span class="rate">{{ completionRate(cycle) }}%</span>
               </div>
               <mat-progress-bar
