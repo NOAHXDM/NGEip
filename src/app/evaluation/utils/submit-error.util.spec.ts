@@ -111,7 +111,7 @@ describe('submit-error.util（issue #51）', () => {
       ).toBe('連線暫時無法使用，請確認網路連線後再試一次。');
       expect(
         evaluationSubmitErrorMessage(firestoreError('unauthenticated', 'Unauthenticated.')),
-      ).toBe('登入狀態已失效，請重新登入後再試一次。');
+      ).toBe('登入狀態已失效，請重新登入後再試一次（可先複製評語留存）。');
       expect(
         evaluationSubmitErrorMessage(
           firestoreError('deadline-exceeded', 'Deadline exceeded.'),
@@ -122,6 +122,27 @@ describe('submit-error.util（issue #51）', () => {
           firestoreError('resource-exhausted', 'Resource exhausted.'),
         ),
       ).toBe('服務暫時忙碌，請稍後再試一次。');
+    });
+
+    it('code 為原型鏈鍵名（constructor／toString）→ 不誤命中映射、維持透傳', () => {
+      expect(
+        evaluationSubmitErrorMessage({ code: 'constructor', message: '自訂錯誤訊息' }),
+      ).toBe('自訂錯誤訊息');
+      expect(evaluationSubmitErrorMessage({ code: 'toString', message: '自訂錯誤訊息' })).toBe(
+        '自訂錯誤訊息',
+      );
+      expect(evaluationSubmitErrorMessage({ code: '__proto__', message: '自訂錯誤訊息' })).toBe(
+        '自訂錯誤訊息',
+      );
+    });
+
+    it('帶 firestore/ 前綴的未映射 code → 仍透傳原訊息', () => {
+      expect(
+        evaluationSubmitErrorMessage({
+          code: 'firestore/internal',
+          message: 'Internal error.',
+        }),
+      ).toBe('Internal error.');
     });
 
     it('已知 Firebase code 帶 firestore/ 前綴 → 同樣映射（issue #55）', () => {
@@ -136,7 +157,7 @@ describe('submit-error.util（issue #51）', () => {
           code: 'firestore/unauthenticated',
           message: 'Unauthenticated.',
         }),
-      ).toBe('登入狀態已失效，請重新登入後再試一次。');
+      ).toBe('登入狀態已失效，請重新登入後再試一次（可先複製評語留存）。');
     });
 
     it('非 Error 但帶字串 message 的物件 → 透傳該 message', () => {
@@ -198,6 +219,15 @@ describe('submit-error.util（issue #51）', () => {
         firestoreError('unavailable', 'The service is unavailable.'),
       );
       expect(presentation.message).toBe('連線暫時無法使用，請確認網路連線後再試一次。');
+      expect(presentation.action).toBe('dismiss');
+      expect(presentation.durationMs).toBe(SUBMIT_ERROR_DURATION_MS);
+    });
+
+    it('deadline-exceeded → 中文映射訊息＋「關閉」＋一般顯示時間（issue #55）', () => {
+      const presentation = evaluationSubmitErrorPresentation(
+        firestoreError('deadline-exceeded', 'Deadline exceeded.'),
+      );
+      expect(presentation.message).toBe('連線逾時，請確認網路連線後再試一次。');
       expect(presentation.action).toBe('dismiss');
       expect(presentation.durationMs).toBe(SUBMIT_ERROR_DURATION_MS);
     });

@@ -74,12 +74,17 @@ function passthroughSubmitErrorMessage(error: unknown): string {
  */
 const FIREBASE_CODE_SUBMIT_MESSAGES: Readonly<Record<string, string>> = {
   unavailable: '連線暫時無法使用，請確認網路連線後再試一次。',
-  unauthenticated: '登入狀態已失效，請重新登入後再試一次。',
+  // 重新登入會離開頁面、遺失填寫中內容，故比照 permission-denied 提醒先複製評語
+  unauthenticated: '登入狀態已失效，請重新登入後再試一次（可先複製評語留存）。',
   'deadline-exceeded': '連線逾時，請確認網路連線後再試一次。',
   'resource-exhausted': '服務暫時忙碌，請稍後再試一次。',
 };
 
-/** 正規化錯誤 code：去掉 'firestore/' 服務前綴（與 permission-denied 的辨識形式一致） */
+/**
+ * 正規化錯誤 code：去掉 'firestore/' 服務前綴（與 permission-denied 的辨識形式一致）。
+ * 本 util 只走評鑑表單的 Firestore 提交路徑，故僅涵蓋 Firestore 前綴；
+ * 其他服務（如 storage/、functions/）的 code 不在此正規化與映射範圍。
+ */
 function normalizedErrorCode(error: unknown): string {
   const code = errorCode(error);
   return code.startsWith('firestore/') ? code.slice('firestore/'.length) : code;
@@ -88,7 +93,12 @@ function normalizedErrorCode(error: unknown): string {
 /** 已知 Firebase code 的中文映射訊息；不在映射表內回傳 null */
 function firebaseCodeSubmitMessage(error: unknown): string | null {
   const code = normalizedErrorCode(error);
-  return code ? (FIREBASE_CODE_SUBMIT_MESSAGES[code] ?? null) : null;
+  if (!code) return null;
+  // 必須以 hasOwn 把關：errorCode 吃任意錯誤物件，code 若為 'constructor'、
+  // 'toString' 等字串，直接索引普通物件會取到 Object.prototype 成員而非 undefined
+  return Object.hasOwn(FIREBASE_CODE_SUBMIT_MESSAGES, code)
+    ? FIREBASE_CODE_SUBMIT_MESSAGES[code]
+    : null;
 }
 
 /**
