@@ -588,18 +588,18 @@ service cloud.firestore {
 
       // 建立表單（#42）：表單 ID 固定等於 assignmentId（同一指派只能有一份表單）、
       // 寫入前指派狀態必須為 pending、且週期尚未截止。
+      // 指派與週期不另做 exists 檢查：後續 get() 對不存在文件會出錯並拒絕，
+      // 與 exists 效果相同，合併可省 document access 次數（複審建議）。
       // pending 檢查不放進 matchesExistingAssignment：該函式與 update 共用，
       // 而 completed 後的截止前編輯走 update，放進去會擋掉正常編輯。
       allow create: if isSignedIn() &&
         request.resource.data.assignmentId is string &&
         formId == request.resource.data.assignmentId &&
-        exists(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)) &&
         matchesExistingAssignment(request.resource.data) &&
         get(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)).data.status == 'pending' &&
         // 反向綁定：同一 batch 必須一併把指派轉為 completed，避免留下
         // 「有表單但指派仍 pending」而快照與週期計數永遠不更新的狀態。
         getAfter(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)).data.status == 'completed' &&
-        exists(/databases/$(database)/documents/evaluationCycles/$(request.resource.data.cycleId)) &&
         get(/databases/$(database)/documents/evaluationCycles/$(request.resource.data.cycleId)).data.deadline > request.time &&
         // 確保 10 道題分數值在合法範圍（1–10）
         isValidEvaluationScores(request.resource.data.scores) &&
@@ -611,7 +611,6 @@ service cloud.firestore {
       allow update: if isAdmin() ||
         (isSignedIn() &&
          request.resource.data.assignmentId is string &&
-         exists(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)) &&
          matchesExistingAssignment(request.resource.data) &&
          resource.data.evaluatorUid == request.auth.uid &&
          request.resource.data.evaluatorUid == resource.data.evaluatorUid &&
@@ -622,7 +621,6 @@ service cloud.firestore {
          isValidEvaluationScores(request.resource.data.scores) &&
          request.resource.data.overallComment.size() >= 20 &&
          request.resource.data.overallComment.size() <= 500 &&
-         exists(/databases/$(database)/documents/evaluationCycles/$(resource.data.cycleId)) &&
          get(/databases/$(database)/documents/evaluationCycles/$(resource.data.cycleId)).data.deadline > request.time);
 
       // 禁止任何人刪除考評表（資料完整性）

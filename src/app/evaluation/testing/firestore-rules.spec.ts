@@ -517,6 +517,20 @@ const VALID_SNAPSHOT_DATA = {
     );
   });
 
+  it('案例 11e：completedAt 使用客戶端時間（非 serverTimestamp）→ 整批 DENIED（#42）', async () => {
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    const batch = writeBatch(db);
+    batch.set(doc(db, `evaluationForms/${ASSIGNMENT_ID}`), { ...VALID_FORM_DATA });
+    batch.update(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), {
+      status: 'completed',
+      completedAt: new Date(), // 客戶端時間 ≠ request.time，應被拒
+    });
+    await assertFails(batch.commit());
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      expect((await getDoc(doc(ctx.firestore(), `evaluationForms/${ASSIGNMENT_ID}`))).exists()).toBeFalse();
+    });
+  });
+
   it('案例 11b：評核者不可把已 completed 的指派改回 pending → DENIED', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await ctx.firestore().doc(`evaluationAssignments/${ASSIGNMENT_ID}`).update({ status: 'completed' });

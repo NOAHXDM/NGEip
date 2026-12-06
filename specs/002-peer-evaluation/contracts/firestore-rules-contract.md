@@ -103,13 +103,11 @@ match /evaluationForms/{formId} {
   allow create: if isSignedIn() &&
     request.resource.data.assignmentId is string &&
     formId == request.resource.data.assignmentId &&
-    exists(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)) &&
     matchesExistingAssignment(request.resource.data) &&
     get(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)).data.status == 'pending' &&
     // 反向綁定：同一 batch 必須一併把指派轉為 completed，避免留下
     // 「有表單但指派仍 pending」而快照與週期計數永遠不更新的狀態。
     getAfter(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)).data.status == 'completed' &&
-    exists(/databases/$(database)/documents/evaluationCycles/$(request.resource.data.cycleId)) &&
     get(/databases/$(database)/documents/evaluationCycles/$(request.resource.data.cycleId)).data.deadline > request.time &&
     // 確保 10 道題分數值在合法範圍（1–10）
     isValidScores(request.resource.data.scores) &&
@@ -121,7 +119,6 @@ match /evaluationForms/{formId} {
   allow update: if isAdmin() ||
     (isSignedIn() &&
      request.resource.data.assignmentId is string &&
-     exists(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)) &&
      matchesExistingAssignment(request.resource.data) &&
      resource.data.evaluatorUid == request.auth.uid &&
      request.resource.data.evaluatorUid == resource.data.evaluatorUid &&
@@ -132,7 +129,6 @@ match /evaluationForms/{formId} {
      isValidScores(request.resource.data.scores) &&
      request.resource.data.overallComment.size() >= 20 &&
      request.resource.data.overallComment.size() <= 500 &&
-     exists(/databases/$(database)/documents/evaluationCycles/$(resource.data.cycleId)) &&
      get(/databases/$(database)/documents/evaluationCycles/$(resource.data.cycleId)).data.deadline > request.time);
 
   // 禁止任何人刪除考評表（資料完整性）
@@ -271,13 +267,11 @@ match /evaluationForms/{formId} {
   allow create: if isSignedIn() &&
     request.resource.data.assignmentId is string &&
     formId == request.resource.data.assignmentId &&
-    exists(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)) &&
     matchesExistingAssignment(request.resource.data) &&
     get(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)).data.status == 'pending' &&
     // 反向綁定：同一 batch 必須一併把指派轉為 completed，避免留下
     // 「有表單但指派仍 pending」而快照與週期計數永遠不更新的狀態。
     getAfter(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)).data.status == 'completed' &&
-    exists(/databases/$(database)/documents/evaluationCycles/$(request.resource.data.cycleId)) &&
     get(/databases/$(database)/documents/evaluationCycles/$(request.resource.data.cycleId)).data.deadline > request.time &&
     // 確保 10 道題分數值在合法範圍（1–10）
     isValidScores(request.resource.data.scores) &&
@@ -289,7 +283,6 @@ match /evaluationForms/{formId} {
   allow update: if isAdmin() ||
     (isSignedIn() &&
      request.resource.data.assignmentId is string &&
-     exists(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)) &&
      matchesExistingAssignment(request.resource.data) &&
      resource.data.evaluatorUid == request.auth.uid &&
      request.resource.data.evaluatorUid == resource.data.evaluatorUid &&
@@ -300,7 +293,6 @@ match /evaluationForms/{formId} {
      isValidScores(request.resource.data.scores) &&
      request.resource.data.overallComment.size() >= 20 &&
      request.resource.data.overallComment.size() <= 500 &&
-     exists(/databases/$(database)/documents/evaluationCycles/$(resource.data.cycleId)) &&
      get(/databases/$(database)/documents/evaluationCycles/$(resource.data.cycleId)).data.deadline > request.time);
 
   // 禁止任何人刪除考評表（資料完整性）
@@ -359,5 +351,6 @@ match /userAttributeSnapshots/{snapshotId} {
 - `evaluationForms` create 新增三項檢查：表單文件 ID 必須等於 `assignmentId`（同一指派至多一份表單）、寫入前指派狀態必須為 `pending`、週期 `deadline` 必須晚於 `request.time`。`EvaluationFormService.submitForm` 的新建路徑同步改用 `assignmentId` 作為文件 ID（不再 auto-id）。
 - `evaluationAssignments` 一般評核者 update 收斂為：僅可異動 `status`／`completedAt`、僅 `pending → completed`、`completedAt` 必須等於 `request.time`（服務以 `serverTimestamp()` 寫入），且 `getAfter()` 顯示 ID 等於指派 ID 的表單存在且關聯一致（`submittedFormMatches` helper）——即只能透過與表單建立同 batch 的正常提交流程完成，無法單獨竄改狀態或計數相關欄位。表單 create 亦反向綁定：同 batch 必須一併把指派轉為 `completed`，避免「有表單但指派仍 pending」造成快照與週期計數永遠不更新。
 - 歷史相容性：ID 限制僅加於 create，update 不檢查文件 ID；既有隨機 ID 表單的讀取與截止前編輯不受影響，不需遷移。服務的 completed 編輯路徑維持以欄位查詢既有表單、再依其既有 ID 更新。
+- 不支援的流程（明列）：管理者將指派由 completed 重設為 pending 讓評核者重評——目前系統沒有此流程（`pending` 僅由新建指派寫入），且表單禁止任何人刪除、create 又不能覆寫既有文件，重設後重送會產生同一指派兩份表單或被規則擋下。若未來需要重評流程，須另行設計（例如刪除舊表單的管理者例外＋計數回退），不在 #42 範圍。
 - 驗證：`firestore-rules.spec.ts` 新增第二份表單被拒、重複提交被拒、截止後建立被拒、指派狀態竄改（無表單標 completed／completed 改回 pending／標 overdue／異動其他欄位）被拒案例，以及完整 batch 正常提交成功案例；`us2-integration.spec.ts` 同步改為 batch 模擬並反轉舊有「Rules 不檢查截止日」案例。
 - 發布順序：先部署 Firestore Rules、後部署 Hosting。注意 Rules 上線後、Hosting 更新前，舊版前端（auto-id 建立表單）提交會被拒；發布時應提醒使用者重新整理頁面，並盡量縮短兩者間隔。
