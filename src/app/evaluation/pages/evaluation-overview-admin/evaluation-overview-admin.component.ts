@@ -148,9 +148,13 @@ export class EvaluationOverviewAdminComponent {
     return this.cycles().find((cycle) => cycle.id === id) ?? null;
   });
 
+  /** 目前週期的已完成指派數（#50：由指派 status 即時計算，不再讀週期文件上的計數欄位） */
+  readonly completedCount = signal<number | null>(null);
+
   readonly completion = computed(() => {
     const cycle = this.selectedCycle();
-    return cycle ? completionRate(cycle.completedAssignments, cycle.totalAssignments) : 0;
+    const count = this.completedCount();
+    return cycle && count !== null ? completionRate(count, cycle.totalAssignments) : 0;
   });
 
   readonly rows = computed<OverviewRow[]>(() =>
@@ -229,6 +233,7 @@ export class EvaluationOverviewAdminComponent {
     this.selectedCycleId.set(cycleId);
     this.expanded.set(new Set());
     this.formsByUser.set(new Map());
+    this.completedCount.set(null);
     void this.loadSnapshots();
   }
 
@@ -243,6 +248,13 @@ export class EvaluationOverviewAdminComponent {
       if (token !== this.loadToken) return;
       this.snapshots.set(snapshots);
       this.loadState.set('ready');
+      // 已完成數獨立載入，失敗不影響快照清單（完成率維持 0）
+      void this.cycleService
+        .getCompletedAssignmentCount(cycleId)
+        .then((count) => {
+          if (token === this.loadToken) this.completedCount.set(count);
+        })
+        .catch(() => {});
     } catch (err) {
       if (token !== this.loadToken) return;
       console.error('載入考評快照失敗：', err);
@@ -350,9 +362,13 @@ export class EvaluationOverviewAdminComponent {
     );
   }
 
-  closeAndPublish(): void {
+  async closeAndPublish(): Promise<void> {
     const cycle = this.selectedCycle();
     if (!cycle || cycle.status === 'closed') return;
+    // 發布決策使用即時計數（#50）
+    const completed = await this.cycleService
+      .getCompletedAssignmentCount(cycle.id)
+      .catch(() => this.completedCount() ?? 0);
     this.dialog
       .open(CyclePublishConfirmDialogComponent, {
         width: '520px',
@@ -360,7 +376,7 @@ export class EvaluationOverviewAdminComponent {
         data: {
           cycleId: cycle.id,
           cycleName: cycle.name,
-          completedAssignments: cycle.completedAssignments,
+          completedAssignments: completed,
           totalAssignments: cycle.totalAssignments,
         } satisfies CyclePublishConfirmDialogData,
       })

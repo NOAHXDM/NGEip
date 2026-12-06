@@ -260,6 +260,24 @@ export class EvaluationCyclesAdminComponent {
 
   readonly cycles$: Observable<EvaluationCycle[]> = this.cycleService.getCycles();
 
+  /** 各週期已完成指派數（#50：由指派 status 即時計算，不再讀週期文件上的計數欄位） */
+  readonly completedCounts = signal<ReadonlyMap<string, number>>(new Map());
+
+  constructor() {
+    this.cycles$.subscribe((cycles) => {
+      for (const cycle of cycles) {
+        void this.cycleService
+          .getCompletedAssignmentCount(cycle.id)
+          .then((count) => {
+            this.completedCounts.update((m) => new Map(m).set(cycle.id, count));
+          })
+          .catch(() => {
+            // 計數載入失敗時維持未載入狀態（完成率以 0 呈現），不阻斷清單顯示
+          });
+      }
+    });
+  }
+
   statusOf(cycle: EvaluationCycle) {
     return CYCLE_STATUS_VIEW[cycle.status] ?? CYCLE_STATUS_VIEW.active;
   }
@@ -270,7 +288,7 @@ export class EvaluationCyclesAdminComponent {
   }
 
   completionRate(cycle: EvaluationCycle): number {
-    return completionRate(cycle.completedAssignments, cycle.totalAssignments);
+    return completionRate(this.completedCounts().get(cycle.id) ?? 0, cycle.totalAssignments);
   }
 
   openCreateDialog(): void {
@@ -324,8 +342,15 @@ export class EvaluationCyclesAdminComponent {
       .subscribe(() => this.restoreRowFocus(cycle.id));
   }
 
-  closeAndPublish(cycle: EvaluationCycle): void {
+  async closeAndPublish(cycle: EvaluationCycle): Promise<void> {
     if (cycle.status === 'closed') return;
+    // 發布決策使用即時計數（#50）；快取未就緒時現查一次
+    let completed = this.completedCounts().get(cycle.id);
+    if (completed === undefined) {
+      completed = await this.cycleService
+        .getCompletedAssignmentCount(cycle.id)
+        .catch(() => 0);
+    }
     this.dialog
       .open(CyclePublishConfirmDialogComponent, {
         width: '520px',
@@ -333,7 +358,7 @@ export class EvaluationCyclesAdminComponent {
         data: {
           cycleId: cycle.id,
           cycleName: cycle.name,
-          completedAssignments: cycle.completedAssignments,
+          completedAssignments: completed,
           totalAssignments: cycle.totalAssignments,
         } satisfies CyclePublishConfirmDialogData,
       })

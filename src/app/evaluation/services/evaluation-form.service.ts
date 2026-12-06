@@ -18,7 +18,7 @@
  *                                                   arrayUnion overallComment、
  *                                                   更新預覽屬性、increment validEvaluatorCount
  *         c. evaluationAssignments/{assignmentId}   status=completed, completedAt
- *         d. evaluationCycles/{cycleId}             completedAssignments increment(1)
+ *         （週期 completedAssignments 不再由提交維護，#50：完成數由指派 status 即時計算）
  *  - getMyForm(cycleId, evaluateeUid)              目前登入者對特定受評者提交的表單
  *  - getAllFormsByCycle(cycleId)                    週期所有表單（管理者專用）
  *  - getFormsByEvaluatee(cycleId, evaluateeUid)    特定受評者的所有表單（管理者專用）
@@ -79,7 +79,6 @@ import {
 const FORMS_COLLECTION = 'evaluationForms';
 const ASSIGNMENTS_COLLECTION = 'evaluationAssignments';
 const SNAPSHOTS_COLLECTION = 'userAttributeSnapshots';
-const CYCLES_COLLECTION = 'evaluationCycles';
 
 // =====================
 // 六大屬性題目對應表
@@ -494,12 +493,6 @@ export class EvaluationFormService {
     batch.update(assignmentRef, {
       status: 'completed' as const,
       completedAt: this.firestoreServerTimestamp(),
-    });
-
-    // 4e. 原子性遞增週期的已完成指派計數
-    const cycleRef = this.firestoreDocRef(CYCLES_COLLECTION, cycleId);
-    batch.update(cycleRef, {
-      completedAssignments: this.firestoreIncrement(1),
     });
 
     await batch.commit();

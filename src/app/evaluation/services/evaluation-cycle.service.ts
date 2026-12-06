@@ -8,7 +8,7 @@
  *  - getCycleById(cycleId)                依 ID 取得單一週期
  *  - createCycle(data)                    建立新週期
  *  - updateDeadline(cycleId, deadline)    更新截止日期
- *  - incrementCompletedAssignments(cycleId) 遞增已完成指派計數（由表單提交服務呼叫）
+ *  - getCompletedAssignmentCount(cycleId) 以指派 status 即時計算已完成數（#50）
  *  - closeAndPublish(cycleId)             關閉並發布週期（完整 Z-score 批次計算）
  *  - recalculateRawScores(cycleId)        回填週期原始平均分數（raw）
  *  - recalculateCareerArchetypes(cycleId) 重算週期所有受評者職業原型
@@ -34,6 +34,7 @@ import {
   writeBatch,
   serverTimestamp,
   increment,
+  getCountFromServer,
 } from '@angular/fire/firestore';
 import { Auth } from '@angular/fire/auth';
 import { Timestamp } from 'firebase/firestore';
@@ -85,6 +86,7 @@ export class EvaluationCycleService {
     writeBatch,
     serverTimestamp,
     increment,
+    getCountFromServer,
   };
 
   // =====================
@@ -180,16 +182,23 @@ export class EvaluationCycleService {
   }
 
   /**
-   * 遞增週期的已完成指派計數
-   * 由 EvaluationFormService 在表單提交後呼叫，使用原子性 increment 操作
+   * 即時計算週期的已完成指派數（#50）
+   *
+   * completedAssignments 不再存放在週期文件上由提交流程遞增（任何已登入者
+   * 皆可單獨 +1，與實際提交脫鉤）；改以 evaluationAssignments 中
+   * status == 'completed' 的文件數為準，該狀態已由 Rules 與表單雙向綁定（#42）。
    *
    * @param cycleId 目標週期 ID
    */
-  async incrementCompletedAssignments(cycleId: string): Promise<void> {
-    const cycleRef = this._fn.doc(this.firestore, CYCLES_COLLECTION, cycleId);
-    await this._fn.updateDoc(cycleRef, {
-      completedAssignments: this._fn.increment(1),
-    });
+  async getCompletedAssignmentCount(cycleId: string): Promise<number> {
+    const colRef = this._fn.collection(this.firestore, ASSIGNMENTS_COLLECTION);
+    const q = this._fn.query(
+      colRef,
+      this._fn.where('cycleId', '==', cycleId),
+      this._fn.where('status', '==', 'completed'),
+    );
+    const snap = await this._fn.getCountFromServer(q);
+    return snap.data().count;
   }
 
   /**
