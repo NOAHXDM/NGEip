@@ -705,6 +705,31 @@ const VALID_SNAPSHOT_DATA = {
     );
   });
 
+  it('案例 12k：舊快照缺 validEvaluatorCount 欄位時，首次提交同 batch 遞增仍應 ALLOWED 並補為 1（#50）', async () => {
+    // 種子快照移除 validEvaluatorCount，模擬舊資料缺欄位
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const { validEvaluatorCount: _omit, ...withoutCount } = VALID_SNAPSHOT_DATA;
+      await ctx.firestore().doc(`userAttributeSnapshots/${SNAPSHOT_ID}`).set(withoutCount);
+    });
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    const batch = writeBatch(db);
+    batch.set(doc(db, `evaluationForms/${ASSIGNMENT_ID}`), { ...VALID_FORM_DATA, submittedAt: serverTimestamp() });
+    batch.update(doc(db, `userAttributeSnapshots/${SNAPSHOT_ID}`), {
+      computedAt: serverTimestamp(),
+      validEvaluatorCount: increment(1),
+      overallComments: arrayUnion(VALID_OVERALL_COMMENT),
+    });
+    batch.update(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), {
+      status: 'completed',
+      completedAt: serverTimestamp(),
+    });
+    await assertSucceeds(batch.commit());
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const snap = await getDoc(doc(ctx.firestore(), `userAttributeSnapshots/${SNAPSHOT_ID}`));
+      expect(snap.get('validEvaluatorCount')).toBe(1);
+    });
+  });
+
   it('案例 12h：已有 completed 表單時，評核者編輯型快照更新（不動計數）→ ALLOWED（#50）', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db0 = ctx.firestore();

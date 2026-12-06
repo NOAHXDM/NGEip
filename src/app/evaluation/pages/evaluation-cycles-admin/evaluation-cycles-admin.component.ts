@@ -268,10 +268,10 @@ export class EvaluationCyclesAdminComponent {
   private publishing = false;
 
   constructor() {
-    // 僅對未載入且未關閉的週期查詢計數；closed 週期不再有新提交，計數不會變。
+    // 每個週期只查一次（含 closed：其計數不再變動，查一次即可正確顯示）。
     this.cycles$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((cycles) => {
       for (const cycle of cycles) {
-        if (cycle.status === 'closed' || this.completedCounts().has(cycle.id)) continue;
+        if (this.completedCounts().has(cycle.id)) continue;
         void this.cycleService
           .getCompletedAssignmentCount(cycle.id)
           .then((count) => {
@@ -351,36 +351,39 @@ export class EvaluationCyclesAdminComponent {
   async closeAndPublish(cycle: EvaluationCycle): Promise<void> {
     if (cycle.status === 'closed' || this.publishing) return;
     this.publishing = true;
-    // 發布決策使用即時計數（#50）；快取未就緒時現查一次。
+    // 發布決策一律現查即時計數（#50），不使用清單快取（可能過期）。
     // 計數取不到時不以 0 充數：中止並提示錯誤（發布不可逆）。
-    let completed = this.completedCounts().get(cycle.id);
-    if (completed === undefined) {
-      try {
-        completed = await this.cycleService.getCompletedAssignmentCount(cycle.id);
-      } catch (err) {
-        console.error('取得已完成數失敗：', err);
-        this.notify('無法取得已完成數，請確認連線後再試。');
-        this.publishing = false;
-        return;
-      }
+    let completed: number;
+    try {
+      completed = await this.cycleService.getCompletedAssignmentCount(cycle.id);
+    } catch (err) {
+      console.error('取得已完成數失敗：', err);
+      this.notify('無法取得已完成數，請確認連線後再試。');
+      this.publishing = false;
+      return;
     }
-    this.dialog
-      .open(CyclePublishConfirmDialogComponent, {
-        width: '520px',
-        maxWidth: 'calc(100vw - 32px)',
-        data: {
-          cycleId: cycle.id,
-          cycleName: cycle.name,
-          completedAssignments: completed,
-          totalAssignments: cycle.totalAssignments,
-        } satisfies CyclePublishConfirmDialogData,
-      })
-      .afterClosed()
-      .subscribe((published) => {
-        this.publishing = false;
-        if (published) this.notify(`已結束並發布「${cycle.name}」`);
-        this.restoreRowFocus(cycle.id);
-      });
+    try {
+      this.dialog
+        .open(CyclePublishConfirmDialogComponent, {
+          width: '520px',
+          maxWidth: 'calc(100vw - 32px)',
+          data: {
+            cycleId: cycle.id,
+            cycleName: cycle.name,
+            completedAssignments: completed,
+            totalAssignments: cycle.totalAssignments,
+          } satisfies CyclePublishConfirmDialogData,
+        })
+        .afterClosed()
+        .subscribe((published) => {
+          this.publishing = false;
+          if (published) this.notify(`已結束並發布「${cycle.name}」`);
+          this.restoreRowFocus(cycle.id);
+        });
+    } catch (err) {
+      this.publishing = false;
+      throw err;
+    }
   }
 
   private notify(message: string): void {

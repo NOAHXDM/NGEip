@@ -688,7 +688,10 @@ service cloud.firestore {
          resource.data.userId != request.auth.uid &&
          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['computedAt', 'attributes', 'totalScore', 'rawAttributes', 'rawTotalScore', 'careerArchetypes', 'validEvaluatorCount', 'overallComments', 'feedbackInsights']) &&
          (
-           (request.resource.data.validEvaluatorCount == resource.data.validEvaluatorCount + 1 &&
+           (((('validEvaluatorCount' in resource.data) &&
+              request.resource.data.validEvaluatorCount == resource.data.validEvaluatorCount + 1) ||
+             (!('validEvaluatorCount' in resource.data) &&
+              request.resource.data.validEvaluatorCount == 1)) &&
             completedFormExistsAfter(request.auth.uid + '_' + resource.data.cycleId + '_' + resource.data.userId, resource.data.userId, resource.data.cycleId)) ||
            (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['validEvaluatorCount']) &&
             evaluatorAssignmentCompleted(request.auth.uid + '_' + resource.data.cycleId + '_' + resource.data.userId, resource.data.userId, resource.data.cycleId))

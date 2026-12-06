@@ -381,24 +381,29 @@ export class EvaluationOverviewAdminComponent {
       this.publishing = false;
       return;
     }
-    this.dialog
-      .open(CyclePublishConfirmDialogComponent, {
-        width: '520px',
-        maxWidth: 'calc(100vw - 32px)',
-        data: {
-          cycleId: cycle.id,
-          cycleName: cycle.name,
-          completedAssignments: completed,
-          totalAssignments: cycle.totalAssignments,
-        } satisfies CyclePublishConfirmDialogData,
-      })
-      .afterClosed()
-      .subscribe((published) => {
-        this.publishing = false;
-        if (!published) return;
-        this.notify(`已結束並發布「${cycle.name}」`);
-        void this.loadSnapshots();
-      });
+    try {
+      this.dialog
+        .open(CyclePublishConfirmDialogComponent, {
+          width: '520px',
+          maxWidth: 'calc(100vw - 32px)',
+          data: {
+            cycleId: cycle.id,
+            cycleName: cycle.name,
+            completedAssignments: completed,
+            totalAssignments: cycle.totalAssignments,
+          } satisfies CyclePublishConfirmDialogData,
+        })
+        .afterClosed()
+        .subscribe((published) => {
+          this.publishing = false;
+          if (!published) return;
+          this.notify(`已結束並發布「${cycle.name}」`);
+          void this.loadSnapshots();
+        });
+    } catch (err) {
+      this.publishing = false;
+      throw err;
+    }
   }
 
   private runConfirmed<T>(

@@ -75,7 +75,7 @@
         <div class="completion">
           <div class="completion-text">
             <strong>完成率 {{ completion() }}%</strong>
-            <span>{{ cycle.completedAssignments }} / {{ cycle.totalAssignments }} 份</span>
+            <span>{{ completedCount() ?? 0 }} / {{ cycle.totalAssignments }} 份</span>
           </div>
           <mat-progress-bar
             mode="determinate"
