@@ -4,6 +4,7 @@ import { Firestore } from '@angular/fire/firestore';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
 import { EvaluationFormComponent } from './evaluation-form.component';
+import { EvaluationAssignment } from '../../models/evaluation.models';
 import { EvaluationFormService } from '../../services/evaluation-form.service';
 import { EvaluationCycleService } from '../../services/evaluation-cycle.service';
 import { PERMISSION_DENIED_SUBMIT_MESSAGE } from '../../utils/submit-error.util';
@@ -38,13 +39,14 @@ describe('EvaluationFormComponent.submit（#51）', () => {
 
     const fixture = TestBed.createComponent(EvaluationFormComponent);
     const component = fixture.componentInstance;
+    // 只需 submit() 用到的欄位，其餘（createdAt 等）以 Partial 省略
     component.assignment.set({
       id: 'assignment-1',
       cycleId: 'cycle-1',
       evaluatorUid: 'evaluator-1',
       evaluateeUid: 'evaluatee-1',
       status: 'pending',
-    } as never);
+    } as Partial<EvaluationAssignment> as EvaluationAssignment);
     // 評語滿 20 字、分數預設全 5 分（無極端值）→ 表單合法可提交
     component.overallComment.set('整體表現穩定可靠，溝通清楚且能按時交付成果。');
     return component;

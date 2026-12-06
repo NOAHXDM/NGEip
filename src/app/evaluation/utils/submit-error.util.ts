@@ -43,7 +43,9 @@ function errorMessageText(error: unknown): string {
  * 辨識方式（任一成立即是）：
  *  1. code 為 'permission-denied'（FirestoreError 的標準 code）
  *  2. code 為 'firestore/permission-denied'（帶服務前綴的形式）
- *  3. message 含 'Missing or insufficient permissions'（錯誤被包裝、code 遺失時的後備）
+ *  3. message 含 'Missing or insufficient permissions'（錯誤被包裝、code 遺失時的後備；
+ *     此為英文子字串比對，SDK 訊息改版或在地化時會失效，屆時退化為原訊息透傳、
+ *     不會誤判，故 code 始終為主要判斷）
  */
 export function isPermissionDeniedError(error: unknown): boolean {
   const code = errorCode(error);
