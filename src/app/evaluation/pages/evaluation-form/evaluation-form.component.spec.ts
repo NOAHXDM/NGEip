@@ -2,24 +2,41 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Firestore } from '@angular/fire/firestore';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { EMPTY, Observable, of } from 'rxjs';
 
 import { EvaluationFormComponent } from './evaluation-form.component';
 import { EvaluationAssignment } from '../../models/evaluation.models';
 import { EvaluationFormService } from '../../services/evaluation-form.service';
 import { EvaluationCycleService } from '../../services/evaluation-cycle.service';
-import { PERMISSION_DENIED_SUBMIT_MESSAGE } from '../../utils/submit-error.util';
+import {
+  PERMISSION_DENIED_SUBMIT_DURATION_MS,
+  PERMISSION_DENIED_SUBMIT_MESSAGE,
+  RELOAD_ACTION_LABEL,
+} from '../../utils/submit-error.util';
 
 /**
- * 元件層測試（issue #51）：
- * 只驗證 submit() 的 catch 有正確套用 submit-error.util 的訊息映射，
+ * 元件層測試（issue #51／#54）：
+ * 只驗證 submit() 的 catch 有正確套用 submit-error.util 的呈現設定
+ * （訊息映射，以及 permission-denied 的「重新整理」action 接線），
  * 不渲染模板（不呼叫 detectChanges，避免觸發 ngOnInit 的資料載入）。
  */
-describe('EvaluationFormComponent.submit（#51）', () => {
+describe('EvaluationFormComponent.submit（#51／#54）', () => {
   let snackBarOpen: jasmine.Spy;
   let submitForm: jasmine.Spy;
+  /** snackBar action 被點擊時要發出的事件來源；預設不發出（不觸發 reload） */
+  let actionSource: Observable<void> = EMPTY;
+  /** 元件呼叫 snackBarRef.onAction() 的次數（驗證回傳值有被使用、且只訂閱一次） */
+  let onActionCallCount = 0;
 
   function createComponent(): EvaluationFormComponent {
-    snackBarOpen = jasmine.createSpy('open');
+    actionSource = EMPTY;
+    onActionCallCount = 0;
+    snackBarOpen = jasmine.createSpy('open').and.returnValue({
+      onAction: () => {
+        onActionCallCount++;
+        return actionSource;
+      },
+    });
     submitForm = jasmine.createSpy('submitForm');
 
     TestBed.configureTestingModule({
@@ -52,6 +69,11 @@ describe('EvaluationFormComponent.submit（#51）', () => {
     return component;
   }
 
+  /** 攔截 protected reloadPage（元件刻意留的測試 seam），避免測試真的重整頁面；強轉集中於此一處 */
+  function spyOnReloadPage(component: EvaluationFormComponent): jasmine.Spy {
+    return spyOn(component as unknown as { reloadPage: () => void }, 'reloadPage');
+  }
+
   /** 模擬 FirestoreError：Error 子類，帶 code 屬性 */
   function firestoreError(code: string, message: string): Error & { code: string } {
     const err = new Error(message) as Error & { code: string };
@@ -60,7 +82,7 @@ describe('EvaluationFormComponent.submit（#51）', () => {
     return err;
   }
 
-  it('submitForm 遭 permission-denied 拒絕 → snackBar 顯示重新整理提示，而非 SDK 原文', async () => {
+  it('submitForm 遭 permission-denied 拒絕 → snackBar 顯示重新整理提示與「重新整理」action（加長顯示），而非 SDK 原文', async () => {
     const component = createComponent();
     submitForm.and.rejectWith(
       firestoreError('permission-denied', 'Missing or insufficient permissions.'),
@@ -68,10 +90,41 @@ describe('EvaluationFormComponent.submit（#51）', () => {
 
     await component.submit();
 
-    expect(snackBarOpen).toHaveBeenCalledWith(PERMISSION_DENIED_SUBMIT_MESSAGE, '關閉', {
-      duration: 6000,
-      panelClass: ['snack-error'],
-    });
+    expect(snackBarOpen).toHaveBeenCalledWith(
+      PERMISSION_DENIED_SUBMIT_MESSAGE,
+      RELOAD_ACTION_LABEL,
+      {
+        duration: PERMISSION_DENIED_SUBMIT_DURATION_MS,
+        panelClass: ['snack-error'],
+      },
+    );
+    // snackBar.open 的回傳值有被使用，且 onAction 只訂閱一次
+    expect(onActionCallCount).toBe(1);
+  });
+
+  it('permission-denied 的 snackBar action 被點擊 → 重新整理頁面', async () => {
+    const component = createComponent();
+    actionSource = of(undefined);
+    const reloadSpy = spyOnReloadPage(component);
+    submitForm.and.rejectWith(
+      firestoreError('permission-denied', 'Missing or insufficient permissions.'),
+    );
+
+    await component.submit();
+
+    expect(reloadSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('一般錯誤 → 不訂閱 snackBar action，點擊也不重新整理頁面', async () => {
+    const component = createComponent();
+    actionSource = of(undefined);
+    const reloadSpy = spyOnReloadPage(component);
+    submitForm.and.rejectWith(new Error('此考評指派已逾期，無法提交或修改'));
+
+    await component.submit();
+
+    expect(onActionCallCount).toBe(0);
+    expect(reloadSpy).not.toHaveBeenCalled();
   });
 
   it('submitForm 拋 service 驗證錯誤 → snackBar 透傳原中文訊息', async () => {

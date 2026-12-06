@@ -1,7 +1,12 @@
 import {
+  DISMISS_ACTION_LABEL,
   GENERIC_SUBMIT_ERROR_MESSAGE,
+  PERMISSION_DENIED_SUBMIT_DURATION_MS,
   PERMISSION_DENIED_SUBMIT_MESSAGE,
+  RELOAD_ACTION_LABEL,
+  SUBMIT_ERROR_DURATION_MS,
   evaluationSubmitErrorMessage,
+  evaluationSubmitErrorPresentation,
   isPermissionDeniedError,
 } from './submit-error.util';
 
@@ -107,6 +112,63 @@ describe('submit-error.util（issue #51）', () => {
       expect(evaluationSubmitErrorMessage('boom')).toBe(GENERIC_SUBMIT_ERROR_MESSAGE);
       expect(evaluationSubmitErrorMessage(new Error(''))).toBe(GENERIC_SUBMIT_ERROR_MESSAGE);
       expect(evaluationSubmitErrorMessage({})).toBe(GENERIC_SUBMIT_ERROR_MESSAGE);
+    });
+  });
+
+  describe('evaluationSubmitErrorPresentation（issue #54）', () => {
+    it('action 按鈕文字常數與提示文案的關鍵字固定（避免常數比對測不到文案漂移）', () => {
+      expect(RELOAD_ACTION_LABEL).toBe('重新整理');
+      expect(DISMISS_ACTION_LABEL).toBe('關閉');
+      expect(PERMISSION_DENIED_SUBMIT_MESSAGE).toContain('重新整理將清除目前填寫內容');
+      expect(PERMISSION_DENIED_SUBMIT_MESSAGE).toContain('可先複製評語留存');
+    });
+
+    it('permission-denied → 重新整理提示＋「重新整理」action＋加長顯示', () => {
+      const presentation = evaluationSubmitErrorPresentation(
+        firestoreError('permission-denied', 'Missing or insufficient permissions.'),
+      );
+      expect(presentation).toEqual({
+        message: PERMISSION_DENIED_SUBMIT_MESSAGE,
+        actionLabel: '重新整理',
+        action: 'reload',
+        durationMs: PERMISSION_DENIED_SUBMIT_DURATION_MS,
+      });
+      expect(presentation.durationMs).toBeGreaterThan(SUBMIT_ERROR_DURATION_MS);
+    });
+
+    it('permission-denied（firestore/ 前綴）→ 同樣為 reload 呈現', () => {
+      const presentation = evaluationSubmitErrorPresentation({
+        code: 'firestore/permission-denied',
+        message: 'denied',
+      });
+      expect(presentation.action).toBe('reload');
+      expect(presentation.actionLabel).toBe('重新整理');
+    });
+
+    it('service 層驗證錯誤 → 原訊息＋「關閉」＋一般顯示時間（行為不變）', () => {
+      expect(
+        evaluationSubmitErrorPresentation(new Error('此考評指派已逾期，無法提交或修改')),
+      ).toEqual({
+        message: '此考評指派已逾期，無法提交或修改',
+        actionLabel: '關閉',
+        action: 'dismiss',
+        durationMs: SUBMIT_ERROR_DURATION_MS,
+      });
+    });
+
+    it('其他 Firebase 錯誤 → 原訊息透傳＋「關閉」（中文化映射為 #55 範圍，此處不變）', () => {
+      const presentation = evaluationSubmitErrorPresentation(
+        firestoreError('unavailable', 'The service is unavailable.'),
+      );
+      expect(presentation.message).toBe('The service is unavailable.');
+      expect(presentation.action).toBe('dismiss');
+      expect(presentation.durationMs).toBe(SUBMIT_ERROR_DURATION_MS);
+    });
+
+    it('非 Error → 通用文字＋「關閉」', () => {
+      const presentation = evaluationSubmitErrorPresentation(null);
+      expect(presentation.message).toBe(GENERIC_SUBMIT_ERROR_MESSAGE);
+      expect(presentation.action).toBe('dismiss');
     });
   });
 });

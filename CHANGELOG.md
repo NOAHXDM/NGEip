@@ -13,6 +13,7 @@
 
 ### 修正
 
+- 評鑑表單 `permission-denied` 提示加上「重新整理」操作（issue #54）：該類錯誤的 snackBar 改提供「重新整理」action（點擊後重整頁面）並加長顯示至 10 秒，提示文案加註重新整理將清除目前填寫內容、可先複製評語留存；一般錯誤維持「關閉」與 6 秒。呈現設定由 `submit-error.util` 的 `evaluationSubmitErrorPresentation` 依錯誤分類回傳。
 - 評鑑表單提交遇 `permission-denied` 時提示重新整理頁面（issue #51）：提交錯誤改經 `submit-error.util` 分類，Firestore 權限拒絕（例如部署窗口內舊版頁面被新 Rules 拒絕）不再顯示 SDK 原始英文訊息（Missing or insufficient permissions），改提示可能是頁面版本過舊、請重新整理後再試；service 層驗證錯誤（字數、極端分數說明、指派狀態等中文訊息）與其他錯誤維持原訊息透傳。
 - 評鑑計數與快照綁定（issue #50，方案 A＋B1）：`evaluationCycles` 的 `completedAssignments` 不再由提交流程遞增（Rules 移除一般使用者 +1 例外），完成數改由指派 status 即時計算，管理端清單、總覽與發布確認皆改用即時值；`userAttributeSnapshots` 的評核者寫入改為與表單／指派綁定並加上欄位白名單，無表單者不得再建立或竄改他人 preview 快照（假評語、計數灌水）。
 - 評鑑表單 Rules 收斂（issue #42，補強版方案 A）：`evaluationForms` 建立時表單 ID 固定等於 `assignmentId`（同一指派只能有一份表單）、指派須為 `pending` 且週期未截止；`evaluationAssignments` 一般評核者更新收斂為僅能經正常提交流程將 `pending` 轉為 `completed`（僅異動 `status`／`completedAt`，且同 batch 表單須存在），無法再自行竄改指派狀態。`EvaluationFormService` 新建表單改以 `assignmentId` 為文件 ID；歷史隨機 ID 表單的讀取與截止前編輯不受影響，不需遷移。發布時先部署 Rules、後部署 Hosting；Rules 上線後舊版前端（auto-id）提交會被拒，請提醒使用者重新整理頁面。
