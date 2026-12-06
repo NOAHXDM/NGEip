@@ -43,7 +43,7 @@ import {
 import { EvaluationFormService } from '../../services/evaluation-form.service';
 import { EvaluationCycleService } from '../../services/evaluation-cycle.service';
 import { EvaluationFormQuestionsComponent } from '../../components/evaluation-form-questions/evaluation-form-questions.component';
-import { evaluationSubmitErrorMessage } from '../../utils/submit-error.util';
+import { evaluationSubmitErrorPresentation } from '../../utils/submit-error.util';
 import { User } from '../../../services/user.service';
 
 // ── 預設值 ────────────────────────────────────────────────────────────────────
@@ -794,16 +794,29 @@ export class EvaluationFormComponent implements OnInit {
 
       this.router.navigate(['/evaluation/tasks']);
     } catch (err) {
-      // permission-denied 改顯示重新整理提示（#51），其餘錯誤維持原訊息透傳
-      const message = evaluationSubmitErrorMessage(err);
+      // permission-denied 改顯示重新整理提示與「重新整理」action（#51／#54），
+      // 其餘錯誤維持原訊息透傳與「關閉」action
+      const presentation = evaluationSubmitErrorPresentation(err);
       console.error('[EvaluationFormComponent] 提交失敗：', err);
-      this.snackBar.open(message, '關閉', {
-        duration: 6000,
-        panelClass: ['snack-error'],
-      });
+      const snackBarRef = this.snackBar.open(
+        presentation.message,
+        presentation.actionLabel,
+        {
+          duration: presentation.durationMs,
+          panelClass: ['snack-error'],
+        },
+      );
+      if (presentation.action === 'reload') {
+        snackBarRef.onAction().subscribe(() => this.reloadPage());
+      }
     } finally {
       this.isSubmitting.set(false);
     }
+  }
+
+  /** 重新整理頁面（獨立成 method 供測試攔截，避免測試真的重整） */
+  protected reloadPage(): void {
+    window.location.reload();
   }
 
   // ── 導航 ─────────────────────────────────────────────────────────────────

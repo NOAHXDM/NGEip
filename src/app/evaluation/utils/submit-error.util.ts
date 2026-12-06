@@ -74,3 +74,52 @@ export function evaluationSubmitErrorMessage(error: unknown): string {
   const message = errorMessageText(error);
   return message ? message : GENERIC_SUBMIT_ERROR_MESSAGE;
 }
+
+/** 一般提交錯誤的 snackBar 顯示時間（與 #51 前元件既有行為相同） */
+export const SUBMIT_ERROR_DURATION_MS = 6000;
+
+/**
+ * permission-denied 提示的 snackBar 顯示時間（issue #54）。
+ * 此提示需要使用者讀完並採取動作（重新整理），故較一般錯誤加長。
+ */
+export const PERMISSION_DENIED_SUBMIT_DURATION_MS = 10000;
+
+/** 提交錯誤 snackBar 的 action 種類：dismiss 為一般關閉；reload 為點擊後重新整理頁面 */
+export type SubmitErrorAction = 'dismiss' | 'reload';
+
+/** 提交錯誤 snackBar 的完整呈現設定（訊息、action 與顯示時間），供元件直接套用 */
+export interface SubmitErrorPresentation {
+  message: string;
+  actionLabel: string;
+  action: SubmitErrorAction;
+  durationMs: number;
+}
+
+/**
+ * 依錯誤分類回傳 snackBar 呈現設定（issue #54）。
+ *
+ * - permission-denied → 重新整理提示＋「重新整理」action＋加長顯示（10 秒）。
+ *   注意：重新整理會遺失填寫中的分數與評語（無草稿保存）；但遭 Rules 拒絕時
+ *   舊頁面本就無法完成提交，內容無論如何都需於重整後重新填寫，且 snackBar
+ *   顯示期間頁面內容仍可見、可先複製評語，故不另加確認步驟。
+ * - 其他錯誤 → 原訊息＋「關閉」action＋一般顯示時間（6 秒），行為與既往相同；
+ *   不提供重新整理 action，因重整對一般錯誤無助於解題且同樣會遺失輸入。
+ */
+export function evaluationSubmitErrorPresentation(
+  error: unknown,
+): SubmitErrorPresentation {
+  if (isPermissionDeniedError(error)) {
+    return {
+      message: PERMISSION_DENIED_SUBMIT_MESSAGE,
+      actionLabel: '重新整理',
+      action: 'reload',
+      durationMs: PERMISSION_DENIED_SUBMIT_DURATION_MS,
+    };
+  }
+  return {
+    message: evaluationSubmitErrorMessage(error),
+    actionLabel: '關閉',
+    action: 'dismiss',
+    durationMs: SUBMIT_ERROR_DURATION_MS,
+  };
+}
