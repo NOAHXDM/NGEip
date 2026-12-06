@@ -43,6 +43,7 @@ import {
 import { EvaluationFormService } from '../../services/evaluation-form.service';
 import { EvaluationCycleService } from '../../services/evaluation-cycle.service';
 import { EvaluationFormQuestionsComponent } from '../../components/evaluation-form-questions/evaluation-form-questions.component';
+import { evaluationSubmitErrorMessage } from '../../utils/submit-error.util';
 import { User } from '../../../services/user.service';
 
 // ── 預設值 ────────────────────────────────────────────────────────────────────
@@ -793,8 +794,8 @@ export class EvaluationFormComponent implements OnInit {
 
       this.router.navigate(['/evaluation/tasks']);
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : '提交失敗，請稍後再試。';
+      // permission-denied 改顯示重新整理提示（#51），其餘錯誤維持原訊息透傳
+      const message = evaluationSubmitErrorMessage(err);
       console.error('[EvaluationFormComponent] 提交失敗：', err);
       this.snackBar.open(message, '關閉', {
         duration: 6000,
