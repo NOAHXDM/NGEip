@@ -9,7 +9,7 @@ import {
   assertFails,
   assertSucceeds,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import {
   initTestEnv,
   teardownTestEnv,
@@ -107,19 +107,20 @@ const VALID_SNAPSHOT_DATA = {
   });
 
   describe('表單必須對應既有指派', () => {
-    const invalidForms: { label: string; changes: Record<string, unknown> }[] = [
-      { label: '不存在的指派', changes: { assignmentId: 'missing-assignment' } },
-      { label: '空的指派 ID', changes: { assignmentId: '' } },
-      { label: '非字串指派 ID', changes: { assignmentId: 123 } },
-      { label: '偽造評核者', changes: { evaluatorUid: 'another-evaluator' } },
-      { label: '不同受評者', changes: { evaluateeUid: 'another-evaluatee' } },
-      { label: '不同週期', changes: { cycleId: 'another-cycle' } },
-      { label: '自我評核', changes: { evaluateeUid: EVALUATOR_UID } },
+    // formId 須等於該案例表單的 assignmentId（#42），否則會先因 ID 不符被拒，遮掉要測的欄位
+    const invalidForms: { label: string; formId: string; changes: Record<string, unknown> }[] = [
+      { label: '不存在的指派', formId: 'missing-assignment', changes: { assignmentId: 'missing-assignment' } },
+      { label: '空的指派 ID', formId: ASSIGNMENT_ID, changes: { assignmentId: '' } },
+      { label: '非字串指派 ID', formId: ASSIGNMENT_ID, changes: { assignmentId: 123 } },
+      { label: '偽造評核者', formId: ASSIGNMENT_ID, changes: { evaluatorUid: 'another-evaluator' } },
+      { label: '不同受評者', formId: ASSIGNMENT_ID, changes: { evaluateeUid: 'another-evaluatee' } },
+      { label: '不同週期', formId: ASSIGNMENT_ID, changes: { cycleId: 'another-cycle' } },
+      { label: '自我評核', formId: ASSIGNMENT_ID, changes: { evaluateeUid: EVALUATOR_UID } },
     ];
-    for (const { label, changes } of invalidForms) {
+    for (const { label, formId, changes } of invalidForms) {
       it(`拒絕${label}，且不建立表單`, async () => {
         const db = createEvaluatorContext(EVALUATOR_UID).firestore();
-        const reference = doc(db, 'evaluationForms/invalid-assignment');
+        const reference = doc(db, `evaluationForms/${formId}`);
         await assertFails(setDoc(reference, { ...VALID_FORM_DATA, ...changes }));
         await testEnv.withSecurityRulesDisabled(async (ctx) => {
           expect((await getDoc(doc(ctx.firestore(), reference.path))).exists()).toBeFalse();
@@ -130,12 +131,12 @@ const VALID_SNAPSHOT_DATA = {
     it('缺少 assignmentId 時拒絕建立表單', async () => {
       const { assignmentId, ...form } = VALID_FORM_DATA;
       const db = createEvaluatorContext(EVALUATOR_UID).firestore();
-      await assertFails(setDoc(doc(db, 'evaluationForms/missing-id'), form));
+      await assertFails(setDoc(doc(db, `evaluationForms/${ASSIGNMENT_ID}`), form));
     });
 
     it('不可借用別人的指派，即使表單 evaluatorUid 填自己的 UID', async () => {
       const db = createEvaluatorContext('unassigned-evaluator').firestore();
-      await assertFails(setDoc(doc(db, 'evaluationForms/borrowed-assignment'), {
+      await assertFails(setDoc(doc(db, `evaluationForms/${ASSIGNMENT_ID}`), {
         ...VALID_FORM_DATA, evaluatorUid: 'unassigned-evaluator',
       }));
     });
@@ -145,7 +146,7 @@ const VALID_SNAPSHOT_DATA = {
         await ctx.firestore().doc(`evaluationAssignments/${ASSIGNMENT_ID}`).update({ evaluateeUid: EVALUATOR_UID });
       });
       const db = createEvaluatorContext(EVALUATOR_UID).firestore();
-      await assertFails(setDoc(doc(db, 'evaluationForms/self-review'), {
+      await assertFails(setDoc(doc(db, `evaluationForms/${ASSIGNMENT_ID}`), {
         ...VALID_FORM_DATA, evaluateeUid: EVALUATOR_UID,
       }));
     });
@@ -364,15 +365,81 @@ const VALID_SNAPSHOT_DATA = {
   // =====================
   // 測試案例 9：有效表單提交（分數 1-10、overallComment 20-500 字）→ ALLOWED
   // =====================
-  it('案例 9：有效表單提交（合法分數 + overallComment 合法字數）→ ALLOWED', async () => {
+  it('案例 9：有效表單提交（batch：表單 ID＝assignmentId＋指派轉 completed）→ ALLOWED', async () => {
     const evaluatorCtx = createEvaluatorContext(EVALUATOR_UID);
     const db = evaluatorCtx.firestore();
-    await assertSucceeds(
-      setDoc(doc(db, 'evaluationForms/new-valid-form'), {
-        ...VALID_FORM_DATA,
-        evaluatorUid: EVALUATOR_UID,
-      })
+    const batch = writeBatch(db);
+    batch.set(doc(db, `evaluationForms/${ASSIGNMENT_ID}`), {
+      ...VALID_FORM_DATA,
+      evaluatorUid: EVALUATOR_UID,
+    });
+    batch.update(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), {
+      status: 'completed',
+      completedAt: serverTimestamp(),
+    });
+    await assertSucceeds(batch.commit());
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const rdb = ctx.firestore();
+      expect((await getDoc(doc(rdb, `evaluationForms/${ASSIGNMENT_ID}`))).exists()).toBeTrue();
+      expect((await getDoc(doc(rdb, `evaluationAssignments/${ASSIGNMENT_ID}`))).data()?.['status']).toBe('completed');
+    });
+  });
+
+  it('案例 9d：以不同文件 ID 為同一指派建立第二份表單 → DENIED（#42）', async () => {
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    await assertFails(
+      setDoc(doc(db, `evaluationForms/${ASSIGNMENT_ID}-copy`), { ...VALID_FORM_DATA }),
     );
+  });
+
+  it('案例 9e：重複提交同一 batch（指派已 completed）→ DENIED，且表單內容不變（#42）', async () => {
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    const submit = (overallComment: string) => {
+      const batch = writeBatch(db);
+      batch.set(doc(db, `evaluationForms/${ASSIGNMENT_ID}`), { ...VALID_FORM_DATA, overallComment });
+      batch.update(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), {
+        status: 'completed',
+        completedAt: serverTimestamp(),
+      });
+      return batch.commit();
+    };
+    await assertSucceeds(submit(VALID_OVERALL_COMMENT));
+    await assertFails(submit(VALID_OVERALL_COMMENT + '重複提交竄改。'));
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const stored = await getDoc(doc(ctx.firestore(), `evaluationForms/${ASSIGNMENT_ID}`));
+      expect(stored.data()?.['overallComment']).toBe(VALID_OVERALL_COMMENT);
+    });
+  });
+
+  it('案例 9g：只建立表單、未在同 batch 將指派轉為 completed → DENIED（#42 反向綁定）', async () => {
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    await assertFails(
+      setDoc(doc(db, `evaluationForms/${ASSIGNMENT_ID}`), { ...VALID_FORM_DATA }),
+    );
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const rdb = ctx.firestore();
+      expect((await getDoc(doc(rdb, `evaluationForms/${ASSIGNMENT_ID}`))).exists()).toBeFalse();
+      expect((await getDoc(doc(rdb, `evaluationAssignments/${ASSIGNMENT_ID}`))).data()?.['status']).toBe('pending');
+    });
+  });
+
+  it('案例 9f：週期截止後建立表單 → DENIED（#42）', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(`evaluationCycles/${CYCLE_ID}`).update({
+        deadline: new Date('2000-01-01'),
+      });
+    });
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    const batch = writeBatch(db);
+    batch.set(doc(db, `evaluationForms/${ASSIGNMENT_ID}`), { ...VALID_FORM_DATA });
+    batch.update(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), {
+      status: 'completed',
+      completedAt: serverTimestamp(),
+    });
+    await assertFails(batch.commit());
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      expect((await getDoc(doc(ctx.firestore(), `evaluationForms/${ASSIGNMENT_ID}`))).exists()).toBeFalse();
+    });
   });
 
   it('案例 9b：評核者在截止日前可更新自己提交的 evaluationForm → ALLOWED', async () => {
@@ -416,7 +483,7 @@ const VALID_SNAPSHOT_DATA = {
     const evaluatorCtx = createEvaluatorContext(EVALUATOR_UID);
     const db = evaluatorCtx.firestore();
     await assertFails(
-      setDoc(doc(db, 'evaluationForms/invalid-score-form'), {
+      setDoc(doc(db, `evaluationForms/${ASSIGNMENT_ID}`), {
         ...VALID_FORM_DATA,
         evaluatorUid: EVALUATOR_UID,
         scores: { ...VALID_SCORES, q1: 0 }, // q1 = 0，超出合法範圍
@@ -428,11 +495,63 @@ const VALID_SNAPSHOT_DATA = {
     const evaluatorCtx = createEvaluatorContext(EVALUATOR_UID);
     const db = evaluatorCtx.firestore();
     await assertFails(
-      setDoc(doc(db, 'evaluationForms/short-comment-form'), {
+      setDoc(doc(db, `evaluationForms/${ASSIGNMENT_ID}`), {
         ...VALID_FORM_DATA,
         evaluatorUid: EVALUATOR_UID,
         overallComment: '太短了', // < 20 字
       })
+    );
+  });
+
+  // =====================
+  // 案例 11：指派更新收斂（#42）——評核者只能透過正常提交流程轉換狀態
+  // 種子資料含一份歷史表單 form-001（ID ≠ assignmentId），不得作為完成依據。
+  // =====================
+  it('案例 11a：沒有對應表單時，評核者不可單獨把自己的指派標記 completed → DENIED', async () => {
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), {
+        status: 'completed',
+        completedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it('案例 11e：completedAt 使用客戶端時間（非 serverTimestamp）→ 整批 DENIED（#42）', async () => {
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    const batch = writeBatch(db);
+    batch.set(doc(db, `evaluationForms/${ASSIGNMENT_ID}`), { ...VALID_FORM_DATA });
+    batch.update(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), {
+      status: 'completed',
+      completedAt: new Date(), // 客戶端時間 ≠ request.time，應被拒
+    });
+    await assertFails(batch.commit());
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      expect((await getDoc(doc(ctx.firestore(), `evaluationForms/${ASSIGNMENT_ID}`))).exists()).toBeFalse();
+    });
+  });
+
+  it('案例 11b：評核者不可把已 completed 的指派改回 pending → DENIED', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(`evaluationAssignments/${ASSIGNMENT_ID}`).update({ status: 'completed' });
+    });
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), { status: 'pending' }),
+    );
+  });
+
+  it('案例 11c：評核者不可把自己的指派標記 overdue → DENIED', async () => {
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), { status: 'overdue' }),
+    );
+  });
+
+  it('案例 11d：評核者不可異動指派的 status／completedAt 以外欄位 → DENIED', async () => {
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), { createdAt: new Date() }),
     );
   });
 });
