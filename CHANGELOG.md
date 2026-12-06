@@ -13,6 +13,7 @@
 
 ### 修正
 
+- 評鑑表單 Rules 收斂（issue #42，補強版方案 A）：`evaluationForms` 建立時表單 ID 固定等於 `assignmentId`（同一指派只能有一份表單）、指派須為 `pending` 且週期未截止；`evaluationAssignments` 一般評核者更新收斂為僅能經正常提交流程將 `pending` 轉為 `completed`（僅異動 `status`／`completedAt`，且同 batch 表單須存在），無法再自行竄改指派狀態。`EvaluationFormService` 新建表單改以 `assignmentId` 為文件 ID；歷史隨機 ID 表單的讀取與截止前編輯不受影響，不需遷移。
 - 統一 request 與 journey 兩 domain 的附件 cleanup 寫入語意（issue #32，方案 A）：`queue-delete-failed` 時 request domain 比照 journey 寫回 queue 文件（`attemptCount`、`lastAttemptAt`、`lastErrorCode`），不再僅記錄 log；稽核 worker 處理 cleanup 時，queue 文件刪除失敗不再誤標為 `storage-delete-failed`。
 - request 與 journey 兩版稽核 worker 的行為變更（issue #47 複審回應）：`--delete-orphans` 僅刪建立逾 24 小時的孤兒物件（`timeCreated` 缺失者跳過）；`--process-cleanup` 跳過同一份快照內仍被正式 parent 或 upload session 參照的 path；`--delete-orphans` 刪除失敗時 exit code 為 1（原為 0）。
 
