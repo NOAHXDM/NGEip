@@ -534,14 +534,24 @@ service cloud.firestore {
 
     // 評核指派：評核者讀自己的指派 or 管理者；隨機快選與手動建立/刪除僅管理者；更新評核者自己 or 管理者
     match /evaluationAssignments/{assignmentId} {
+      // 寫入後（getAfter）ID 等於指派 ID 的表單必須存在且關聯一致（#42）。
+      function submittedFormMatches(formId, evaluateeUid, cycleId) {
+        let form = getAfter(/databases/$(database)/documents/evaluationForms/$(formId)).data;
+        return form.assignmentId == formId &&
+          form.evaluatorUid == request.auth.uid &&
+          form.evaluateeUid == evaluateeUid &&
+          form.cycleId == cycleId;
+      }
+
       allow read: if isAdmin() ||
         (isSignedIn() && resource.data.evaluatorUid == request.auth.uid);
 
       allow create: if isAdmin();
 
       // 一般評核者僅能透過正常提交流程完成指派：只能異動 status 與 completedAt、
-      // 只能由 pending 轉為 completed，且寫入後（getAfter）必須存在 ID 等於本指派 ID
-      // 的表單且關聯一致，避免在沒有表單的情況下自行標記完成（#42）。
+      // 只能由 pending 轉為 completed，completedAt 必須為伺服器時間（服務以
+      // serverTimestamp 寫入），且同 batch 須已建立對應表單（見 submittedFormMatches），
+      // 避免在沒有表單的情況下自行標記完成（#42）。
       allow update: if isAdmin() ||
         (isSignedIn() &&
          resource.data.evaluatorUid == request.auth.uid &&
@@ -552,11 +562,9 @@ service cloud.firestore {
            .hasOnly(['status', 'completedAt']) &&
          resource.data.status == 'pending' &&
          request.resource.data.status == 'completed' &&
+         request.resource.data.completedAt == request.time &&
          existsAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)) &&
-         getAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)).data.assignmentId == assignmentId &&
-         getAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)).data.evaluatorUid == request.auth.uid &&
-         getAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)).data.evaluateeUid == resource.data.evaluateeUid &&
-         getAfter(/databases/$(database)/documents/evaluationForms/$(assignmentId)).data.cycleId == resource.data.cycleId);
+         submittedFormMatches(assignmentId, resource.data.evaluateeUid, resource.data.cycleId));
 
       allow delete: if isAdmin();
     }
@@ -588,6 +596,9 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)) &&
         matchesExistingAssignment(request.resource.data) &&
         get(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)).data.status == 'pending' &&
+        // 反向綁定：同一 batch 必須一併把指派轉為 completed，避免留下
+        // 「有表單但指派仍 pending」而快照與週期計數永遠不更新的狀態。
+        getAfter(/databases/$(database)/documents/evaluationAssignments/$(request.resource.data.assignmentId)).data.status == 'completed' &&
         exists(/databases/$(database)/documents/evaluationCycles/$(request.resource.data.cycleId)) &&
         get(/databases/$(database)/documents/evaluationCycles/$(request.resource.data.cycleId)).data.deadline > request.time &&
         // 確保 10 道題分數值在合法範圍（1–10）

@@ -9,7 +9,7 @@ import {
   assertFails,
   assertSucceeds,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import {
   initTestEnv,
   teardownTestEnv,
@@ -107,22 +107,20 @@ const VALID_SNAPSHOT_DATA = {
   });
 
   describe('表單必須對應既有指派', () => {
-    const invalidForms: { label: string; changes: Record<string, unknown> }[] = [
-      { label: '不存在的指派', changes: { assignmentId: 'missing-assignment' } },
-      { label: '空的指派 ID', changes: { assignmentId: '' } },
-      { label: '非字串指派 ID', changes: { assignmentId: 123 } },
-      { label: '偽造評核者', changes: { evaluatorUid: 'another-evaluator' } },
-      { label: '不同受評者', changes: { evaluateeUid: 'another-evaluatee' } },
-      { label: '不同週期', changes: { cycleId: 'another-cycle' } },
-      { label: '自我評核', changes: { evaluateeUid: EVALUATOR_UID } },
+    // formId 須等於該案例表單的 assignmentId（#42），否則會先因 ID 不符被拒，遮掉要測的欄位
+    const invalidForms: { label: string; formId: string; changes: Record<string, unknown> }[] = [
+      { label: '不存在的指派', formId: 'missing-assignment', changes: { assignmentId: 'missing-assignment' } },
+      { label: '空的指派 ID', formId: ASSIGNMENT_ID, changes: { assignmentId: '' } },
+      { label: '非字串指派 ID', formId: ASSIGNMENT_ID, changes: { assignmentId: 123 } },
+      { label: '偽造評核者', formId: ASSIGNMENT_ID, changes: { evaluatorUid: 'another-evaluator' } },
+      { label: '不同受評者', formId: ASSIGNMENT_ID, changes: { evaluateeUid: 'another-evaluatee' } },
+      { label: '不同週期', formId: ASSIGNMENT_ID, changes: { cycleId: 'another-cycle' } },
+      { label: '自我評核', formId: ASSIGNMENT_ID, changes: { evaluateeUid: EVALUATOR_UID } },
     ];
-    for (const { label, changes } of invalidForms) {
+    for (const { label, formId, changes } of invalidForms) {
       it(`拒絕${label}，且不建立表單`, async () => {
         const db = createEvaluatorContext(EVALUATOR_UID).firestore();
-        // 文件 ID 須等於表單的 assignmentId（#42），否則會先因 ID 不符被拒，遮掉本案例要測的欄位
-        const targetFormId = typeof changes['assignmentId'] === 'string' && changes['assignmentId']
-          ? (changes['assignmentId'] as string) : ASSIGNMENT_ID;
-        const reference = doc(db, `evaluationForms/${targetFormId}`);
+        const reference = doc(db, `evaluationForms/${formId}`);
         await assertFails(setDoc(reference, { ...VALID_FORM_DATA, ...changes }));
         await testEnv.withSecurityRulesDisabled(async (ctx) => {
           expect((await getDoc(doc(ctx.firestore(), reference.path))).exists()).toBeFalse();
@@ -377,7 +375,7 @@ const VALID_SNAPSHOT_DATA = {
     });
     batch.update(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), {
       status: 'completed',
-      completedAt: new Date(),
+      completedAt: serverTimestamp(),
     });
     await assertSucceeds(batch.commit());
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -396,17 +394,33 @@ const VALID_SNAPSHOT_DATA = {
 
   it('案例 9e：重複提交同一 batch（指派已 completed）→ DENIED，且表單內容不變（#42）', async () => {
     const db = createEvaluatorContext(EVALUATOR_UID).firestore();
-    const submit = () => {
+    const submit = (overallComment: string) => {
       const batch = writeBatch(db);
-      batch.set(doc(db, `evaluationForms/${ASSIGNMENT_ID}`), { ...VALID_FORM_DATA });
+      batch.set(doc(db, `evaluationForms/${ASSIGNMENT_ID}`), { ...VALID_FORM_DATA, overallComment });
       batch.update(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), {
         status: 'completed',
-        completedAt: new Date(),
+        completedAt: serverTimestamp(),
       });
       return batch.commit();
     };
-    await assertSucceeds(submit());
-    await assertFails(submit());
+    await assertSucceeds(submit(VALID_OVERALL_COMMENT));
+    await assertFails(submit(VALID_OVERALL_COMMENT + '重複提交竄改。'));
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const stored = await getDoc(doc(ctx.firestore(), `evaluationForms/${ASSIGNMENT_ID}`));
+      expect(stored.data()?.['overallComment']).toBe(VALID_OVERALL_COMMENT);
+    });
+  });
+
+  it('案例 9g：只建立表單、未在同 batch 將指派轉為 completed → DENIED（#42 反向綁定）', async () => {
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    await assertFails(
+      setDoc(doc(db, `evaluationForms/${ASSIGNMENT_ID}`), { ...VALID_FORM_DATA }),
+    );
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const rdb = ctx.firestore();
+      expect((await getDoc(doc(rdb, `evaluationForms/${ASSIGNMENT_ID}`))).exists()).toBeFalse();
+      expect((await getDoc(doc(rdb, `evaluationAssignments/${ASSIGNMENT_ID}`))).data()?.['status']).toBe('pending');
+    });
   });
 
   it('案例 9f：週期截止後建立表單 → DENIED（#42）', async () => {
@@ -420,7 +434,7 @@ const VALID_SNAPSHOT_DATA = {
     batch.set(doc(db, `evaluationForms/${ASSIGNMENT_ID}`), { ...VALID_FORM_DATA });
     batch.update(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), {
       status: 'completed',
-      completedAt: new Date(),
+      completedAt: serverTimestamp(),
     });
     await assertFails(batch.commit());
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -498,7 +512,7 @@ const VALID_SNAPSHOT_DATA = {
     await assertFails(
       updateDoc(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), {
         status: 'completed',
-        completedAt: new Date(),
+        completedAt: serverTimestamp(),
       }),
     );
   });

@@ -22,6 +22,7 @@ import {
   collection,
   arrayUnion,
   increment,
+  serverTimestamp,
   writeBatch,
 } from 'firebase/firestore';
 import {
@@ -187,7 +188,7 @@ const VALID_ASSIGNMENT_DATA = {
       batch.set(formRef, { ...VALID_FORM_DATA, id: formId });
       batch.update(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), {
         status: 'completed',
-        completedAt: new Date(),
+        completedAt: serverTimestamp(),
       });
 
       await assertSucceeds(batch.commit());
@@ -299,7 +300,7 @@ const VALID_ASSIGNMENT_DATA = {
       await assertFails(
         updateDoc(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), {
           status: 'completed',
-          completedAt: new Date(),
+          completedAt: serverTimestamp(),
         }),
       );
 
