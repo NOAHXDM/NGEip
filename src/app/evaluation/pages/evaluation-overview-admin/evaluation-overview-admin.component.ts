@@ -254,7 +254,9 @@ export class EvaluationOverviewAdminComponent {
         .then((count) => {
           if (token === this.loadToken) this.completedCount.set(count);
         })
-        .catch(() => {});
+        .catch((err) => {
+          console.error('載入已完成數失敗：', err);
+        });
     } catch (err) {
       if (token !== this.loadToken) return;
       console.error('載入考評快照失敗：', err);
@@ -362,13 +364,23 @@ export class EvaluationOverviewAdminComponent {
     );
   }
 
+  /** 發布確認對話框開啟中（避免 await 期間連點開出多個對話框） */
+  private publishing = false;
+
   async closeAndPublish(): Promise<void> {
     const cycle = this.selectedCycle();
-    if (!cycle || cycle.status === 'closed') return;
-    // 發布決策使用即時計數（#50）
-    const completed = await this.cycleService
-      .getCompletedAssignmentCount(cycle.id)
-      .catch(() => this.completedCount() ?? 0);
+    if (!cycle || cycle.status === 'closed' || this.publishing) return;
+    this.publishing = true;
+    // 發布決策使用即時計數（#50）；取不到時不以 0 或舊值充數，中止並提示錯誤。
+    let completed: number;
+    try {
+      completed = await this.cycleService.getCompletedAssignmentCount(cycle.id);
+    } catch (err) {
+      console.error('取得已完成數失敗：', err);
+      this.notify('無法取得已完成數，請確認連線後再試。');
+      this.publishing = false;
+      return;
+    }
     this.dialog
       .open(CyclePublishConfirmDialogComponent, {
         width: '520px',
@@ -382,6 +394,7 @@ export class EvaluationOverviewAdminComponent {
       })
       .afterClosed()
       .subscribe((published) => {
+        this.publishing = false;
         if (!published) return;
         this.notify(`已結束並發布「${cycle.name}」`);
         void this.loadSnapshots();

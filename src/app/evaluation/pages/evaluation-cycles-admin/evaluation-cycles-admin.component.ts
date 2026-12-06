@@ -12,7 +12,8 @@
  */
 
 import { AsyncPipe, DatePipe } from '@angular/common';
-import { Component, ElementRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   FormControl,
   FormGroup,
@@ -263,16 +264,21 @@ export class EvaluationCyclesAdminComponent {
   /** 各週期已完成指派數（#50：由指派 status 即時計算，不再讀週期文件上的計數欄位） */
   readonly completedCounts = signal<ReadonlyMap<string, number>>(new Map());
 
+  /** 發布確認對話框開啟中（避免 await 期間連點開出多個對話框） */
+  private publishing = false;
+
   constructor() {
-    this.cycles$.subscribe((cycles) => {
+    // 僅對未載入且未關閉的週期查詢計數；closed 週期不再有新提交，計數不會變。
+    this.cycles$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((cycles) => {
       for (const cycle of cycles) {
+        if (cycle.status === 'closed' || this.completedCounts().has(cycle.id)) continue;
         void this.cycleService
           .getCompletedAssignmentCount(cycle.id)
           .then((count) => {
             this.completedCounts.update((m) => new Map(m).set(cycle.id, count));
           })
-          .catch(() => {
-            // 計數載入失敗時維持未載入狀態（完成率以 0 呈現），不阻斷清單顯示
+          .catch((err) => {
+            console.error(`載入「${cycle.name}」已完成數失敗：`, err);
           });
       }
     });
@@ -343,13 +349,20 @@ export class EvaluationCyclesAdminComponent {
   }
 
   async closeAndPublish(cycle: EvaluationCycle): Promise<void> {
-    if (cycle.status === 'closed') return;
-    // 發布決策使用即時計數（#50）；快取未就緒時現查一次
+    if (cycle.status === 'closed' || this.publishing) return;
+    this.publishing = true;
+    // 發布決策使用即時計數（#50）；快取未就緒時現查一次。
+    // 計數取不到時不以 0 充數：中止並提示錯誤（發布不可逆）。
     let completed = this.completedCounts().get(cycle.id);
     if (completed === undefined) {
-      completed = await this.cycleService
-        .getCompletedAssignmentCount(cycle.id)
-        .catch(() => 0);
+      try {
+        completed = await this.cycleService.getCompletedAssignmentCount(cycle.id);
+      } catch (err) {
+        console.error('取得已完成數失敗：', err);
+        this.notify('無法取得已完成數，請確認連線後再試。');
+        this.publishing = false;
+        return;
+      }
     }
     this.dialog
       .open(CyclePublishConfirmDialogComponent, {
@@ -364,6 +377,7 @@ export class EvaluationCyclesAdminComponent {
       })
       .afterClosed()
       .subscribe((published) => {
+        this.publishing = false;
         if (published) this.notify(`已結束並發布「${cycle.name}」`);
         this.restoreRowFocus(cycle.id);
       });

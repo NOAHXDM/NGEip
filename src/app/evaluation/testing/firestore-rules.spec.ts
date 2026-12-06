@@ -671,6 +671,40 @@ const VALID_SNAPSHOT_DATA = {
     );
   });
 
+  it('案例 12i：已完成提交者再單獨送快照計數 +1 → DENIED（#50 複審指摘）', async () => {
+    // 表單與指派皆已 completed（getAfter 恆為真），但表單提交前已存在，
+    // 故不符首次提交形狀 (a)；計數異動亦不符編輯形狀 (b)。
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db0 = ctx.firestore();
+      await db0.doc(`evaluationForms/${ASSIGNMENT_ID}`).set(VALID_FORM_DATA);
+      await db0.doc(`evaluationAssignments/${ASSIGNMENT_ID}`).update({ status: 'completed' });
+    });
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, `userAttributeSnapshots/${SNAPSHOT_ID}`), {
+        validEvaluatorCount: increment(1),
+        computedAt: serverTimestamp(),
+      }),
+    );
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const snap = await getDoc(doc(ctx.firestore(), `userAttributeSnapshots/${SNAPSHOT_ID}`));
+      expect(snap.get('validEvaluatorCount')).toBe(1);
+    });
+  });
+
+  it('案例 12j：僅有 completed 指派（無複合鍵表單，#42 前歷史表單）時，評核者編輯型快照更新 → ALLOWED（#50）', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(`evaluationAssignments/${ASSIGNMENT_ID}`).update({ status: 'completed' });
+    });
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    await assertSucceeds(
+      updateDoc(doc(db, `userAttributeSnapshots/${SNAPSHOT_ID}`), {
+        computedAt: serverTimestamp(),
+        overallComments: arrayUnion('歷史表單編輯的評語歷史表單編輯的評語'),
+      }),
+    );
+  });
+
   it('案例 12h：已有 completed 表單時，評核者編輯型快照更新（不動計數）→ ALLOWED（#50）', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db0 = ctx.firestore();

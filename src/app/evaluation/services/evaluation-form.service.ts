@@ -17,6 +17,7 @@
  *         b. userAttributeSnapshots/{cycleId}_{evaluateeUid}
  *                                                   arrayUnion overallComment、
  *                                                   更新預覽屬性、increment validEvaluatorCount
+ *            （注意：快照寫入欄位受 firestore.rules 白名單限制，新增欄位時須同步更新 Rules）
  *         c. evaluationAssignments/{assignmentId}   status=completed, completedAt
  *         （週期 completedAssignments 不再由提交維護，#50：完成數由指派 status 即時計算）
  *  - getMyForm(cycleId, evaluateeUid)              目前登入者對特定受評者提交的表單

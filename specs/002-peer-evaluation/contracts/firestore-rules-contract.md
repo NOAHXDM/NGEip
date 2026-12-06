@@ -364,7 +364,7 @@ match /userAttributeSnapshots/{snapshotId} {
 
 - **evaluationCycles.completedAssignments 不再由提交流程維護**：Rules 移除「已登入者可單獨 +1」的例外，週期 update 僅限管理者；EvaluationFormService 的提交 batch 不再寫入週期文件。完成數改以 evaluationAssignments 中 status == 'completed' 的文件數即時計算（EvaluationCycleService.getCompletedAssignmentCount，管理端清單、總覽與發布確認對話框皆改用此值）。週期文件上的 completedAssignments 欄位保留僅為相容既有文件，不得再以此值呈現或決策。
 - **userAttributeSnapshots 評核者寫入改為綁定＋白名單**（先前章節的 create／update 條款由下述取代）：快照 ID 必須等於 {cycleId}_{userId}；欄位限於 service 實際寫入集合（cycleId、userId、status、computedAt、attributes、totalScore、rawAttributes、rawTotalScore、careerArchetypes、validEvaluatorCount、overallComments、feedbackInsights；rankingScore 等不在其內）。評核者寫入須符合其一：
-  - (a) 首次提交同 batch：表單（ID＝{auth.uid}_{cycleId}_{userId}）與指派於同 batch 完成（getAfter 驗證），且 validEvaluatorCount 恰為新建 1 或原值 +1；
-  - (b) 編輯／評語清理：不異動 validEvaluatorCount，且已存在本人 completed 的表單與指派（get 驗證）。
+  - (a) 首次提交同 batch：表單於同 batch 新建（提交前不存在，否則已完成者可反覆 +1 灌水）且指派於同 batch 轉 completed（getAfter 驗證），validEvaluatorCount 恰為新建 1 或原值 +1；
+  - (b) 編輯／評語清理：不異動 validEvaluatorCount，且本人指派已為 completed（get 驗證；僅驗指派不驗表單，以相容 #42 前隨機 ID 的歷史表單）。
   無指派或無表單者不得再建立或竄改任何人的 preview 快照（含灌入 overallComments 假評語）。
 - 殘留（已知且接受）：合法評核者在自己合法的編輯寫入中仍可扭曲 preview 屬性數值（Rules 無法重算跨評核者平均）；最終結果於關閉週期時由表單重算，不受 preview 竄改影響（無表單者例外，其 final 沿用 preview 值，但該等使用者本無任何合法提交）。
