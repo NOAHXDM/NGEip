@@ -6,8 +6,7 @@
  * 避免 Angular Fire v20 模組層級函式為 configurable:false getter-only 無法 spyOn 的問題。
  *
  * Protected 方法 spy 策略：
- *  - firestoreDocRef        → MOCK_DOC_REF
- *  - firestoreNewDocRef     → MOCK_DOC_REF（auto-id 表單文件）
+ *  - firestoreDocRef        → 依路徑末段產生 ID 的假 ref（表單 ID 即 assignmentId，#42）
  *  - firestoreCollectionRef → MOCK_COLLECTION_REF
  *  - firestoreGet           → makeAssignmentSnapshot('pending'|'completed')
  *  - firestoreCreateBatch   → mockBatch
@@ -45,11 +44,11 @@ const MOCK_EVALUATEE_UID = 'mock-evaluatee-uid-001';
 const MOCK_CYCLE_ID = 'mock-cycle-id-001';
 const MOCK_ASSIGNMENT_ID = `${MOCK_EVALUATOR_UID}_${MOCK_CYCLE_ID}_${MOCK_EVALUATEE_UID}`;
 
-/** 模擬 DocumentReference（id 屬性供 auto-id 表單文件使用） */
-const MOCK_DOC_REF = {
-  id: 'mock-form-auto-id-001',
-  path: 'evaluationForms/mock-form-auto-id-001',
-} as const;
+/** 依 firestoreDocRef(path, ...segments) 呼叫產生對應的假 DocumentReference */
+function makeMockDocRef(path: string, ...segments: string[]) {
+  const id = segments.length > 0 ? segments[segments.length - 1] : path;
+  return { id, path: [path, ...segments].join('/') } as any;
+}
 
 /** 模擬 CollectionReference */
 const MOCK_COLLECTION_REF = {} as any;
@@ -129,7 +128,6 @@ describe('EvaluationFormService', () => {
 
   // ── Protected 方法 Spies（直接對實例方法 spyOn，無 configurable 限制）────
   let firestoreDocRefSpy: jasmine.Spy;
-  let firestoreNewDocRefSpy: jasmine.Spy;
   let firestoreCollectionRefSpy: jasmine.Spy;
   let firestoreGetSpy: jasmine.Spy;
   let firestoreCreateBatchSpy: jasmine.Spy;
@@ -165,10 +163,7 @@ describe('EvaluationFormService', () => {
 
     // ── 對 protected 實例方法進行 spyOn（實例方法始終可寫，不受模組匯出限制）──
     firestoreDocRefSpy = spyOn(service as any, 'firestoreDocRef')
-      .and.returnValue(MOCK_DOC_REF as any);
-
-    firestoreNewDocRefSpy = spyOn(service as any, 'firestoreNewDocRef')
-      .and.returnValue(MOCK_DOC_REF as any);
+      .and.callFake(makeMockDocRef);
 
     firestoreCollectionRefSpy = spyOn(service as any, 'firestoreCollectionRef')
       .and.returnValue(MOCK_COLLECTION_REF);
@@ -577,6 +572,14 @@ describe('EvaluationFormService', () => {
       expect(mockBatch.commit).toHaveBeenCalledTimes(1);
     });
 
+    it('新建表單文件 ID 應固定為 assignmentId（#42），而非自動產生 ID', async () => {
+      await service.submitForm(MOCK_CYCLE_ID, MOCK_ASSIGNMENT_ID, MOCK_EVALUATEE_UID, VALID_DRAFT);
+
+      expect(firestoreDocRefSpy).toHaveBeenCalledWith('evaluationForms', MOCK_ASSIGNMENT_ID);
+      const [formRef] = mockBatch.set.calls.argsFor(0);
+      expect(formRef.id).toBe(MOCK_ASSIGNMENT_ID);
+    });
+
     it('表單文件（batch.set 第一次呼叫）應包含所有必要欄位', async () => {
       await service.submitForm(MOCK_CYCLE_ID, MOCK_ASSIGNMENT_ID, MOCK_EVALUATEE_UID, VALID_DRAFT);
 
@@ -584,7 +587,7 @@ describe('EvaluationFormService', () => {
 
       expect(formData).toEqual(
         jasmine.objectContaining({
-          id: MOCK_DOC_REF.id,
+          id: MOCK_ASSIGNMENT_ID,
           assignmentId: MOCK_ASSIGNMENT_ID,
           cycleId: MOCK_CYCLE_ID,
           evaluatorUid: MOCK_EVALUATOR_UID,

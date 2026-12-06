@@ -22,6 +22,7 @@ import {
   collection,
   arrayUnion,
   increment,
+  writeBatch,
 } from 'firebase/firestore';
 import {
   initTestEnv,
@@ -170,17 +171,26 @@ const VALID_ASSIGNMENT_DATA = {
   describe('Case 1：表單提交批次寫入驗證', () => {
 
     it('Case 1a：評核者提交有效表單後，evaluationForms 文件應存在且所有欄位正確', async () => {
+      // 週期種子 deadline（2026-06-30）可能已過；比照實際 service 案例先延至未來，
+      // 讓本案例只驗證表單內容，不受執行日期影響
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx.firestore().doc(`evaluationCycles/${CYCLE_ID}`).update({ deadline: new Date('2099-12-31') });
+      });
       const evaluatorCtx = createEvaluatorContext(EVALUATOR_UID);
       const db = evaluatorCtx.firestore();
 
-      // 模擬 EvaluationFormService 批次寫入中的表單建立步驟
-      // （auto-id 由 collection() + doc() 產生，這裡使用固定 ID 方便驗證）
-      const formId = 'us2-form-case1a';
+      // 模擬 EvaluationFormService 的提交 batch：表單 ID 固定為 assignmentId（#42），
+      // 同 batch 將指派由 pending 轉為 completed
+      const formId = ASSIGNMENT_ID;
       const formRef = doc(db, `evaluationForms/${formId}`);
+      const batch = writeBatch(db);
+      batch.set(formRef, { ...VALID_FORM_DATA, id: formId });
+      batch.update(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), {
+        status: 'completed',
+        completedAt: new Date(),
+      });
 
-      await assertSucceeds(
-        setDoc(formRef, { ...VALID_FORM_DATA, id: formId }),
-      );
+      await assertSucceeds(batch.commit());
 
       // 使用 Admin 權限（繞過 rules）驗證文件內容
       await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -280,25 +290,27 @@ const VALID_ASSIGNMENT_DATA = {
       });
     });
 
-    it('Case 1c：評核者可更新自己的指派狀態為 completed（Security Rules 允許）', async () => {
+    it('Case 1c：評核者不可在沒有表單時單獨把指派標記 completed（#42，Security Rules 拒絕）', async () => {
       const evaluatorCtx = createEvaluatorContext(EVALUATOR_UID);
       const db = evaluatorCtx.firestore();
 
-      // 模擬批次寫入中的指派狀態更新
-      await assertSucceeds(
+      // 指派狀態只能透過正常提交流程轉換：同 batch 必須建立 ID＝assignmentId 的表單。
+      // 單獨更新 status（無表單）應被拒絕，完成必須走 Case 1a／實際 service 的 batch。
+      await assertFails(
         updateDoc(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), {
           status: 'completed',
+          completedAt: new Date(),
         }),
       );
 
-      // 驗證指派狀態已更新
+      // 驗證指派狀態未被異動
       await testEnv.withSecurityRulesDisabled(async (ctx) => {
         const snap = await getDoc(
           doc(ctx.firestore(), `evaluationAssignments/${ASSIGNMENT_ID}`),
         );
 
         expect(snap.exists()).toBeTrue();
-        expect(snap.data()!['status']).toBe('completed');
+        expect(snap.data()!['status']).toBe('pending');
       });
     });
 
@@ -416,19 +428,20 @@ const VALID_ASSIGNMENT_DATA = {
   });
 
   // =======================================================================
-  // Case 3：截止日已過 → 前端守衛攔截
+  // Case 3：截止日已過 → Rules 與前端雙層守衛攔截
   //
-  // 重要說明：
-  //   Firestore Security Rules 本身不直接檢查 evaluationCycle 的 deadline 欄位。
-  //   截止日過期的防護責任在於 EvaluationFormService.submitForm()，
-  //   該方法會在批次寫入前讀取指派狀態（overdue），並拒絕繼續操作。
+  // 重要說明（#42 更新）：
+  //   Firestore Security Rules 的 evaluationForms create 現在直接檢查
+  //   週期 deadline 與指派 status（必須 pending），截止後或 overdue 指派
+  //   即使繞過前端、直接用 SDK 也無法建立表單；EvaluationFormService
+  //   的服務層檢查仍保留，作為第二層防護與友善錯誤訊息。
   //
   // 此組測試驗證：
   //   1. 過期指派的資料狀態可被正確讀取（供前端顯示警告）
-  //   2. Security Rules 層面不阻擋過期週期的寫入（確認防護層次正確）
+  //   2. Security Rules 層面即阻擋過期週期的表單建立
   // =======================================================================
 
-  describe('Case 3：截止日已過情境 → 前端守衛攔截', () => {
+  describe('Case 3：截止日已過情境 → Rules 與前端雙層守衛攔截', () => {
 
     const OVERDUE_CYCLE_ID = 'us2-overdue-cycle-2025-h1';
     const OVERDUE_ASSIGNMENT_ID = `${EVALUATOR_UID}_${OVERDUE_CYCLE_ID}_${EVALUATEE_UID}`;
@@ -480,31 +493,16 @@ const VALID_ASSIGNMENT_DATA = {
       expect(data?.['cycleId']).toBe(OVERDUE_CYCLE_ID);
     });
 
-    it('Case 3b：Security Rules 不阻擋截止日已過週期的 evaluationForms 寫入（防護在服務層）', async () => {
-      // 說明：
-      //   Security Rules 的 evaluationForms create 規則只驗證：
-      //     - 使用者已認證
-      //     - evaluatorUid == request.auth.uid
-      //     - 分數範圍 1–10
-      //     - overallComment 長度 20–500
-      //   【不檢查】指派的 deadline 或 status=overdue
-      //
-      //   EvaluationFormService.submitForm() 才是真正的防線：
-      //     - 讀取指派狀態（getDoc）
-      //     - 若 status === 'completed' 或 status === 'overdue' → 拋出錯誤，不執行批次寫入
-      //
-      //   此測試確認規格分工正確：rules 不重複業務邏輯，前端服務負責截止日守衛。
+    it('Case 3b：Security Rules 阻擋截止日已過／overdue 指派的 evaluationForms 建立（#42）', async () => {
+      // #42 起 create 同時檢查：表單 ID＝assignmentId、指派 status＝pending、
+      // 週期 deadline 未過。本指派為 overdue 且週期已截止，兩個條件皆不符。
       const evaluatorCtx = createEvaluatorContext(EVALUATOR_UID);
       const db = evaluatorCtx.firestore();
 
-      const overdueFormId = 'us2-overdue-form-test';
-
-      // Security Rules 層面：即使週期已逾期，有效格式的表單仍可寫入
-      // （service 層才會因讀到 overdue 狀態而攔截）
-      await assertSucceeds(
-        setDoc(doc(db, `evaluationForms/${overdueFormId}`), {
+      await assertFails(
+        setDoc(doc(db, `evaluationForms/${OVERDUE_ASSIGNMENT_ID}`), {
           ...VALID_FORM_DATA,
-          id: overdueFormId,
+          id: OVERDUE_ASSIGNMENT_ID,
           evaluatorUid: EVALUATOR_UID,
           cycleId: OVERDUE_CYCLE_ID,     // 使用逾期週期 ID
           assignmentId: OVERDUE_ASSIGNMENT_ID,
