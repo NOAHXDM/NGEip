@@ -401,8 +401,10 @@ export class EvaluationOverviewAdminComponent {
           void this.loadSnapshots();
         });
     } catch (err) {
+      // dialog.open 同步失敗時復位旗標並提示，不再重新拋出
       this.publishing = false;
-      throw err;
+      console.error('開啟發布確認對話框失敗：', err);
+      this.notify('開啟發布確認對話框失敗，請稍後再試。');
     }
   }
 

@@ -283,6 +283,17 @@ describe('EvaluationCycleService', () => {
       expect(whereSpy).toHaveBeenCalledWith('cycleId', '==', MOCK_CYCLE_ID);
       expect(whereSpy).toHaveBeenCalledWith('status', '==', 'completed');
     });
+
+    it('查詢失敗時應將錯誤向外拋出（由呼叫端決定是否顯示錯誤）', async () => {
+      const getCountSpy = jasmine
+        .createSpy('getCountFromServer')
+        .and.returnValue(Promise.reject(new Error('count 查詢失敗')));
+      (service._fn as any).getCountFromServer = getCountSpy;
+
+      await expectAsync(service.getCompletedAssignmentCount(MOCK_CYCLE_ID)).toBeRejectedWithError(
+        'count 查詢失敗',
+      );
+    });
   });
 
   // =====================

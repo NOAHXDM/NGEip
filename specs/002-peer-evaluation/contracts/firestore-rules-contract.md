@@ -366,5 +366,7 @@ match /userAttributeSnapshots/{snapshotId} {
 - **userAttributeSnapshots 評核者寫入改為綁定＋白名單**（先前章節的 create／update 條款由下述取代）：快照 ID 必須等於 {cycleId}_{userId}；欄位限於 service 實際寫入集合（cycleId、userId、status、computedAt、attributes、totalScore、rawAttributes、rawTotalScore、careerArchetypes、validEvaluatorCount、overallComments、feedbackInsights；rankingScore 等不在其內）。評核者寫入須符合其一：
   - (a) 首次提交同 batch：表單於同 batch 新建（提交前不存在，否則已完成者可反覆 +1 灌水）且指派於同 batch 轉 completed（getAfter 驗證），validEvaluatorCount 恰為新建 1 或原值 +1；
   - (b) 編輯／評語清理：不異動 validEvaluatorCount，且本人指派已為 completed（get 驗證；僅驗指派不驗表單，以相容 #42 前隨機 ID 的歷史表單）。
+  - 形狀 (b) 另須週期未截止（與表單建立／更新的截止檢查一致）；形狀 (a) 已由同 batch 表單建立繼承此限制。關閉後快照為 final，寫入亦被 preview 狀態檢查擋下。
+  - 存取上限：完整首次提交 batch（表單＋快照＋指派）由整合案例 12d 實測通過，同路徑存取於單次請求評估內去重，遠低於 batch 20 次上限。
   無指派或無表單者不得再建立或竄改任何人的 preview 快照（含灌入 overallComments 假評語）。
 - 殘留（已知且接受）：合法評核者在自己合法的編輯寫入中仍可扭曲 preview 屬性數值（Rules 無法重算跨評核者平均）；最終結果於關閉週期時由表單重算，不受 preview 竄改影響（無表單者例外，其 final 沿用 preview 值，但該等使用者本無任何合法提交）。

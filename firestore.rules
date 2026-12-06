@@ -640,6 +640,11 @@ service cloud.firestore {
         get(/databases/$(database)/documents/evaluationAssignments/$(assignmentId)).data.status == 'completed';
     }
 
+    // 週期未截止（與表單建立／更新的截止檢查一致；形狀 (a) 已由同 batch 表單建立繼承此限制）
+    function cycleBeforeDeadline(cycleId) {
+      return get(/databases/$(database)/documents/evaluationCycles/$(cycleId)).data.deadline > request.time;
+    }
+
     // 同 batch 寫入後（getAfter）：表單於本 batch 新建（寫入前不存在）且指派已轉 completed
     // （首次提交寫入用）。必須要求表單寫入前不存在，否則已完成者可單獨重送計數 +1：
     // 對未異動的文件，getAfter 會直接回傳既有狀態，無法區分「同 batch 建立」與「先前已存在」。
@@ -661,7 +666,7 @@ service cloud.firestore {
       // 管理者可隨時建立；評核者僅得在下列情況建立 preview 快照（#50）：
       //  (a) 首次提交的同一 batch（表單／指派以 getAfter 綁定，且表單提交前不存在，
       //      否則已完成者可反覆送出 +1 灌水），且 validEvaluatorCount == 1
-      //  (b) 已有本人 completed 指派但快照缺失（歷史資料）時，不帶計數欄位補建
+      //  (b) 已有本人 completed 指派但快照缺失（歷史資料）時，不帶計數欄位補建；須在截止日前
       allow create: if isAdmin() ||
         (isSignedIn() &&
          request.resource.data.status == 'preview' &&
@@ -672,13 +677,14 @@ service cloud.firestore {
            (request.resource.data.validEvaluatorCount == 1 &&
             completedFormExistsAfter(request.auth.uid + '_' + request.resource.data.cycleId + '_' + request.resource.data.userId, request.resource.data.userId, request.resource.data.cycleId)) ||
            (!request.resource.data.keys().hasAny(['validEvaluatorCount']) &&
-            evaluatorAssignmentCompleted(request.auth.uid + '_' + request.resource.data.cycleId + '_' + request.resource.data.userId, request.resource.data.userId, request.resource.data.cycleId))
+            evaluatorAssignmentCompleted(request.auth.uid + '_' + request.resource.data.cycleId + '_' + request.resource.data.userId, request.resource.data.userId, request.resource.data.cycleId) &&
+            cycleBeforeDeadline(request.resource.data.cycleId))
          ));
 
       // 管理者可隨時更新；評核者限 preview → preview、欄位白名單內，且符合下列其一（#50）：
       //  (a) 首次提交同 batch：validEvaluatorCount 恰好 +1，表單於同 batch 新建
       //      （提交前不存在，否則已完成者可反覆 +1 灌水），且指派於同 batch 轉 completed
-      //  (b) 編輯或評語清理：不異動 validEvaluatorCount，且本人指派已為 completed
+      //  (b) 編輯或評語清理：不異動 validEvaluatorCount，且本人指派已為 completed；須在截止日前
       allow update: if isAdmin() ||
         (isSignedIn() &&
          resource.data.status == 'preview' &&
@@ -694,7 +700,8 @@ service cloud.firestore {
               request.resource.data.validEvaluatorCount == 1)) &&
             completedFormExistsAfter(request.auth.uid + '_' + resource.data.cycleId + '_' + resource.data.userId, resource.data.userId, resource.data.cycleId)) ||
            (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['validEvaluatorCount']) &&
-            evaluatorAssignmentCompleted(request.auth.uid + '_' + resource.data.cycleId + '_' + resource.data.userId, resource.data.userId, resource.data.cycleId))
+            evaluatorAssignmentCompleted(request.auth.uid + '_' + resource.data.cycleId + '_' + resource.data.userId, resource.data.userId, resource.data.cycleId) &&
+            cycleBeforeDeadline(resource.data.cycleId))
          ));
 
       // 禁止刪除（歷史快照永久保留）

@@ -705,6 +705,53 @@ const VALID_SNAPSHOT_DATA = {
     );
   });
 
+  it('案例 12l：週期已過截止日，評核者編輯型快照更新 → DENIED（#50）', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db0 = ctx.firestore();
+      await db0.doc(`evaluationAssignments/${ASSIGNMENT_ID}`).update({ status: 'completed' });
+      await db0.doc(`evaluationCycles/${CYCLE_ID}`).update({ deadline: new Date('2026-01-01') });
+    });
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, `userAttributeSnapshots/${SNAPSHOT_ID}`), {
+        computedAt: serverTimestamp(),
+        overallComments: arrayUnion('過期後才想改的評語過期後才想改的評語'),
+      }),
+    );
+  });
+
+  it('案例 12m：快照缺失且已有 completed 指派時，評核者不帶計數補建快照 → ALLOWED（#50）', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db0 = ctx.firestore();
+      await db0.doc(`userAttributeSnapshots/${SNAPSHOT_ID}`).delete();
+      await db0.doc(`evaluationAssignments/${ASSIGNMENT_ID}`).update({ status: 'completed' });
+    });
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    await assertSucceeds(
+      setDoc(doc(db, `userAttributeSnapshots/${SNAPSHOT_ID}`), {
+        cycleId: CYCLE_ID,
+        userId: EVALUATEE_UID,
+        status: 'preview',
+        computedAt: serverTimestamp(),
+        overallComments: arrayUnion(VALID_OVERALL_COMMENT),
+      }),
+    );
+  });
+
+  it('案例 12n：已有 completed 表單時，評核者更新快照計數一次 +2 → DENIED（#50）', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db0 = ctx.firestore();
+      await db0.doc(`evaluationForms/${ASSIGNMENT_ID}`).set(VALID_FORM_DATA);
+      await db0.doc(`evaluationAssignments/${ASSIGNMENT_ID}`).update({ status: 'completed' });
+    });
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, `userAttributeSnapshots/${SNAPSHOT_ID}`), {
+        validEvaluatorCount: 3, // 原值 1，一次 +2 應被拒
+      }),
+    );
+  });
+
   it('案例 12k：舊快照缺 validEvaluatorCount 欄位時，首次提交同 batch 遞增仍應 ALLOWED 並補為 1（#50）', async () => {
     // 種子快照移除 validEvaluatorCount，模擬舊資料缺欄位
     await testEnv.withSecurityRulesDisabled(async (ctx) => {

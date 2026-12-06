@@ -267,11 +267,17 @@ export class EvaluationCyclesAdminComponent {
   /** 發布確認對話框開啟中（避免 await 期間連點開出多個對話框） */
   private publishing = false;
 
+  /** 計數查詢進行中（避免同一週期重複發出查詢） */
+  private readonly countLoading = new Set<string>();
+
   constructor() {
     // 每個週期只查一次（含 closed：其計數不再變動，查一次即可正確顯示）。
     this.cycles$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((cycles) => {
       for (const cycle of cycles) {
-        if (this.completedCounts().has(cycle.id)) continue;
+        // 只快取 closed 週期（計數不再變動）；active 週期每次排放都重查，避免數字過期。
+        if (cycle.status === 'closed' && this.completedCounts().has(cycle.id)) continue;
+        if (this.countLoading.has(cycle.id)) continue;
+        this.countLoading.add(cycle.id);
         void this.cycleService
           .getCompletedAssignmentCount(cycle.id)
           .then((count) => {
@@ -279,6 +285,9 @@ export class EvaluationCyclesAdminComponent {
           })
           .catch((err) => {
             console.error(`載入「${cycle.name}」已完成數失敗：`, err);
+          })
+          .finally(() => {
+            this.countLoading.delete(cycle.id);
           });
       }
     });
@@ -381,8 +390,10 @@ export class EvaluationCyclesAdminComponent {
           this.restoreRowFocus(cycle.id);
         });
     } catch (err) {
+      // dialog.open 同步失敗時復位旗標並提示，不再重新拋出
       this.publishing = false;
-      throw err;
+      console.error('開啟發布確認對話框失敗：', err);
+      this.notify('開啟發布確認對話框失敗，請稍後再試。');
     }
   }
 
