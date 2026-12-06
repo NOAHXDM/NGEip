@@ -11,7 +11,7 @@
 
 | 集合 | Read | Create | Update | Delete |
 |------|------|--------|--------|--------|
-| `evaluationCycles` | 已登入使用者 | Admin only | Admin or 已登入（僅限 `completedAssignments`） | Admin only |
+| `evaluationCycles` | 已登入使用者 | Admin only | Admin only（#50：完成數改由指派即時計算） | Admin only |
 | `evaluationAssignments` | 相關評核者 or Admin | Admin only | 評核者（僅經正常提交流程：pending→completed 且同 batch 表單存在）or Admin | Admin only |
 | `evaluationForms` | **本人評核者** or Admin（**受評者拒絕讀取**） | 已存在指派的評核者（本人、受評者與週期一致，禁止自評；表單 ID＝assignmentId、指派須 pending、週期未截止） | Admin 或仍符合指派的評核者本人（僅截止日前、且不可改關聯欄位） | 禁止 |
 | `userAttributeSnapshots` | 本人受評者 or Admin | 評核者（建立預覽）or Admin | 評核者（更新預覽）or Admin | 禁止 |
@@ -189,7 +189,7 @@ match /userAttributeSnapshots/{snapshotId} {
 | 讀取 evaluationCycles | ✅ | ✅ | ✅ | ✅ |
 | 建立 evaluationCycle | ✅ | ❌ | ❌ | ❌ |
 | 修改 evaluationCycles（任意欄位） | ✅ | ❌ | ❌ | ❌ |
-| 遞增 evaluationCycles.completedAssignments（僅此欄位） | ✅ | ✅ | ✅ | ✅ |
+| 遞增 evaluationCycles.completedAssignments（僅此欄位） | ✅ | ❌（#50 移除） | ❌ | ❌ |
 | 讀取 evaluationAssignments（自己） | ✅ | ✅ | ❌ | ❌ |
 | 讀取自己的 evaluationForm | ✅ | ✅ | **❌（關鍵）** | ❌ |
 | 建立 evaluationForm | ✅ | ✅ | ❌ | ❌ |
@@ -334,7 +334,7 @@ match /userAttributeSnapshots/{snapshotId} {
 | 評核者更新受評者的 snapshot（preview → preview） | ✅ ALLOWED |
 | 評核者更新受評者的 snapshot（preview → final） | ❌ DENIED |
 | 受評者更新自己的 snapshot | ❌ DENIED |
-| 已登入使用者遞增 evaluationCycles.completedAssignments | ✅ ALLOWED |
+| 已登入使用者遞增 evaluationCycles.completedAssignments | ❌ DENIED（#50） |
 | 已登入使用者修改 evaluationCycles 其他欄位（如 name） | ❌ DENIED |
 | 未登入使用者讀取任何集合 | ❌ DENIED |
 
@@ -355,3 +355,16 @@ match /userAttributeSnapshots/{snapshotId} {
 - 不支援的流程（明列）：管理者將指派由 completed 重設為 pending 讓評核者重評——目前系統沒有此流程（`pending` 僅由新建指派寫入），且表單禁止任何人刪除、create 又不能覆寫既有文件，重設後重送會產生同一指派兩份表單或被規則擋下。若未來需要重評流程，須另行設計（例如刪除舊表單的管理者例外＋計數回退），不在 #42 範圍。
 - 驗證：`firestore-rules.spec.ts` 新增第二份表單被拒、重複提交被拒、截止後建立被拒、指派狀態竄改（無表單標 completed／completed 改回 pending／標 overdue／異動其他欄位）被拒案例，以及完整 batch 正常提交成功案例；`us2-integration.spec.ts` 同步改為 batch 模擬並反轉舊有「Rules 不檢查截止日」案例。
 - 發布順序：先部署 Firestore Rules、後部署 Hosting。注意 Rules 上線後、Hosting 更新前，舊版前端（auto-id 建立表單）提交會被拒；發布時應提醒使用者重新整理頁面，並盡量縮短兩者間隔。
+
+---
+
+## 2026-12-06 #50 修正：計數與快照綁定
+
+本節為最新決議，與先前章節牴觸之處以本節為準。
+
+- **evaluationCycles.completedAssignments 不再由提交流程維護**：Rules 移除「已登入者可單獨 +1」的例外，週期 update 僅限管理者；EvaluationFormService 的提交 batch 不再寫入週期文件。完成數改以 evaluationAssignments 中 status == 'completed' 的文件數即時計算（EvaluationCycleService.getCompletedAssignmentCount，管理端清單、總覽與發布確認對話框皆改用此值）。週期文件上的 completedAssignments 欄位保留僅為相容既有文件，不得再以此值呈現或決策。
+- **userAttributeSnapshots 評核者寫入改為綁定＋白名單**（先前章節的 create／update 條款由下述取代）：快照 ID 必須等於 {cycleId}_{userId}；欄位限於 service 實際寫入集合（cycleId、userId、status、computedAt、attributes、totalScore、rawAttributes、rawTotalScore、careerArchetypes、validEvaluatorCount、overallComments、feedbackInsights；rankingScore 等不在其內）。評核者寫入須符合其一：
+  - (a) 首次提交同 batch：表單（ID＝{auth.uid}_{cycleId}_{userId}）與指派於同 batch 完成（getAfter 驗證），且 validEvaluatorCount 恰為新建 1 或原值 +1；
+  - (b) 編輯／評語清理：不異動 validEvaluatorCount，且已存在本人 completed 的表單與指派（get 驗證）。
+  無指派或無表單者不得再建立或竄改任何人的 preview 快照（含灌入 overallComments 假評語）。
+- 殘留（已知且接受）：合法評核者在自己合法的編輯寫入中仍可扭曲 preview 屬性數值（Rules 無法重算跨評核者平均）；最終結果於關閉週期時由表單重算，不受 preview 竄改影響（無表單者例外，其 final 沿用 preview 值，但該等使用者本無任何合法提交）。
