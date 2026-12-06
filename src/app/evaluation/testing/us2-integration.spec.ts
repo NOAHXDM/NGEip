@@ -151,7 +151,8 @@ const VALID_ASSIGNMENT_DATA = {
         const db = ctx.firestore();
         expect((await getDocs(collection(db, 'evaluationForms'))).size).toBe(1);
         expect((await getDoc(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`))).get('status')).toBe('completed');
-        expect((await getDoc(doc(db, `evaluationCycles/${CYCLE_ID}`))).get('completedAssignments')).toBe(1);
+        // #50：週期 completedAssignments 不再由提交維護（完成數改由指派 status 即時計算）
+        expect((await getDoc(doc(db, `evaluationCycles/${CYCLE_ID}`))).get('completedAssignments')).toBe(0);
         expect((await getDoc(doc(db, `userAttributeSnapshots/${SNAPSHOT_ID}`))).get('validEvaluatorCount')).toBe(1);
       });
       await TestBed.runInInjectionContext(() => service.submitForm(CYCLE_ID, ASSIGNMENT_ID, EVALUATEE_UID, {
@@ -162,7 +163,8 @@ const VALID_ASSIGNMENT_DATA = {
         const forms = await getDocs(collection(db, 'evaluationForms'));
         expect(forms.size).toBe(1);
         expect(forms.docs[0].get('overallComment')).toBe(VALID_OVERALL_COMMENT + '持續保持。');
-        expect((await getDoc(doc(db, `evaluationCycles/${CYCLE_ID}`))).get('completedAssignments')).toBe(1);
+        // #50：編輯提交同樣不異動週期計數欄位
+        expect((await getDoc(doc(db, `evaluationCycles/${CYCLE_ID}`))).get('completedAssignments')).toBe(0);
       });
     } finally {
       TestBed.resetTestingModule();

@@ -560,10 +560,10 @@ describe('EvaluationFormService', () => {
       expect(mockBatch.set).toHaveBeenCalledTimes(2);
     });
 
-    it('應呼叫 batch.update 兩次（指派狀態 + 週期計數）', async () => {
+    it('應呼叫 batch.update 一次（僅指派狀態，#50 起不再寫入週期計數）', async () => {
       await service.submitForm(MOCK_CYCLE_ID, MOCK_ASSIGNMENT_ID, MOCK_EVALUATEE_UID, VALID_DRAFT);
 
-      expect(mockBatch.update).toHaveBeenCalledTimes(2);
+      expect(mockBatch.update).toHaveBeenCalledTimes(1);
     });
 
     it('應呼叫 batch.commit() 一次以原子性提交所有操作', async () => {
@@ -688,16 +688,10 @@ describe('EvaluationFormService', () => {
       );
     });
 
-    it('週期更新（batch.update 第二次呼叫）應使用 firestoreIncrement(1) 遞增 completedAssignments', async () => {
+    it('batch.update 只應呼叫一次（指派），不再遞增週期 completedAssignments（#50）', async () => {
       await service.submitForm(MOCK_CYCLE_ID, MOCK_ASSIGNMENT_ID, MOCK_EVALUATEE_UID, VALID_DRAFT);
 
-      const [, cycleUpdateData] = mockBatch.update.calls.argsFor(1);
-
-      expect(cycleUpdateData).toEqual(
-        jasmine.objectContaining({
-          completedAssignments: { _increment: 1 },
-        }),
-      );
+      expect(mockBatch.update).toHaveBeenCalledTimes(1);
     });
 
     it('應呼叫 firestoreServerTimestamp() 三次（表單 submittedAt + 快照 computedAt + 指派 completedAt）', async () => {

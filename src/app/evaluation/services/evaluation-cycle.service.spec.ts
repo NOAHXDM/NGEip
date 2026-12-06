@@ -10,7 +10,7 @@
  *                  completedAssignments, createdBy, startDate, deadline, createdAt）
  *  2. createCycle：使用者未登入時拋出錯誤
  *  3. updateDeadline：正確呼叫 updateDoc 並傳入新截止日期
- *  4. incrementCompletedAssignments：使用 increment(1) 遞增 completedAssignments
+ *  4. getCompletedAssignmentCount：以指派 status 即時計數（#50）
  *  5. closeAndPublish（status=active）：更新 status=closed + closedAt
  *  6. closeAndPublish（status=expired_pending）：允許關閉
  *  7. closeAndPublish（status=closed）：拋出錯誤（拒絕重複關閉）
@@ -266,31 +266,22 @@ describe('EvaluationCycleService', () => {
   });
 
   // =====================
-  // 測試 4：completedAssignments increment 邏輯
+  // 測試 4：已完成指派即時計數（#50）
   // =====================
 
-  describe('incrementCompletedAssignments()', () => {
-    it('應呼叫 updateDoc，並以 increment(1) 遞增 completedAssignments', async () => {
-      await service.incrementCompletedAssignments(MOCK_CYCLE_ID);
+  describe('getCompletedAssignmentCount()', () => {
+    it('應以 cycleId 與 status=completed 查詢並回傳計數', async () => {
+      const getCountSpy = jasmine
+        .createSpy('getCountFromServer')
+        .and.returnValue(Promise.resolve({ data: () => ({ count: 3 }) }));
+      (service._fn as any).getCountFromServer = getCountSpy;
 
-      // 驗證 increment 以 1 被呼叫
-      expect(incrementSpy).toHaveBeenCalledOnceWith(1);
+      const count = await service.getCompletedAssignmentCount(MOCK_CYCLE_ID);
 
-      // 驗證 updateDoc 的第二個參數包含 increment(1) 回傳值
-      expect(updateDocSpy).toHaveBeenCalledOnceWith(
-        MOCK_DOC_REF,
-        jasmine.objectContaining({
-          completedAssignments: { _increment: 1 },
-        }),
-      );
-    });
-
-    it('每次呼叫只遞增 1（不批次遞增）', async () => {
-      await service.incrementCompletedAssignments(MOCK_CYCLE_ID);
-      const passedValue = (updateDocSpy.calls.mostRecent().args[1] as Record<string, unknown>)[
-        'completedAssignments'
-      ] as { _increment: number };
-      expect(passedValue._increment).toBe(1);
+      expect(count).toBe(3);
+      expect(getCountSpy).toHaveBeenCalledTimes(1);
+      expect(whereSpy).toHaveBeenCalledWith('cycleId', '==', MOCK_CYCLE_ID);
+      expect(whereSpy).toHaveBeenCalledWith('status', '==', 'completed');
     });
   });
 

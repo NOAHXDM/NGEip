@@ -9,7 +9,7 @@ import {
   assertFails,
   assertSucceeds,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { arrayUnion, doc, getDoc, increment, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import {
   initTestEnv,
   teardownTestEnv,
@@ -552,6 +552,138 @@ const VALID_SNAPSHOT_DATA = {
     const db = createEvaluatorContext(EVALUATOR_UID).firestore();
     await assertFails(
       updateDoc(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), { createdAt: new Date() }),
+    );
+  });
+
+  // =====================
+  // #50：計數與快照綁定
+  // =====================
+
+  it('案例 12a：一般使用者不可再單獨遞增週期 completedAssignments → DENIED（#50）', async () => {
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, `evaluationCycles/${CYCLE_ID}`), { completedAssignments: increment(1) }),
+    );
+  });
+
+  it('案例 12b：評核者在無表單下單獨竄改他人快照（計數／評語）→ DENIED（#50）', async () => {
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, `userAttributeSnapshots/${SNAPSHOT_ID}`), {
+        validEvaluatorCount: 99,
+        overallComments: ['灌入的假評語灌入的假評語灌入的假評語'],
+      }),
+    );
+  });
+
+  it('案例 12c：評核者在無表單下單獨建立他人快照 → DENIED（#50）', async () => {
+    const otherSnapshotId = `${CYCLE_ID}_evaluatee-999`;
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    await assertFails(
+      setDoc(doc(db, `userAttributeSnapshots/${otherSnapshotId}`), {
+        cycleId: CYCLE_ID,
+        userId: 'evaluatee-999',
+        status: 'preview',
+        computedAt: serverTimestamp(),
+        validEvaluatorCount: 1,
+        overallComments: ['假評語'],
+      }),
+    );
+  });
+
+  it('案例 12d：首次提交 batch 含快照建立（計數恰為 1）→ ALLOWED，快照計數為 1（#50）', async () => {
+    // 先移除種子快照，模擬受評者尚無快照的首次提交
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(`userAttributeSnapshots/${SNAPSHOT_ID}`).delete();
+    });
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    const batch = writeBatch(db);
+    batch.set(doc(db, `evaluationForms/${ASSIGNMENT_ID}`), { ...VALID_FORM_DATA, submittedAt: serverTimestamp() });
+    batch.set(doc(db, `userAttributeSnapshots/${SNAPSHOT_ID}`), {
+      cycleId: CYCLE_ID,
+      userId: EVALUATEE_UID,
+      status: 'preview',
+      computedAt: serverTimestamp(),
+      attributes: { EXE: 7, INS: 7, ADP: 6.5, COL: 7, STB: 7, INN: 7 },
+      totalScore: 41.5,
+      rawAttributes: { EXE: 7, INS: 7, ADP: 6.5, COL: 7, STB: 7, INN: 7 },
+      rawTotalScore: 41.5,
+      careerArchetypes: [],
+      validEvaluatorCount: increment(1),
+      overallComments: arrayUnion(VALID_OVERALL_COMMENT),
+    });
+    batch.update(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), {
+      status: 'completed',
+      completedAt: serverTimestamp(),
+    });
+    await assertSucceeds(batch.commit());
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const snap = await getDoc(doc(ctx.firestore(), `userAttributeSnapshots/${SNAPSHOT_ID}`));
+      expect(snap.get('validEvaluatorCount')).toBe(1);
+    });
+  });
+
+  it('案例 12e：首次提交 batch 的快照計數灌水為 5 → 整批 DENIED（#50）', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(`userAttributeSnapshots/${SNAPSHOT_ID}`).delete();
+    });
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    const batch = writeBatch(db);
+    batch.set(doc(db, `evaluationForms/${ASSIGNMENT_ID}`), { ...VALID_FORM_DATA, submittedAt: serverTimestamp() });
+    batch.set(doc(db, `userAttributeSnapshots/${SNAPSHOT_ID}`), {
+      cycleId: CYCLE_ID,
+      userId: EVALUATEE_UID,
+      status: 'preview',
+      computedAt: serverTimestamp(),
+      validEvaluatorCount: 5,
+      overallComments: arrayUnion(VALID_OVERALL_COMMENT),
+    });
+    batch.update(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), {
+      status: 'completed',
+      completedAt: serverTimestamp(),
+    });
+    await assertFails(batch.commit());
+  });
+
+  it('案例 12f：已有 completed 表單時，評核者更新快照但異動計數 → DENIED（#50）', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db0 = ctx.firestore();
+      await db0.doc(`evaluationForms/${ASSIGNMENT_ID}`).set(VALID_FORM_DATA);
+      await db0.doc(`evaluationAssignments/${ASSIGNMENT_ID}`).update({ status: 'completed' });
+    });
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, `userAttributeSnapshots/${SNAPSHOT_ID}`), {
+        validEvaluatorCount: increment(1),
+      }),
+    );
+  });
+
+  it('案例 12g：已有 completed 表單時，評核者以白名單外欄位（rankingScore）更新快照 → DENIED（#50）', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db0 = ctx.firestore();
+      await db0.doc(`evaluationForms/${ASSIGNMENT_ID}`).set(VALID_FORM_DATA);
+      await db0.doc(`evaluationAssignments/${ASSIGNMENT_ID}`).update({ status: 'completed' });
+    });
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    await assertFails(
+      updateDoc(doc(db, `userAttributeSnapshots/${SNAPSHOT_ID}`), { rankingScore: 100 }),
+    );
+  });
+
+  it('案例 12h：已有 completed 表單時，評核者編輯型快照更新（不動計數）→ ALLOWED（#50）', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db0 = ctx.firestore();
+      await db0.doc(`evaluationForms/${ASSIGNMENT_ID}`).set(VALID_FORM_DATA);
+      await db0.doc(`evaluationAssignments/${ASSIGNMENT_ID}`).update({ status: 'completed' });
+    });
+    const db = createEvaluatorContext(EVALUATOR_UID).firestore();
+    await assertSucceeds(
+      updateDoc(doc(db, `userAttributeSnapshots/${SNAPSHOT_ID}`), {
+        computedAt: serverTimestamp(),
+        overallComments: arrayUnion('編輯後的新評語編輯後的新評語編輯後的新評語'),
+        attributes: { EXE: 8, INS: 7, ADP: 6.5, COL: 7, STB: 7, INN: 7 },
+      }),
     );
   });
 });
