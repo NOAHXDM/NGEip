@@ -1,7 +1,9 @@
 import {
+  DISMISS_ACTION_LABEL,
   GENERIC_SUBMIT_ERROR_MESSAGE,
   PERMISSION_DENIED_SUBMIT_DURATION_MS,
   PERMISSION_DENIED_SUBMIT_MESSAGE,
+  RELOAD_ACTION_LABEL,
   SUBMIT_ERROR_DURATION_MS,
   evaluationSubmitErrorMessage,
   evaluationSubmitErrorPresentation,
@@ -114,6 +116,13 @@ describe('submit-error.util（issue #51）', () => {
   });
 
   describe('evaluationSubmitErrorPresentation（issue #54）', () => {
+    it('action 按鈕文字常數與提示文案的關鍵字固定（避免常數比對測不到文案漂移）', () => {
+      expect(RELOAD_ACTION_LABEL).toBe('重新整理');
+      expect(DISMISS_ACTION_LABEL).toBe('關閉');
+      expect(PERMISSION_DENIED_SUBMIT_MESSAGE).toContain('可先複製已填寫的評語');
+    });
+
+
     it('permission-denied → 重新整理提示＋「重新整理」action＋加長顯示', () => {
       const presentation = evaluationSubmitErrorPresentation(
         firestoreError('permission-denied', 'Missing or insufficient permissions.'),

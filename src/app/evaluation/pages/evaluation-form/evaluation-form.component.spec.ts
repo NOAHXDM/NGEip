@@ -11,6 +11,7 @@ import { EvaluationCycleService } from '../../services/evaluation-cycle.service'
 import {
   PERMISSION_DENIED_SUBMIT_DURATION_MS,
   PERMISSION_DENIED_SUBMIT_MESSAGE,
+  RELOAD_ACTION_LABEL,
 } from '../../utils/submit-error.util';
 
 /**
@@ -80,7 +81,7 @@ describe('EvaluationFormComponent.submit（#51／#54）', () => {
 
     expect(snackBarOpen).toHaveBeenCalledWith(
       PERMISSION_DENIED_SUBMIT_MESSAGE,
-      '重新整理',
+      RELOAD_ACTION_LABEL,
       {
         duration: PERMISSION_DENIED_SUBMIT_DURATION_MS,
         panelClass: ['snack-error'],

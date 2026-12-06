@@ -87,6 +87,18 @@ export const PERMISSION_DENIED_SUBMIT_DURATION_MS = 10000;
 /** 提交錯誤 snackBar 的 action 種類：dismiss 為一般關閉；reload 為點擊後重新整理頁面 */
 export type SubmitErrorAction = 'dismiss' | 'reload';
 
+/** 「重新整理」action 的按鈕文字（與 SubmitErrorAction 的 reload 對應，集中定義避免多處字串漂移） */
+export const RELOAD_ACTION_LABEL = '重新整理';
+
+/** 「關閉」action 的按鈕文字（與 SubmitErrorAction 的 dismiss 對應） */
+export const DISMISS_ACTION_LABEL = '關閉';
+
+/** action 種類 → 按鈕文字的對應，確保 label 與 action 永遠一致 */
+const ACTION_LABELS: Record<SubmitErrorAction, string> = {
+  dismiss: DISMISS_ACTION_LABEL,
+  reload: RELOAD_ACTION_LABEL,
+};
+
 /** 提交錯誤 snackBar 的完整呈現設定（訊息、action 與顯示時間），供元件直接套用 */
 export interface SubmitErrorPresentation {
   message: string;
@@ -111,14 +123,14 @@ export function evaluationSubmitErrorPresentation(
   if (isPermissionDeniedError(error)) {
     return {
       message: PERMISSION_DENIED_SUBMIT_MESSAGE,
-      actionLabel: '重新整理',
+      actionLabel: ACTION_LABELS.reload,
       action: 'reload',
       durationMs: PERMISSION_DENIED_SUBMIT_DURATION_MS,
     };
   }
   return {
     message: evaluationSubmitErrorMessage(error),
-    actionLabel: '關閉',
+    actionLabel: ACTION_LABELS.dismiss,
     action: 'dismiss',
     durationMs: SUBMIT_ERROR_DURATION_MS,
   };
