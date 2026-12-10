@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>每月值班 /Duty — 設計稿（Impeccable v10–v14）</title>
+<style>
+  :root {
+    --primary: #005cbb; --tonal: #d8e8ff; --bg: #f3f7fd; --surface: #fff;
+    --text: #172b46; --secondary: #52647b; --outline: #748399; --divider: #dce5f1; --error: #ba1a1a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Noto Sans TC", "PingFang TC", sans-serif; font-size: 16px; line-height: 1.55; color: var(--text); background: #fff; }
+  .doc { max-width: 1280px; margin: 0 auto; padding: 16px 16px 48px; }
+  .doc h2 { font-size: 20px; margin: 36px 0 4px; }
+  .doc .sub { color: var(--secondary); font-size: 14px; margin: 0 0 12px; }
+  .note { background: var(--bg); border: 1px solid var(--divider); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin: 12px 0; }
+  button, select { font: inherit; }
+  button { cursor: pointer; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--tonal); color: var(--primary); font-weight: 600; flex-shrink: 0; }
+  .tag { font-size: 12px; color: var(--secondary); border: 1px solid var(--divider); border-radius: 999px; padding: 2px 8px; background: #fff; }
+
+  /* ── 桌機外框（1440 檢視） ── */
+  .shell { background: var(--bg); border: 1px solid var(--divider); border-radius: 24px; overflow: hidden; }
+  .app-header { background: #fff; }
+  .desktop-nav { padding: 16px 48px; display: flex; align-items: center; gap: 24px; }
+  .brand { display: grid; place-items: center; width: 48px; height: 48px; flex-shrink: 0; }
+  .desktop-links { display: flex; gap: 16px; align-items: center; }
+  .desktop-links a { text-decoration: none; color: var(--text); padding: 12px 16px; border-radius: 999px; font-size: 16px; }
+  .desktop-links a.active { background: var(--tonal); color: var(--primary); font-weight: 600; }
+  .profile { margin-left: auto; display: flex; align-items: center; gap: 12px; min-height: 48px; color: var(--text); }
+  .app-content { padding: 32px 48px; }
+  .page-heading h1 { font-size: 36px; margin: 0; line-height: 1.3; }
+  .page-heading p { color: var(--secondary); margin: 4px 0 24px; }
+  .workspace { background: var(--surface); border-radius: 24px; padding: 16px 24px 24px; }
+  .list-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  .toolbar-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .tonal-btn { background: var(--tonal); color: var(--primary); border: 0; border-radius: 999px; min-height: 48px; padding: 0 16px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+  .filled-btn { background: var(--primary); color: #fff; border: 0; border-radius: 999px; min-height: 48px; padding: 0 20px; font-weight: 600; }
+  .text-btn { background: transparent; color: var(--primary); border: 0; min-height: 48px; padding: 0 12px; font-weight: 600; border-radius: 999px; }
+  .filter-select { background: var(--tonal); color: var(--primary); border: 0; border-radius: 999px; min-height: 48px; padding: 0 12px 0 16px; font-weight: 600; max-width: 220px; }
+  .filter-select.applied { box-shadow: inset 0 0 0 1.5px var(--primary); }
+  .result-count { color: var(--secondary); font-size: 14px; }
+  .sync-status { color: var(--secondary); font-size: 14px; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px 20px; }
+  .sync-status b { color: var(--text); }
+  .cal-head { display: grid; grid-template-columns: repeat(7, 1fr); background: var(--bg); border-radius: 12px; min-height: 48px; align-items: center; }
+  .cal-head span { text-align: center; color: var(--secondary); font-weight: 600; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 8px; }
+  .cell { border: 1px solid var(--divider); border-radius: 12px; min-height: 124px; padding: 10px 12px; background: #fff; text-align: left; cursor: pointer; }
+  .cell:hover { border-color: var(--primary); }
+  .cell.today { background: var(--tonal); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+  .cell.sel { box-shadow: inset 0 0 0 2px var(--primary); }
+  .cell.other { opacity: .5; }
+  .cell .d { font-weight: 700; font-size: 14px; }
+  .today-tag { background: var(--primary); color: #fff; border-radius: 999px; font-size: 11px; padding: 2px 8px; margin-left: 6px; font-weight: 600; }
+  .hol { color: var(--error); font-size: 12px; font-weight: 700; }
+  .grp { margin-top: 6px; }
+  .grp .gl { font-size: 12px; color: var(--secondary); }
+  .grp .names { font-size: 14px; line-height: 1.5; }
+  .oc-block { background: var(--bg); border: 1px solid var(--divider); border-radius: 12px; padding: 6px 8px; margin-top: 6px; }
+  .oc-block .names { font-weight: 600; }
+  .grp.unmapped .names { color: var(--secondary); }
+  .list-table { width: 100%; }
+  .list-row { display: grid; grid-template-columns: 130px 1fr 1.2fr 28px; gap: 12px; align-items: center; padding: 12px; border-top: 1px solid var(--divider); cursor: pointer; text-align: left; background: none; border-left: 0; border-right: 0; border-bottom: 0; width: 100%; }
+  .list-row.today { background: var(--tonal); border-radius: 12px; }
+  .list-row .date { font-weight: 700; }
+  .list-row .chev { color: var(--secondary); text-align: right; }
+  .detail { margin-top: 16px; border-top: 1px solid var(--divider); padding-top: 8px; }
+  .detail-head { display: flex; align-items: center; gap: 12px; margin: 12px 0 4px; }
+  .header-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--tonal); color: var(--primary); display: grid; place-items: center; flex-shrink: 0; }
+  .detail-head h3 { font-size: 20px; font-weight: 600; margin: 0; flex: 1; }
+  .detail-head .date { color: var(--secondary); font-size: 14px; }
+  .shift { padding: 12px 0; }
+  .shift + .shift { border-top: 1px solid var(--divider); }
+  .shift-oncall { background: var(--bg); border: 1px solid var(--divider); border-radius: 16px; padding: 12px; margin-top: 12px; }
+  .shift-heading { display: flex; align-items: center; gap: 8px; color: var(--secondary); font-size: 12px; }
+  .shift-heading .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--secondary); flex-shrink: 0; }
+  .shift-oncall .shift-heading .dot { background: var(--primary); }
+  .shift-heading h4 { flex: 1; color: var(--text); font-size: 14px; font-weight: 500; margin: 0; }
+  .shift-count { font-size: 14px; }
+  .people { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 8px 0 0; }
+  .person { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--divider); border-radius: 999px; padding: 4px 12px 4px 4px; font-size: 14px; background: #fff; }
+  .person .avatar { width: 32px; height: 32px; font-size: 14px; }
+  .person.nick { border-style: dashed; }
+  .detail-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--secondary); font-size: 14px; margin-top: 16px; }
+  .detail-foot a { color: var(--primary); text-decoration: none; font-weight: 600; }
+  .app-footer { display: flex; justify-content: space-between; padding: 16px 48px 24px; color: var(--secondary); font-size: 14px; }
+  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; }
+  @media (max-width: 900px) { .panels { grid-template-columns: 1fr; } .app-content { padding: 24px; } .desktop-nav { padding: 12px 24px; } }
+  .ops-panel { background: var(--surface); border-radius: 24px; padding: 24px 24px 12px; }
+  .ops-panel .panel-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .ops-panel .panel-title { font-size: 20px; font-weight: 600; margin: 0; flex: 1; }
+  .ops-panel .panel-date { color: var(--secondary); font-size: 14px; margin: 0; }
+  .empty { text-align: center; color: var(--secondary); padding: 24px 8px; font-size: 14px; }
+
+  /* ── 手機外框（390 檢視） ── */
+  .phone { width: 390px; max-width: 100%; margin: 0 auto; background: var(--bg); border: 1px solid var(--divider); border-radius: 32px; overflow: hidden; }
+  .m-header { background: #fff; padding: 12px 24px; display: flex; align-items: center; }
+  .m-header .brand { width: 40px; height: 40px; }
+  .m-header .profile { margin-left: auto; }
+  .m-header .avatar { width: 40px; height: 40px; }
+  .m-content { padding: 24px 24px 16px; }
+  .m-content h1 { font-size: 30px; margin: 0; line-height: 1.3; }
+  .m-content .sub { color: var(--secondary); margin: 4px 0 16px; font-size: 14px; }
+  .m-toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .m-toolbar .month { font-size: 16px; font-weight: 700; flex: 1; text-align: center; }
+  .icon-btn { width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--tonal); color: var(--primary); font-size: 20px; display: grid; place-items: center; flex-shrink: 0; }
+  .m-select { width: 100%; margin-bottom: 12px; max-width: none; }
+  .m-list { background: var(--surface); border-radius: 24px; padding: 4px 16px 12px; }
+  .m-row { display: flex; gap: 12px; align-items: flex-start; width: 100%; background: none; border: 0; border-top: 1px solid var(--divider); padding: 14px 0; text-align: left; }
+  .m-row:first-child { border-top: 0; }
+  .m-row.today { background: var(--tonal); margin: 0 -16px; padding: 14px 16px; border-radius: 12px; border-top: 0; }
+  .m-row .body { flex: 1; min-width: 0; }
+  .m-row .date { font-weight: 700; font-size: 15px; }
+  .m-row .g { font-size: 14px; margin-top: 2px; line-height: 1.5; }
+  .m-row .g .gl { font-size: 12px; color: var(--secondary); }
+  .m-row .g.unmapped { color: var(--secondary); }
+  .m-row .chev { color: var(--secondary); font-size: 20px; line-height: 1; }
+  .m-detail { margin-top: 12px; }
+  .bottom-nav { display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-top: 1px solid var(--divider); padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); }
+  .bottom-nav a { display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: var(--secondary); font-size: 14px; padding: 4px 0; }
+  .bottom-nav a .ic { width: 72px; height: 32px; display: grid; place-items: center; border-radius: 24px; }
+  .bottom-nav a.active { color: var(--primary); font-weight: 600; }
+  .bottom-nav a.active .ic { background: var(--tonal); }
+  .legend { font-size: 14px; color: var(--secondary); margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <p class="sub" style="margin:0">設計稿 v2 — 依 Impeccable（.impeccable/design.json、DESIGN.md、v10–v14 規格）重繪：Material 3 Expressive Azure &amp; Blue，與 /Users 等既有頁面同一套 token 與元件。資料與前稿相同：2026 年 12 月真實班表（試算表 31 天、DM 日曆 93 事件）。檢查寬度：桌機 1440、手機 390。</p>
+
+  <h2>桌機版（1440）</h2>
+  <p class="sub">頂部導覽、標題、篩選列、白色工作卡、月曆格、當日詳情，全部沿用既有頁面元件。入口依 spec 由今日值班面板連結或手機「更多」進入，不另開頂部導覽。</p>
+  <div class="shell">
+    <header class="app-header">
+      <nav class="desktop-nav">
+        <span class="brand" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#005cbb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg></span>
+        <div class="desktop-links">
+          <a href="#" onclick="return false">出勤與申請</a>
+          <a href="#" onclick="return false">同仁</a>
+          <a href="#" onclick="return false">系統 ⌄</a>
+          <a href="#" onclick="return false">補助 ⌄</a>
+        </div>
+        <span class="profile"><span class="avatar">翁</span><span>翁聖凱</span></span>
+      </nav>
+    </header>
+    <main class="app-content">
+      <header class="page-heading"><h1>每月值班</h1><p>每月 Infrastructure 值班與各職能 on-call</p></header>
+      <section class="workspace" aria-label="每月值班">
+        <div class="list-toolbar">
+          <div class="toolbar-controls">
+            <button type="button" class="tonal-btn" onclick="alert('示意：切到 2026 年 11 月')">‹</button>
+            <span style="font-size:17px;font-weight:700">2026 年 12 月</span>
+            <button type="button" class="tonal-btn" onclick="alert('示意：切到 2027 年 1 月')">›</button>
+            <button type="button" class="tonal-btn" onclick="selectDay(10)">今日</button>
+            <select id="filterSelect" class="filter-select" onchange="setFilter(this.value)" aria-label="依職能篩選">
+              <option value="all">職能 · 全部</option>
+              <option value="infra">Infrastructure</option>
+              <option value="be">Backend Developer</option>
+              <option value="dba">Database Administrator</option>
+              <option value="fe">Frontend Developer</option>
+              <option value="qa">Quality Assurance</option>
+              <option value="unmapped">未對應暱稱</option>
+            </select>
+            <button type="button" class="tonal-btn" id="viewMonthBtn" onclick="setView('month')">月曆</button>
+            <button type="button" class="tonal-btn" id="viewListBtn" onclick="setView('list')">清單</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="result-count">31 天</span>
+            <button type="button" class="filled-btn" onclick="alert('示意（僅管理員）：呼叫 syncMonthlyDuty 同步 2026-12')">↻ 同步本月</button>
+          </div>
+        </div>
+        <div class="sync-status">
+          <span>上次同步 <b>2026/12/10 09:32</b> · 同步者 <b>WILSON</b></span>
+          <span>新增 0 筆 · 更新 31 筆 · 刪除 0 筆</span>
+          <span>未對應暱稱 <b>19 個</b></span>
+          <span>來源：班表試算表 · DM on-call 日曆</span>
+        </div>
+        <div id="filterNote" class="note" style="display:none">此職能本月尚無已對應的 on-call。DM 暱稱尚未對應進 users.nickname，對應後，該職能的人會出現在這裡；目前 DM 只列在「未對應暱稱」。</div>
+        <div id="monthView"></div>
+        <div id="listView" class="list-table" style="display:none"></div>
+        <div id="detail"></div>
+      </section>
+      <div class="panels">
+        <div class="ops-panel">
+          <div class="panel-header">
+            <span class="header-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
+            <h2 class="panel-title">今日值班</h2>
+            <p class="panel-date">12/10（週四）</p>
+          </div>
+          <div class="shift"><div class="shift-heading"><span class="dot"></span><h4>早班</h4><span class="shift-count">5 人</span></div>
+            <ul class="people"><li><span class="person"><span class="avatar">徐</span>徐嘉言</span></li><li><span class="person"><span class="avatar">何</span>何叡昇</span></li><li><span class="person"><span class="avatar">鄭</span>鄭淯心</span></li><li><span class="person"><span class="avatar">陳</span>陳凱翔</span></li><li><span class="person"><span class="avatar">李</span>李威辰</span></li></ul></div>
+          <div class="shift"><div class="shift-heading"><span class="dot"></span><h4>中班</h4><span class="shift-count">2 人</span></div>
+            <ul class="people"><li><span class="person"><span class="avatar">徐</span>徐世杰</span></li><li><span class="person"><span class="avatar">張</span>張修豪</span></li></ul></div>
+          <div class="shift shift-oncall"><div class="shift-heading"><span class="dot"></span><h4>On-call</h4><span class="shift-count">2 人</span></div>
+            <ul class="people"><li><span class="person"><span class="avatar">張</span>張修豪</span></li><li><span class="person"><span class="avatar">徐</span>徐嘉言</span></li></ul></div>
+          <div class="detail-foot"><span>來源：Firestore · 上次同步 2026/12/10 09:32</span><a href="#" onclick="return false">查看月班表 ›</a></div>
+        </div>
+        <div class="ops-panel">
+          <div class="panel-header">
+            <span class="header-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
+            <h2 class="panel-title">今日值班</h2>
+            <p class="panel-date">12/10（週四）</p>
+          </div>
+          <div class="empty">尚未同步<br>本月班表還沒同步進 Firestore</div>
+          <div style="text-align:center"><button type="button" class="filled-btn" onclick="alert('示意（僅管理員）：呼叫 syncMonthlyDuty 同步當月')">↻ 同步本月</button>
+          <p class="legend">非管理員看到的是：「尚未同步，請聯繫管理員同步」（沒有按鈕）</p></div>
+          <div class="detail-foot"><span>來源：Firestore · 上次同步 —</span><a href="#" onclick="return false">查看月班表 ›</a></div>
+        </div>
+      </div>
+    </main>
+    <footer class="app-footer"><span>© 2024 NOAHXDM</span><span>GMT+8 Asia/Taipei</span></footer>
+  </div>
+
+  <h2>手機版（390）</h2>
+  <p class="sub">同一個頁面在 767px 以下：標題 30px、內容邊界 24px、月曆改逐日清單、篩選 select 整排寬、底部三項導覽（更多為啟用態）。以下為 12/8–12/12，實際為整月清單；點一天展開詳情。</p>
+  <div class="phone">
+    <header class="m-header">
+      <span class="brand" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#005cbb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg></span>
+      <span class="profile"><span class="avatar">翁</span></span>
+    </header>
+    <main class="m-content">
+      <h1>每月值班</h1>
+      <p class="sub">每月 Infrastructure 值班與各職能 on-call</p>
+      <div class="m-toolbar">
+        <button type="button" class="icon-btn" aria-label="上個月">‹</button>
+        <span class="month">2026 年 12 月</span>
+        <button type="button" class="icon-btn" aria-label="下個月">›</button>
+        <button type="button" class="filled-btn" style="padding:0 16px" onclick="selectDay(10)">今日</button>
+        <button type="button" class="icon-btn" aria-label="同步本月" onclick="alert('示意（僅管理員）：呼叫 syncMonthlyDuty 同步 2026-12')">↻</button>
+      </div>
+      <select id="filterSelectPhone" class="filter-select m-select" onchange="setFilter(this.value)" aria-label="依職能篩選">
+        <option value="all">職能 · 全部</option>
+        <option value="infra">Infrastructure</option>
+        <option value="be">Backend Developer</option>
+        <option value="dba">Database Administrator</option>
+        <option value="fe">Frontend Developer</option>
+        <option value="qa">Quality Assurance</option>
+        <option value="unmapped">未對應暱稱</option>
+      </select>
+      <div class="m-list" id="phoneList"></div>
+      <div class="m-detail" id="phoneDetail"></div>
+      <p class="legend">上次同步 2026/12/10 09:32 · 未對應暱稱 19 個</p>
+    </main>
+    <nav class="bottom-nav" aria-label="手機主要導覽">
+      <a href="#" onclick="return false"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>出勤</a>
+      <a href="#" onclick="return false"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>同仁</a>
+      <a href="#" onclick="return false" class="active"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span>更多</a>
+    </nav>
+  </div>
+
+  <h2>設計依據（對照 Impeccable）</h2>
+  <div class="note">
+    <ul style="margin:4px 0;padding-left:18px">
+      <li>Token：primary #005cbb、tonal #d8e8ff、背景 #f3f7fd、表面白、文字 #172b46、次要 #52647b、分隔 #dce5f1；字體 Noto Sans TC／PingFang TC；標題桌機 36px、手機 30px。</li>
+      <li>元件沿用既有頁面：白色工作卡（24px 圓角）、tonal 藥丸篩選觸發器（套用時 1.5px 主色內框＋粗體）、48px 膠囊按鈕、表頭淡底列（#f3f7fd、12px 圓角）、整列點擊＋尾端箭頭、頭像字＋姓名 chip、On-call 淡底區塊。</li>
+      <li>月曆格以職能分組列出 on-call，不寫資料來源；未對應暱稱以次要色＋虛線 chip 呈現，對應後依職能分組。</li>
+      <li>手機 767px 以下改逐日清單、底部三項導覽、內容下留白；今日值班面板版式、收合、Telegram 維持現狀，只改資料來源。</li>
+      <li>入口依 spec：由今日值班面板「查看月班表」連結或手機「更多」內進入，不另開頂部導覽；本稿桌機導覽未加新連結，手機以「更多」為啟用態示意。</li>
+    </ul>
+  </div>
+</div>
+<script>
+const INFRA = {
+1:{e:["徐世杰","徐嘉言","何叡昇","張叔安","鄭淯心","李威辰"],m:["凃皓景","張修豪"],o:["凃皓景","李威辰"],x:["陳凱翔:休"]},
+2:{e:["徐嘉言","何叡昇","張叔安","李威辰"],m:["徐世杰","凃皓景","張修豪"],o:["凃皓景","徐嘉言"],x:["鄭淯心:假","陳凱翔:休"]},
+3:{e:["徐嘉言","何叡昇","張叔安","鄭淯心","陳凱翔","李威辰"],m:["徐世杰","張修豪"],o:["陳凱翔","徐嘉言"],x:["凃皓景:休"]},
+4:{e:["徐嘉言","何叡昇","張叔安","鄭淯心","陳凱翔"],m:["徐世杰","凃皓景"],o:["陳凱翔","徐嘉言"],x:["張修豪:休","李威辰:假"]},
+5:{e:["陳凱翔"],m:["徐世杰"],o:["陳凱翔","徐嘉言"],x:["凃皓景:休","徐嘉言:休","何叡昇:休","張叔安:休","張修豪:休","鄭淯心:休","李威辰:休"]},
+6:{e:["張叔安"],m:["凃皓景"],o:["凃皓景","陳凱翔"],x:["徐世杰:休","徐嘉言:休","何叡昇:休","張修豪:休","鄭淯心:休","陳凱翔:休","李威辰:休"]},
+7:{e:["何叡昇","張叔安","鄭淯心","陳凱翔","李威辰"],m:["凃皓景"],o:["凃皓景","李威辰"],x:["徐世杰:休","徐嘉言:休","張修豪:假"]},
+8:{e:["徐嘉言","何叡昇","張叔安","鄭淯心","陳凱翔","李威辰"],m:["徐世杰","凃皓景"],o:["凃皓景","李威辰"],x:["張修豪:休"]},
+9:{e:["徐嘉言","何叡昇","張叔安","鄭淯心","陳凱翔","李威辰"],m:["徐世杰","凃皓景"],o:["凃皓景","李威辰"],x:["張修豪:假"]},
+10:{e:["徐嘉言","何叡昇","鄭淯心","陳凱翔","李威辰"],m:["徐世杰","張修豪"],o:["張修豪","徐嘉言"],x:["凃皓景:休","張叔安:假"]},
+11:{e:["徐嘉言","何叡昇","鄭淯心","陳凱翔"],m:["徐世杰","凃皓景","張修豪"],o:["張修豪","徐嘉言"],x:["張叔安:休","李威辰:休"]},
+12:{e:["徐嘉言"],m:["徐世杰","凃皓景"],o:["凃皓景","李威辰"],x:["何叡昇:休","張叔安:休","張修豪:休","鄭淯心:休","陳凱翔:休","李威辰:休"]},
+13:{e:["陳凱翔","李威辰"],m:["凃皓景","張修豪"],o:["陳凱翔","張修豪"],x:["徐世杰:休","徐嘉言:休","何叡昇:休","張叔安:休","鄭淯心:休"]},
+14:{e:["張叔安","鄭淯心","陳凱翔","李威辰"],m:["凃皓景","張修豪"],o:["陳凱翔","張修豪"],x:["徐世杰:休","徐嘉言:休","何叡昇:休"]},
+15:{e:["徐嘉言","何叡昇","張叔安","鄭淯心","陳凱翔","李威辰"],m:["徐世杰","張修豪"],o:["陳凱翔","鄭淯心"],x:["凃皓景:休"]},
+16:{e:["徐嘉言","何叡昇","張叔安","鄭淯心","陳凱翔","李威辰"],m:["徐世杰","凃皓景","張修豪"],o:["李威辰","鄭淯心"],x:[]},
+17:{e:["徐嘉言","何叡昇","張叔安","鄭淯心","陳凱翔","李威辰"],m:["徐世杰","張修豪"],o:["李威辰","鄭淯心"],x:["凃皓景:休"]},
+18:{e:["徐嘉言","何叡昇","鄭淯心","陳凱翔"],m:["徐世杰","凃皓景","張修豪"],o:["張叔安","鄭淯心"],x:["張叔安:休","李威辰:休"]},
+19:{e:["徐嘉言","鄭淯心"],m:["徐世杰","凃皓景"],o:["張叔安","張修豪"],x:["何叡昇:休","張叔安:休","張修豪:休","陳凱翔:休","李威辰:休"]},
+20:{e:["張叔安","李威辰"],m:["張修豪"],o:["張叔安","張修豪"],x:["徐世杰:休","凃皓景:休","徐嘉言:休","何叡昇:休","鄭淯心:休","陳凱翔:休"]},
+21:{e:["何叡昇","張叔安","陳凱翔","李威辰"],m:["徐世杰","凃皓景","張修豪"],o:["張叔安","張修豪"],x:["徐嘉言:休","鄭淯心:休"]},
+22:{e:["徐嘉言","何叡昇","張叔安","鄭淯心","陳凱翔","李威辰"],m:["徐世杰","凃皓景","張修豪"],o:["張叔安","鄭淯心"],x:[]},
+23:{e:["徐嘉言","何叡昇","張叔安","鄭淯心","陳凱翔","李威辰"],m:["徐世杰","凃皓景","張修豪"],o:["張叔安","鄭淯心"],x:[]},
+24:{e:["徐嘉言","何叡昇","張叔安","鄭淯心","陳凱翔"],m:["凃皓景"],o:["張叔安","鄭淯心"],x:["徐世杰:休","張修豪:休","李威辰:休"]},
+25:{e:["徐嘉言","何叡昇","陳凱翔"],m:["張修豪"],o:["徐世杰","何叡昇"],x:["徐世杰:休","凃皓景:休","張叔安:休","鄭淯心:休","李威辰:休"]},
+26:{e:["徐世杰","李威辰"],m:["徐嘉言"],o:["徐世杰","何叡昇"],x:["凃皓景:休","何叡昇:休","張叔安:休","張修豪:休","鄭淯心:休","陳凱翔:休"]},
+27:{e:["張叔安","李威辰"],m:["徐世杰"],o:["徐世杰","何叡昇"],x:["凃皓景:休","徐嘉言:休","何叡昇:休","張修豪:休","鄭淯心:休","陳凱翔:休"]},
+28:{e:["何叡昇","張叔安","鄭淯心","李威辰"],m:["凃皓景","張修豪"],o:["徐世杰","何叡昇"],x:["徐世杰:休","徐嘉言:休","陳凱翔:休"]},
+29:{e:["徐嘉言","何叡昇","張叔安","鄭淯心","陳凱翔","李威辰"],m:["凃皓景","張修豪"],o:["徐世杰","何叡昇"],x:["徐世杰:休"]},
+30:{e:["徐嘉言","何叡昇","張叔安","鄭淯心","陳凱翔","李威辰"],m:["徐世杰","凃皓景","張修豪"],o:["徐世杰","何叡昇"],x:[]},
+31:{e:["徐嘉言","何叡昇","鄭淯心","陳凱翔"],m:["徐世杰","凃皓景","張修豪"],o:["徐世杰","何叡昇"],x:["張叔安:休","李威辰:休"]}
+};
+const DM = {
+1:["Kevin/33","ZiLin/AhXin","小豪/Maggie"],2:["Andy/Sammi","Ian/Louis","叻叻/Winson"],
+3:["Rainy/Jackson","Satine/小豪","阿全/Kevin"],4:["33/Kevin","Maggie/Satine","Olly/Rainy"],
+5:["Andy/33","Winson/小豪","ZiLin/Reno"],6:["Kevin/阿全","Reno/ZiLin","Satine/叻叻"],
+7:["AhXin/Ian","Sammi/33","小豪/Winson"],8:["Han/AhXin","Kevin/阿全","Winson/Maggie"],
+9:["Andy/Kevin","Maggie/Satine","Reno/Olly"],10:["33/Andy","Louis/Reno","叻叻/Maggie"],
+11:["Jackson/ZiLin","Satine/小豪","阿全/Sammi"],12:["Andy/Kevin","Maggie/Satine","Olly/Rainy"],
+13:["Jackson/Louis","叻叻/Maggie","阿全/Sammi"],14:["Kevin/Andy","ZiLin/Louis","小豪/叻叻"],
+15:["AhXin/Rainy","Sammi/33","Winson/Satine"],16:["33/Andy","Olly/Han","叻叻/Winson"],
+17:["Andy/阿全","Ian/Olly","Satine/Winson"],18:["Louis/AhXin","Maggie/叻叻","阿全/Sammi"],
+19:["Rainy/Ian","小豪/叻叻","阿全/Sammi"],20:["Ian/Han","Sammi/阿全","Winson/小豪"],
+21:["Andy/33","Rainy/ZiLin","叻叻/小豪"],22:["Han/Ian","小豪/Maggie","阿全/Sammi"],
+23:["Rainy/Han","Sammi/Kevin","Satine/小豪"],24:["Kevin/阿全","Maggie/Satine","Reno/ZiLin"],
+25:["33/Andy","AhXin/Olly","Winson/叻叻"],26:["Louis/Olly","Sammi/Kevin","Satine/Winson"],
+27:["33/Andy","Han/Jackson","Maggie/叻叻"],28:["33/Kevin","Jackson/Reno","Winson/Maggie"],
+29:["Ian/Jackson","Kevin/Andy","小豪/Winson"],30:["Andy/阿全","Louis/Reno","叻叻/Satine"],
+31:["Han/AhXin","Sammi/33","小豪/Satine"]};
+const WD = ["週一","週二","週三","週四","週五","週六","週日"];
+let filter = "all", selected = 10, view = "month";
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function showInfra(){ return filter === "all" || filter === "Infrastructure"; }
+function showDM(){ return filter === "all" || filter === "unmapped"; }
+function cellHTML(day, inMonth){
+  if(!inMonth){
+    const hol = day === 1 ? '<div class="hol">國定假日 · 元旦</div>' : "";
+    return `<div class="cell other"><div class="d">${day === 30 ? "11/30" : day === 1 ? "1/1" : day}</div>${hol}</div>`;
+  }
+  const d = INFRA[day], dm = DM[day];
+  const infra = showInfra() ? `<div class="oc-block"><div class="gl">Infrastructure</div><div class="names">${esc(d.o.join("、"))}</div></div>` : "";
+  const unm = showDM() ? `<div class="grp unmapped"><div class="gl">未對應</div><div class="names">${dm.map(esc).join("<br>")}</div></div>` : "";
+  const today = day === 10 ? ' <span class="today-tag">今天</span>' : "";
+  return `<button type="button" class="cell${day===10?" today":""}${day===selected?" sel":""}" onclick="selectDay(${day})"><div class="d">${day}${today}</div>${infra}${unm}</button>`;
+}
+function renderMonth(){
+  const days = ["週一","週二","週三","週四","週五","週六","週日"];
+  let h = '<div class="cal-head">' + days.map(w=>`<span>${w}</span>`).join("") + "</div><div class='grid'>";
+  h += cellHTML(30, false);
+  for(let d=1; d<=31; d++) h += cellHTML(d, true);
+  h += cellHTML(1, false) + cellHTML(2, false) + cellHTML(3, false);
+  h += "</div>";
+  document.getElementById("monthView").innerHTML = h;
+  renderList();
+}
+function renderList(){
+  let h = '<div class="cal-head" style="grid-template-columns:130px 1fr 1.2fr 28px"><span style="text-align:left;padding-left:12px">日期</span><span style="text-align:left">Infrastructure on-call</span><span style="text-align:left">未對應</span><span></span></div>';
+  for(let d=1; d<=31; d++){
+    const wd = WD[(new Date(2026,11,d).getDay()+6)%7];
+    const oc = INFRA[d].o.join("、");
+    const dm = DM[d].join(" · ");
+    h += `<button type="button" class="list-row${d===10?" today":""}" onclick="selectDay(${d})"><span class="date">12/${d}（${wd}）${d===10?' <span class="today-tag">今天</span>':""}</span>`
+      + `<span>${showInfra()?esc(oc):"—"}</span><span style="color:var(--secondary)">${showDM()?esc(dm):"—"}</span><span class="chev">›</span></button>`;
+  }
+  document.getElementById("listView").innerHTML = h;
+}
+function shiftRow(label, names, oncall){
+  const chips = names.length ? names.map(n=>`<li><span class="person"><span class="avatar">${esc(n.charAt(0))}</span>${esc(n)}</span></li>`).join("") : "";
+  return `<div class="shift${oncall?" shift-oncall":""}"><div class="shift-heading"><span class="dot"></span><h4>${label}</h4><span class="shift-count">${names.length} 人</span></div>`
+    + (names.length ? `<ul class="people">${chips}</ul>` : `<p style="color:var(--secondary);font-size:14px;margin:8px 0 0">今日無人排班</p>`) + "</div>";
+}
+function renderDetail(){
+  const d = INFRA[selected], wd = WD[(new Date(2026,11,selected).getDay()+6)%7];
+  const other = d.x.length ? `<div class="shift"><div class="shift-heading"><span class="dot"></span><h4>其他（休／假／例會）</h4><span class="shift-count">${d.x.length} 人</span></div><ul class="people">${d.x.map(s=>`<li><span class="person"><span class="avatar">${esc(s.charAt(0))}</span>${esc(s)}</span></li>`).join("")}</ul></div>` : "";
+  const unm = DM[selected].map(p=>`<li><span class="person nick"><span class="avatar">${esc(p.charAt(0))}</span>${esc(p)}</span> <span class="tag">暱稱未對應</span></li>`).join("");
+  document.getElementById("detail").innerHTML =
+   `<div class="detail"><div class="detail-head"><span class="header-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span><h3>12/${selected}（${wd}）當日詳情</h3><span class="date">Infrastructure · 其他職能</span></div>`
+    + shiftRow("早班", d.e) + shiftRow("中班", d.m) + shiftRow("On-call", d.o, true) + other
+    + `<div class="shift"><div class="shift-heading"><span class="dot"></span><h4>其他職能 on-call</h4><span class="shift-count">3 組</span></div><ul class="people">${unm}</ul><p style="color:var(--secondary);font-size:14px;margin:8px 0 0">來源：DM 日曆。暱稱對應進 users.nickname 後，依每人的職能（jobTitle）分組顯示 EIP 姓名。</p></div>`
+    + `<div class="detail-foot"><span>資料來源：Firestore · 上次同步 2026/12/10 09:32</span><span>點月曆任一天切換這裡的內容</span></div></div>`;
+}
+const FILTER_VAL = {all:"all", infra:"Infrastructure", be:"Backend Developer", dba:"Database Administrator", fe:"Frontend Developer", qa:"Quality Assurance", unmapped:"unmapped"};
+const EMPTY_FILTERS = ["Backend Developer","Database Administrator","Frontend Developer","Quality Assurance"];
+function setFilter(k){
+  filter = FILTER_VAL[k];
+  const a = document.getElementById("filterSelect"), b = document.getElementById("filterSelectPhone");
+  if(a){ a.value = k; a.classList.toggle("applied", k !== "all"); }
+  if(b){ b.value = k; b.classList.toggle("applied", k !== "all"); }
+  document.getElementById("filterNote").style.display = EMPTY_FILTERS.includes(filter) ? "" : "none";
+  renderMonth(); renderDetail(); renderPhone();
+}
+function setView(v){
+  view = v;
+  document.getElementById("monthView").style.display = v === "month" ? "" : "none";
+  document.getElementById("listView").style.display = v === "list" ? "" : "none";
+  document.getElementById("viewMonthBtn").style.boxShadow = v === "month" ? "inset 0 0 0 1.5px var(--primary)" : "";
+  document.getElementById("viewListBtn").style.boxShadow = v === "list" ? "inset 0 0 0 1.5px var(--primary)" : "";
+}
+function renderPhone(){
+  let h = "";
+  for(let d=8; d<=12; d++){
+    const wd = WD[(new Date(2026,11,d).getDay()+6)%7];
+    const oc = INFRA[d].o.join("、");
+    const dm = DM[d].join(" · ");
+    h += `<button type="button" class="m-row${d===10?" today":""}" onclick="selectDay(${d})"><span class="body"><span class="date">12/${d}（${wd}）${d===10?' <span class="today-tag">今天</span>':""}</span>`
+      + (showInfra() ? `<span class="g" style="display:block"><span class="gl">Infrastructure</span> <b>${esc(oc)}</b></span>` : "")
+      + (showDM() ? `<span class="g unmapped" style="display:block"><span class="gl">未對應</span> ${esc(dm)}</span>` : "")
+      + `</span><span class="chev">›</span></button>`;
+  }
+  document.getElementById("phoneList").innerHTML = h;
+  const d = INFRA[selected], wd = WD[(new Date(2026,11,selected).getDay()+6)%7];
+  document.getElementById("phoneDetail").innerHTML =
+    `<div class="workspace" style="padding:16px"><div class="detail-head" style="margin:0 0 4px"><span class="header-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span><h3 style="font-size:16px">12/${selected}（${wd}）</h3></div>`
+    + `<div style="font-size:14px">早班 ${d.e.length} 人 · 中班 ${d.m.length} 人 · On-call <b>${esc(d.o.join("、"))}</b></div>`
+    + `<div style="font-size:14px;color:var(--secondary);margin-top:4px">未對應：${esc(DM[selected].join(" · "))}</div></div>`;
+}
+function selectDay(d){ selected = d; renderMonth(); renderDetail(); renderPhone(); }
+renderMonth(); renderDetail(); renderPhone();
+document.getElementById("viewMonthBtn").style.boxShadow = "inset 0 0 0 1.5px var(--primary)";
+</script>
+</body>
+</html>
