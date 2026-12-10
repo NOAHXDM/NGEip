@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### 變更
+
+- 2027 年補助上限調整（spec 015）：自 2027-01-01 起，Training + AI Tool 共用上限由 24,000 調整為 48,000（目前週年期間直接套用，已核准金額照常計入）；Health Check 每滿一年加額由 6,000 調整為 7,500、餘額上限由 12,000 調整為 15,000，並從到職日起全部依新規則重算。額度政策依生效日自動切換，部署時間不影響數值；既有資料不變，申請與核准時仍不阻擋超額。
+
 ### 新增
 
 - journey 事件附件孤兒稽核／cleanup 重試 worker（issue #47）：`tools/journey-event-attachment-orphan-audit.js`（`npm run audit:journey-attachments`），比照 request 版提供分類回報、`--delete-orphans` 與 `--process-cleanup`，純邏輯共用 request 版函式。
