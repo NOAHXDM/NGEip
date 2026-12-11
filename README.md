@@ -132,12 +132,18 @@ firebase deploy \
 
 ### Training + AI Tool 補助額度
 
-- Training 與 AI Tool 依員工到職日週年期間共用一個 24,000 額度池。
+- Training 與 AI Tool 依員工到職日週年期間共用一個額度池：2027-01-01 起為 48,000（之前為 24,000），生效當下的週年期間直接套用新上限，已核准金額照常計入。
 - 兩種類型皆無個別子上限，任一類型都可使用尚未被另一類型占用的全部剩餘額度。
 - 額度只計入該週年期間內狀態為 `approved` 的 `approvedAmount`；pending 與 rejected 申請不占用額度。
 - 個人資料的「補助上限」僅顯示一張「Training + AI Tool」卡片，以雙色區分兩類已使用金額。
 - 「補助上限」內所有補助進度條統一使用 8px 高度，與 Training + AI Tool 共用池進度條維持一致的視覺粗度。
-- 共用剩餘額度公式為 `max(0, 24,000 − Training 已核准金額 − AI Tool 已核准金額)`。
+- 共用剩餘額度公式為 `max(0, 共用上限 − Training 已核准金額 − AI Tool 已核准金額)`。
+
+### Health Check 補助額度
+
+- 終身累計制（水桶模型）：每滿一年（到職週年日）增加額度，可用餘額超過上限的部分拋棄。
+- 2027-01-01 起每年增加 7,500、餘額上限 15,000（之前為 6,000／12,000），並從到職日起全部依新規則重算。
+- 額度政策依生效日自動切換，定義於 `SUBSIDY_LIMIT_POLICIES`（`src/app/services/subsidy-limit.service.ts`），詳見 `specs/015-subsidy-limits-2027/`。
 
 ### 筆電補助分期追蹤
 

@@ -13,23 +13,70 @@ import { combineLatest, forkJoin, from, map, Observable, of, switchMap } from 'r
 import { SubsidyStatsService } from './subsidy-stats.service';
 import { SubsidyApplication, SubsidyType } from './subsidy.service';
 
-/** Training 與 AI Tool 共用的單一週年制年度池。 */
-export const TRAINING_AI_SHARED_LIMIT = 24000;
+/**
+ * 補助額度政策。依生效日（使用者裝置本地時間 00:00）切換，生效後所有額度計算一律套用新政策：
+ * - Training + AI Tool：目前週年期間直接改用新共用池上限，已核准金額照常計入。
+ * - Health Check：水桶模型以新的每年加額與餘額上限，從到職日起全部重算。
+ */
+export interface SubsidyLimitPolicy {
+  /** 生效日（含當日）。 */
+  effectiveFrom: Date;
+  /** Training 與 AI Tool 共用的單一週年制年度池。 */
+  trainingAiSharedLimit: number;
+  /** 健檢每滿一年增加的額度。 */
+  healthCheckYearlyIncrement: number;
+  /** 健檢可用餘額上限（超出拋棄）。 */
+  healthCheckMaxAvailable: number;
+}
+
+/**
+ * 依生效日遞增排序的額度政策，為額度數值的唯一來源。
+ * 調整上限時新增一筆政策，不要修改既有項目；第一筆為 2027 年以前的基準政策。
+ * 詳見 specs/015-subsidy-limits-2027。
+ */
+export const SUBSIDY_LIMIT_POLICIES: readonly SubsidyLimitPolicy[] = [
+  {
+    effectiveFrom: new Date(1970, 0, 1),
+    trainingAiSharedLimit: 24000,
+    healthCheckYearlyIncrement: 6000,
+    healthCheckMaxAvailable: 12000,
+  },
+  {
+    effectiveFrom: new Date(2027, 0, 1),
+    trainingAiSharedLimit: 48000,
+    healthCheckYearlyIncrement: 7500,
+    healthCheckMaxAvailable: 15000,
+  },
+];
+
+/** 取得指定時間點生效的額度政策（`effectiveFrom <= at` 的最後一筆）。 */
+export function getSubsidyLimitPolicy(at: Date = new Date()): SubsidyLimitPolicy {
+  let current = SUBSIDY_LIMIT_POLICIES[0];
+  for (const policy of SUBSIDY_LIMIT_POLICIES) {
+    if (policy.effectiveFrom.getTime() <= at.getTime()) {
+      current = policy;
+    }
+  }
+  return current;
+}
 
 /**
  * 計算 Training + AI Tool 共用池狀態。
  * 兩種類型沒有個別子上限，任一類型皆可使用全部剩餘額度。
+ *
+ * @param totalLimit 共用池上限，預設為現在生效政策的 `trainingAiSharedLimit`
  */
 export function calculateTrainingAiSharedQuota(
   trainingUsedAmount: number,
-  aiToolUsedAmount: number
+  aiToolUsedAmount: number,
+  totalLimit: number = getSubsidyLimitPolicy().trainingAiSharedLimit
 ): TrainingAiSharedQuota {
   const usedAmount = trainingUsedAmount + aiToolUsedAmount;
 
   return {
-    totalLimit: TRAINING_AI_SHARED_LIMIT,
+    totalLimit,
     usedAmount,
-    availableAmount: Math.max(0, TRAINING_AI_SHARED_LIMIT - usedAmount),
+    availableAmount: Math.max(0, totalLimit - usedAmount),
     trainingUsedAmount,
     aiToolUsedAmount,
   };
@@ -43,41 +90,45 @@ export class SubsidyLimitService {
   private readonly firestore = inject(Firestore);
 
   /**
-   * 補助限額配置
+   * 依額度政策建立補助限額配置
    */
-  private readonly subsidyLimits: Partial<Record<SubsidyType, SubsidyLimitConfig>> = {
-    [SubsidyType.Training]: {
-      annualLimit: TRAINING_AI_SHARED_LIMIT,
-      requiresFullYear: false,
-      requiresProbationEnd: true,
-      canCarryOver: false,
-      displayName: 'Training + AI Tool',
-    },
-    [SubsidyType.HealthCheck]: {
-      annualLimit: 6000,
-      requiresFullYear: true,
-      requiresProbationEnd: false,
-      canCarryOver: false,
-      yearlyIncrement: 6000,
-      maxAvailable: 12000,
-      lifetimeCumulative: true,
-      displayName: 'Health Check',
-    },
-    [SubsidyType.Laptop]: {
-      annualLimit: 54000,
-      requiresFullYear: true,
-      requiresProbationEnd: false,
-      canCarryOver: false,
-      displayName: 'Laptop',
-    },
-    [SubsidyType.Travel]: {
-      annualLimit: 15000,
-      requiresFullYear: true,
-      requiresProbationEnd: false,
-      canCarryOver: false,
-      displayName: 'Travel',
-    },
-  };
+  private buildSubsidyLimits(
+    policy: SubsidyLimitPolicy
+  ): Partial<Record<SubsidyType, SubsidyLimitConfig>> {
+    return {
+      [SubsidyType.Training]: {
+        annualLimit: policy.trainingAiSharedLimit,
+        requiresFullYear: false,
+        requiresProbationEnd: true,
+        canCarryOver: false,
+        displayName: 'Training + AI Tool',
+      },
+      [SubsidyType.HealthCheck]: {
+        annualLimit: policy.healthCheckYearlyIncrement,
+        requiresFullYear: true,
+        requiresProbationEnd: false,
+        canCarryOver: false,
+        yearlyIncrement: policy.healthCheckYearlyIncrement,
+        maxAvailable: policy.healthCheckMaxAvailable,
+        lifetimeCumulative: true,
+        displayName: 'Health Check',
+      },
+      [SubsidyType.Laptop]: {
+        annualLimit: 54000,
+        requiresFullYear: true,
+        requiresProbationEnd: false,
+        canCarryOver: false,
+        displayName: 'Laptop',
+      },
+      [SubsidyType.Travel]: {
+        annualLimit: 15000,
+        requiresFullYear: true,
+        requiresProbationEnd: false,
+        canCarryOver: false,
+        displayName: 'Travel',
+      },
+    };
+  }
 
   /**
    * 計算使用者到職日週年期間
@@ -118,24 +169,25 @@ export class SubsidyLimitService {
   /**
    * 計算健檢補助可用餘額（水桶模型）
    *
-   * 規則：
-   * - 每滿一年（到職日週年）增加 yearlyIncrement（6,000）
-   * - 未使用額度最多累積至 maxAvailable（12,000），超出部分拋棄
+   * 規則（數值由呼叫端依當下生效的 SubsidyLimitPolicy 傳入；政策變更時從到職日起全部以新數值重算）：
+   * - 每滿一年（到職日週年）增加 yearlyIncrement
+   * - 未使用額度最多累積至 maxAvailable，超出部分拋棄
    * - 核准的申請扣減餘額
    *
    * @param startDate 到職日
    * @param applications 所有已核准的健檢補助申請
    * @param yearlyIncrement 每年增加額度
    * @param maxAvailable 可用餘額上限
+   * @param today 計算基準日（預設為現在）
    * @returns 目前可用餘額
    */
   calculateHealthCheckBalance(
     startDate: Date,
     applications: SubsidyApplication[],
     yearlyIncrement: number,
-    maxAvailable: number
+    maxAvailable: number,
+    today: Date = new Date()
   ): number {
-    const today = new Date();
     const completedYears = this.calculateCompletedYears(startDate, today);
 
     if (completedYears < 1) {
@@ -314,10 +366,12 @@ export class SubsidyLimitService {
   /**
    * 取得使用者的補助使用情況
    * - 一般補助：以到職日週年期間（startDate ~ 滿週年）計算年度額度
-   * - Training + AITool 共用單一 24,000 年度池，兩者皆無個別子上限
+   * - 額度數值取自資料送達當下生效的 SubsidyLimitPolicy（見 SUBSIDY_LIMIT_POLICIES）
+   * - Training + AITool 共用單一年度池（trainingAiSharedLimit），兩者皆無個別子上限
    * - UI 僅回傳一張 Training + AI Tool 額度卡，並以雙色呈現兩類使用量
-   * - 健檢補助：終身累計制（水桶模型），每滿一年增加 6,000，餘額上限 12,000（超出拋棄）
-   *   totalLimit 固定為 maxAvailable (12,000)，availableAmount 由逐年模擬計算
+   * - 健檢補助：終身累計制（水桶模型），每滿一年增加 healthCheckYearlyIncrement，
+   *   餘額上限 healthCheckMaxAvailable（超出拋棄）
+   *   totalLimit 固定為 maxAvailable，availableAmount 由逐年模擬計算
    *   usedAmount 為近兩年內核准紀錄，進度條 = usedAmount / (usedAmount + availableAmount)
    */
   getUserSubsidyLimitStatus(
@@ -350,11 +404,14 @@ export class SubsidyLimitService {
     return combineLatest([currentPeriodStats$, lifetimeHealthCheckStats$, laptopStatus$]).pipe(
       map(([currentStats, lifetimeHealthCheck, laptopStatus]) => {
         const subsidies: SubsidyLimitDetail[] = [];
+        const today = new Date();
+        const policy = getSubsidyLimitPolicy(today);
+        const subsidyLimits = this.buildSubsidyLimits(policy);
 
         // 處理每種補助類型
         Object.values(SubsidyType).forEach((type) => {
           if (typeof type === 'number') {
-            const config = this.subsidyLimits[type];
+            const config = subsidyLimits[type];
             // AI Tool 沒有個別額度設定；其使用量會併入 Training 共用池卡片。
             if (!config) {
               return;
@@ -411,23 +468,24 @@ export class SubsidyLimitService {
             }
 
             // 健檢補助：年資累進終身累計制（水桶模型）
-            // 每滿一年加 6,000，可用餘額上限 12,000，超過即拋棄
+            // 每滿一年加 yearlyIncrement，可用餘額上限 maxAvailable，超過即拋棄
             if (type === SubsidyType.HealthCheck && config.lifetimeCumulative) {
-              const completedYears = this.calculateCompletedYears(startDateObj);
+              const completedYears = this.calculateCompletedYears(startDateObj, today);
               const applications = lifetimeHealthCheck?.applications || [];
 
               // 使用水桶模型模擬：逐年加額、扣除使用量、超過上限拋棄
-              const maxCap = config.maxAvailable || 12000;
+              const maxCap = config.maxAvailable ?? policy.healthCheckMaxAvailable;
               availableAmount = this.calculateHealthCheckBalance(
                 startDateObj,
                 applications,
-                config.yearlyIncrement || config.annualLimit,
-                maxCap
+                config.yearlyIncrement ?? config.annualLimit,
+                maxCap,
+                today
               );
               totalLimit = maxCap;
 
               // 已使用：回調兩年內的核准紀錄（對應 maxAvailable = 2 年份額度）
-              const twoYearsAgo = addYears(new Date(), -2);
+              const twoYearsAgo = addYears(today, -2);
               const recentUsed = applications
                 .filter((app) => app.applicationDate instanceof Timestamp &&
                   !isBefore((app.applicationDate as Timestamp).toDate(), twoYearsAgo))
@@ -499,7 +557,8 @@ export class SubsidyLimitService {
           const trainingOnlyUsed = trainingDetail.usedAmount;
           const sharedQuota = calculateTrainingAiSharedQuota(
             trainingOnlyUsed,
-            aiToolUsed
+            aiToolUsed,
+            policy.trainingAiSharedLimit
           );
 
           trainingDetail.usedAmount = sharedQuota.usedAmount;
@@ -513,7 +572,7 @@ export class SubsidyLimitService {
             trainingDetail.eligible = false;
             trainingDetail.ineligibleReason = 'Quota exceeded';
           }
-          trainingDetail.note = `Training 與 AI Tool 共用年度池：${TRAINING_AI_SHARED_LIMIT.toLocaleString()}（無個別子上限）`;
+          trainingDetail.note = `Training 與 AI Tool 共用年度池：${sharedQuota.totalLimit.toLocaleString()}（無個別子上限）`;
         }
 
         return {
@@ -557,16 +616,18 @@ export interface AnniversaryPeriod {
 /**
  * 補助限額詳情
  *
+ * 數值依當下生效的 SubsidyLimitPolicy（見 SUBSIDY_LIMIT_POLICIES）。
+ *
  * HealthCheck 類型：
- * - totalLimit = 12,000（固定上限，水桶模型餘額上限）
- * - availableAmount = 水桶模型計算之可用餘額（每年 +6,000，上限 12,000，超額拋棄）
+ * - totalLimit = healthCheckMaxAvailable（固定上限，水桶模型餘額上限）
+ * - availableAmount = 水桶模型計算之可用餘額（每年 +healthCheckYearlyIncrement，超額拋棄）
  * - usedAmount = 近兩年內已核准健檢補助總額（對應 maxAvailable = 2 年份額度）
  * - 進度條：usedAmount / (usedAmount + availableAmount)
  *
  * Training + AI Tool 共用池卡片：
  * - usedAmount = Training 實際用量 + AITool 實際用量（合併顯示）
- * - totalLimit = 24,000（單一共用年度池，無個別子上限）
- * - availableAmount = max(0, 24,000 − Training 用量 − AI Tool 用量)
+ * - totalLimit = trainingAiSharedLimit（單一共用年度池，無個別子上限）
+ * - availableAmount = max(0, totalLimit − Training 用量 − AI Tool 用量)
  * - aiToolUsedAmount / trainingOnlyUsedAmount 供堆疊進度條分色顯示
  * - subsidies 不另外回傳 AITool 額度卡
  */
