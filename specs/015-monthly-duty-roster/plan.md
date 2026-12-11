@@ -31,6 +31,7 @@
   | `unauthenticated` | 登入已過期，請重新登入 |
   | `permission-denied` | 只有管理員可以同步 |
   | `invalid-argument` / `INVALID_MONTH` | 只能同步 2020 年 1 月至下個月 |
+  | `aborted` / `SYNC_SUPERSEDED` | 另一個同步程序已接手，請稍後重新整理查看結果。 |
   | `failed-precondition` / `SYNC_IN_PROGRESS` | 同步進行中，請稍後再試 |
   | `failed-precondition` / `CALENDAR_NOT_SHARED` | 無法讀取 on-call 日曆（日曆未授權） |
   | `unavailable` / `SHEET_UNAVAILABLE` | 無法讀取班表試算表，請稍後再試 |
@@ -58,7 +59,7 @@
   - 在職者存檔前從 `UserService.list$` 篩出無 `exitDate` 且 UID 與編輯對象不同的人，用下述正規化鍵比對。管理員代填也排除被編輯者。伺服器以相同規則作最終判定。
 - 前端、callable 與 resolve.ts 使用同一組測試向量。先驗證 trim 後顯示值符合上述字元規則，再以 `value.trim().normalize("NFKC").toLowerCase()` 產生比對鍵，並對結果再次執行相同的 1–20 字母／數字驗證，通過才用作文件 ID。顯示保留原大小寫與字形。Ａ／A 同鍵、３３／33 同鍵；İ 轉小寫後帶組合點、正規化後超長或含斜線的結果皆拒絕。日曆成員無有效鍵時保留原暱稱並列為未對應。
 - 以 `dutyNicknameClaims/{normalizedNickname}` 私有文件記錄在職持有人 UID。Admin SDK 交易先讀人員、舊與新保留文件，確認新鍵無其他持有人後，一次更新人員與兩鍵。大小寫調整保留同一鍵；清空用 `deleteField()`，只釋放本人持有的鍵；競爭失敗回重複提示。保留文件僅用於寫入唯一性，同步仍從 users 解析。
-- 有暱稱者離職／刪除時在同一交易釋放鍵，復職時重新取得，衝突時整筆拒絕，允許管理員改名或清空後復職。進階資料與刪除流程涉及這些變更時走管理員 callable，沿用原欄位權限。開放暱稱寫入前檢查既有資料，若已有在職暱稱先處理衝突並建立保留文件。
+- 有暱稱者離職／刪除時在同一交易釋放鍵，復職時重新取得，衝突時整筆拒絕，允許管理員改名或清空後復職。進階資料與刪除流程涉及這些變更時走管理員 callable，沿用原欄位權限。 管理員仍從原畫面操作；未來若新增匯入或批次編輯，亦須呼叫相同的後端交易，將離職日與暱稱歸屬一次提交。開放暱稱寫入前檢查既有資料，若已有在職暱稱先處理衝突並建立保留文件。
 
 ### 後端：同步 Cloud Function
 
@@ -92,7 +93,8 @@
   - 取鎖：鎖獨立存放於 `dutySyncLocks/{YYYY-MM}`（Rules 讀寫皆 `false`，不對前端暴露 `runId`）。交易內讀該文件，若 `expiresAt > now` 則丟 `failed-precondition`／`SYNC_IN_PROGRESS`；否則寫入 `{ runId, actor, expiresAt: now + 6 分鐘 }`（租約大於兩個 trigger 的最長逾時 300 秒）。
   - 空結果保護：試算表找不到該月工作表或解析出 0 個日期列、或日曆回傳 0 個事件時，視為來源失敗（`SOURCE_EMPTY`），不覆寫既有資料；真的整月無班需由管理員確認後另行處理（本期不做；spec 已註明限制與處置）。
   - 抓取與解析在交易外進行；任一來源失敗即整月不寫，在失敗收尾交易內重讀鎖；鎖缺失或 runId 已換手時僅寫 log。僅在 runId 相符時，同一交易更新 `lastAttempt`（`at`、`actor`、`ok: false`、`errorCode`，只存錯誤代碼，不存例外訊息或堆疊）並釋放鎖，舊資料與上次成功紀錄保留。
-  - 提交：一個交易內先確認 `lock.runId` 仍是自己（被逾時搶走時：放棄提交，不寫 `dutyRosterDays`、不寫 `lastAttempt`、不動鎖，只寫 Function log，避免覆蓋搶到鎖那一方的結果），讀該月既有日文件，與新內容以正規化 JSON 比對：不存在的寫入計為新增、內容不同的以 `set()`（不 merge）整筆覆寫計為更新、相同的跳過不寫（來源沒有資料的日子也有一份空陣列內容）。同時寫 `dutySyncState` 成功欄位並刪除 `dutySyncLocks/{YYYY-MM}`。每天都以完整內容比對覆寫，所以來源刪掉的事件自然消失，不需要另寫刪除邏輯；內容沒變的日子不寫，日後若有監聽也不會被每日排程全量觸發。31 天＋狀態＋鎖共 33 筆，在交易 500 筆上限內。
+  - 手動同步已取鎖後，成功提交或失敗收尾若發現鎖已換手，原 callable 結束並回傳 `HttpsError("aborted", ..., { reason: "SYNC_SUPERSEDED" })`；前端顯示接手提示，保留目前班表。
+  - 提交：一個交易內先確認 `lock.runId` 仍是自己（被逾時搶走時：放棄提交，不寫 `dutyRosterDays`、不寫 `lastAttempt`、不動鎖，只寫 Function log，避免覆蓋搶到鎖那一方的結果），讀該月既有日文件，與新內容以正規化 JSON 比對：不存在的寫入計為新增、內容不同的以 `set()`（不 merge）整筆覆寫計為更新、相同的跳過不寫（來源沒有資料的日子也有一份空陣列內容）。同時寫 `dutySyncState` 成功欄位並刪除 `dutySyncLocks/{YYYY-MM}`。每天都以完整內容比對覆寫，所以來源刪掉的事件自然消失，不需要另寫刪除邏輯；內容沒變的日子不寫，日後若有監聽也不會被每日排程全量觸發。31 天的月份一次提交最多變更 33 份文件：31 份日班表、1 份月份同步狀態及 1 份鎖文件（刪除）。
   - 同步結果寫 `dutySyncState/{YYYY-MM}`：`lastSyncedAt`（serverTimestamp）、`syncedBy`（uid 或 `"schedule"`）、`added`／`updated`、`unmappedNicknames`、`warnings[]`（略過的事件、重複暱稱、非字串暱稱）、`holidayCalendarAvailable`，以及 `lastAttempt`。
   - 重跑冪等：同一來源內容重跑結果相同（doc id 固定、整筆覆寫）；排程重試與手動重按皆安全。`resolved`／`infraPeople` 快照寫入當次解析結果。
 
@@ -153,7 +155,7 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
   - `match /dutyNicknameClaims/{id} { allow read, write: if false; }`
   - `match /dutySyncLocks/{id} { allow read, write: if false; }`
 - 保留集合拒絕所有前端讀寫。`users` 的既有授權再加限制：前端 create 不可帶 nickname，update 不可改 nickname；持有暱稱時前端不可改在職狀態或刪除帳號（含管理員）。其餘既有合法操作沿用原規則。格式由 callable 於交易前驗證。
-- `dutySyncLocks` 前端不可讀寫。以 @firebase/rules-unit-testing 對 dutyRosterDays 與 dutySyncState 分別驗證：未登入單筆讀與查詢皆拒絕；已登入可讀；一般使用者與管理員的前端 create／update／delete 皆拒絕，含僅更新 isDayOff 或 lastAttempt 的請求；鎖與暱稱保留集合一律拒絕。測試直接寫入或清除 nickname、繞過離復職與刪除流程均拒絕，保留本人不可改 role 的回歸測試。
+- `dutySyncLocks` 前端不可讀寫。以 @firebase/rules-unit-testing 對 dutyRosterDays 與 dutySyncState 分別驗證：未登入單筆讀與查詢皆拒絕；已登入可讀；一般使用者與管理員的前端 create／update／delete 皆拒絕，含僅更新 isDayOff 或 lastAttempt 的請求；鎖與暱稱保留集合一律拒絕。測試直接寫入或清除 nickname、繞過離復職與刪除流程均拒絕；以持有暱稱的在職與離職同仁為案例，分別斷言以管理員身分登入的前端直接新增 exitDate 或刪除該欄位皆遭拒絕，保留本人不可改 role 的回歸測試。
 - callable 與前端共用驗收字串：中文、擴充區漢字、全形數字、假名、20 與 21 個 code point、預組 é 可用、e 加 U+0301 在輸入驗證時拒絕、斜線、空白與 emoji；空輸入代表清空。
 - 上線前置條件：帳號權限安全項目已於 v4.8.0（PR #61）完成並部署，本項解除。
 - 隱私：`dutyRosterDays` 對所有登入者可讀，快照只含 UID、姓名、職稱與暱稱（對照現行 firestore.rules 的 users 讀取規則，登入者已可讀同仁文件 ID 與 jobTitle；班表快照的讀者限登入者），刻意不寫入 email、電話、生日、Telegram 等其他欄位；解析函式以白名單組裝，Rules 註解列出允許的人員欄位；以含 email、電話等額外欄位的 users 測試資料，對兩種人員快照斷言完整鍵集合。
@@ -225,18 +227,24 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
   - 來源刪事件後該天不殘留
   - 排程 handler 以假時鐘驗證觸發月份
   - 排程取鎖遇到 `SYNC_IN_PROGRESS` 時不丟錯、不重試
+  - 月底預同步略過後，以假時鐘在 1 日 00:00 與 00:05 排程開始但尚未提交時讀取，皆顯示尚未同步；提交後重讀顯示新月班表，首次失敗則重讀顯示失敗提示。
   - 排程下月來源未建立時記 `SKIPPED_NOT_READY`、不丟錯、當月不受影響
   - 當月失敗才丟錯
   - 舊執行者取鎖後來源失敗，收尾前由新執行者取鎖；驗證舊執行者不覆寫 lastAttempt、不刪新鎖、不改舊資料。
-  - 鎖被搶走後原執行者提交時放棄（不寫日文件、不寫 `lastAttempt`、不動鎖）
+  - 手動同步在提交與失敗收尾兩條換手路徑均回傳 `functions/aborted` 與 `details.reason === "SYNC_SUPERSEDED"`，驗證對應提示；原執行者放棄寫入（不寫日文件、不寫 `lastAttempt`、不動鎖）
   - 排程跨月（月底最後一天）與跨年（12/31 同步 12 月與隔年 1 月）以假時鐘驗證
   - callable 回傳物件只含 `added`／`updated`／`unmappedNicknames`／`warnings` 四個鍵（不含任何 `users` 欄位）
   - `lastAttempt` 只含錯誤代碼
   - 日曆翻頁中途失敗（前幾頁成功）整月不寫入
   - 外呼逾時（gviz 或 Calendar 某頁卡住）整月不寫、記 `errorCode`、釋放鎖
   - 重複暱稱的 `warnings[]` 含衝突雙方 `uid` 與姓名
+- 上線前必驗的既有流程（Angular＋Firebase Emulator，從畫面操作後重新讀取資料確認）：
+  - 同仁從 `/MyProfile` 修改一般基本資料，能正常儲存並在重開頁面後看到變更。
+  - 管理員從 `/Users` 替未填暱稱的同仁辦理離職、再復職，兩次儲存皆成功，離職日與畫面狀態一致。
+  - 管理員從 `/Users` 替已有暱稱的同仁復職，若暱稱已由另一位在職者使用，畫面提示衝突；重新讀取後確認原離職日與另一位同仁的暱稱歸屬都保留。
 - 整合測試：Angular＋Firestore Emulator——頁面讀取已同步月資料、未同步月空狀態、非管理員看不到同步按鈕；Rules 矩陣見上。
 - 驗證指令（沿用專案慣例）：`tsc` 雙 config、單元測試全量、Rules 測試、production build；Function 另跑 `npm run functions:test` 與 `functions:build`。
+- 整月提交驗收：在 dev 以 31 天全部需更新的資料執行同步，記錄交易請求大小與從交易開始到提交完成的耗時（含重試），核對請求大小符合 Firestore 限制、交易在單月剩餘預算內完成，並驗證 31 份日班表、成功狀態及刪鎖一起生效。
 - 上線前人工驗證：以 2026/12 實跑一次同步，比對試算表 31 天與日曆 93 事件筆數、19 個暱稱的對應結果；截圖證據不進版本庫（沿用 v10 驗證做法）。
 
 ## 部署與人工處理
