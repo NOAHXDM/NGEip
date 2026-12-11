@@ -12,9 +12,10 @@
 
 - 新增 `src/app/duty/` 模組，沿用既有 lazy-load 路由寫法掛在 `app.routes.ts` 的 Layout children 內（`authGuard` 已在父層），不另開 layout。
 - 元件分工：
-  - `duty-monthly.component`：月份切換（Asia/Taipei 當月為預設）、職能篩選（select 下拉單選）、同步狀態列、同步按鈕（僅管理員可見，依 `UserService.isAdmin$`）。
+  - `duty-monthly.component`：月份切換（Asia/Taipei 當月為預設）、職能篩選（沿用 attendance-list 的 tonal 膠囊觸發器＋`mat-menu`，選單項目為 `mat-checkbox`，點擊時 `stopPropagation` 讓選單保持開啟；不用原生 `<select multiple>`，手機操作差）、同步狀態列、同步按鈕（僅管理員可見，依 `UserService.isAdmin$`）。
   - 分組規則（純函式 `groupByJobTitle(day)`）：Infrastructure 人員的職能取自 `infraPeople[].jobTitle`（同步時的快照，不在前端假設「試算表的人都是 Infrastructure」）；DM 人員取自 `resolved[].jobTitle`；有 `uid` 無 `jobTitle` → 「未設定職能」；無 `uid` → 「未對應」。不標示資料來源名稱。
-  - 篩選規則（純函式 `filterGroups(groups, filter)`）：選項為當月出現過的 distinct `jobTitle`，加上「未設定職能」（當月有才出現）與「未對應」（即「未對應」群組，選項文字與群組標籤相同）；DM 不是選項。月曆格、桌機詳情、手機清單與詳情共用這兩個函式。
+  - 篩選狀態為 `selectedJobTitles: ReadonlySet<string>`（signal），空集合＝全部職能。純函式 `toggleFilter(current, key)` 處理互斥：`key === 'all'` 回傳空集合；否則切換該 key，結果為空時即回到全部。觸發器文字由 `filterTriggerLabel(set)` 產生（0 項「職能 · 全部」、1 項職能名稱、2 項以上「職能 · N 項」）。
+  - 篩選規則（純函式 `filterGroups(groups, selected)`，多選取聯集）：選項為當月出現過的 distinct `jobTitle`，加上「未設定職能」（當月有才出現）與「未對應」（即「未對應」群組，選項文字與群組標籤相同）；DM 不是選項。月曆格、桌機詳情、手機清單與詳情共用這兩個函式。
   - 人員顯示（純函式 `personLabel(person)`，回傳 `{ primary, badge? }`，月曆格、詳情、手機清單與首頁面板共用）：有 `uid` 且有 `nickname` → `primary` 為暱稱、`badge` 為 `name`；有 `uid` 無暱稱 → 只有 `name`；試算表對不到 → 只有試算表姓名；DM 未對應 → 原暱稱、無 badge。DM 已對應者以 `userNickname`（同仁目前暱稱的快照）為準，避免同一人在不同天因日曆大小寫不同而顯示不一（`winson`／`Winson`）。badge 為 10–11px、`--app-secondary` 文字、淡底圓角，不另佔一行；頭像字取 `primary` 第一個字；chip `aria-label` 為「以 Telegram 聯繫 {primary}（{badge}）」。
   - 月曆格子元件（桌面）／逐日清單（手機，`<768px` 改清單呈現，沿用 DESIGN.md 的手機資料卡做法）。
   - 當日詳情：Infrastructure 早／中／On-call＋休／假／例會，DM 顯示 3 組原標題名單，對應後依每人的 `jobTitle` 分組，未對應者列在未對應群組。詳情跟著職能篩選；手機詳情與桌機同內容。
@@ -175,6 +176,7 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
   - 暱稱表單驗證（與 Rules 同一字元集與長度、全形空白／換行／emoji 拒絕、清空寫 `deleteField()`、重複檢查）
   - 資料讀取為一次性 `getDoc(s)` 且切月快取
   - 月份切換與職能篩選（依 `jobTitle` 過濾、DM 不作篩選選項、「未對應」群組）
+  - 複選：`toggleFilter`（勾全部清除其他、勾職能取消全部、取消最後一項回到全部）、`filterGroups` 多選聯集、`filterTriggerLabel` 三種文字、所選職能皆無人時的提示
   - `personLabel`（有暱稱→暱稱＋姓名 badge、沒填暱稱→只有姓名、試算表對不到→試算表姓名、DM 未對應→原暱稱；`winson`／`Winson` 顯示同一個 `userNickname`；`aria-label` 文字）
   - 今日值班面板改讀 Firestore（有資料／無資料／管理員同步按鈕／非管理員提示）
 - Function 單元測試（純函式）：

@@ -55,6 +55,15 @@
   .month-label { font-size: 16px; color: var(--app-text); font-weight: 600; min-width: 112px; text-align: center; }
   .spacer { flex: 1; }
   .role-select { appearance: none; -webkit-appearance: none; min-height: 48px; padding: 0 44px 0 20px; border-radius: 999px; background: var(--app-tonal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='%23005cbb'%3E%3Cpath d='M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z'/%3E%3C/svg%3E") no-repeat right 14px center; color: var(--app-primary); font-weight: 500; }
+  .filter-wrap { position: relative; }
+  .filter-wrap .role-select { width: 100%; text-align: left; }
+  .filter-menu { position: absolute; right: 0; top: 56px; z-index: 5; min-width: 260px; padding: 8px 0; background: var(--app-surface); border-radius: 12px; box-shadow: 0 4px 16px rgba(23,43,70,.18); }
+  .m-select .filter-menu { left: 0; right: 0; }
+  .fm-item { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; cursor: pointer; font-size: 15px; }
+  .fm-item:hover { background: var(--app-background); }
+  .fm-item input { width: 18px; height: 18px; accent-color: var(--app-primary); margin: 0; }
+  .fm-all { border-bottom: 1px solid var(--app-divider); }
+  .fm-hint { font-size: 12px; color: var(--app-secondary); padding: 8px 16px 4px; }
   .role-select.applied { box-shadow: inset 0 0 0 1.5px var(--app-primary); font-weight: 600; }
   .filter-summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin: 20px 0 12px; color: var(--app-secondary); font-size: 14px; }
   .filter-summary .end { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
@@ -153,7 +162,7 @@
   .m-content .app-page-heading { margin-bottom: 16px; }
   .m-toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
   .m-toolbar .month-label { flex: 1; min-width: 0; }
-  .m-select { width: 100%; margin-bottom: 12px; }
+  .m-select { width: 100%; margin-bottom: 12px; display: block; }
   .m-list { background: var(--app-surface); border-radius: 24px; padding: 4px 12px; }
   .m-row { display: flex; gap: 12px; align-items: flex-start; width: 100%; background: none; border-top: 1px solid var(--app-divider); padding: 14px 8px; text-align: left; color: var(--app-text); border-radius: 0; }
   .m-row:first-child { border-top: 0; }
@@ -188,7 +197,7 @@
 </head>
 <body>
 <div class="doc">
-  <p class="sub" style="margin:0">設計稿 v4（2026-12-11）：依正式環境 <code>layout.component</code>、<code>ops-duty-panel</code>、<code>attendance-list</code> 的實際 SCSS 重繪，圖示用 Material Icons（與 <code>mat-icon</code> 相同字型）。資料依 2026 年 12 月班表結構（試算表 31 天、DM 日曆 93 事件），同仁姓名與 Infrastructure 同仁暱稱皆為假資料，今天假設為 12/11（週五）。v5：人員以暱稱為主、極小 badge 顯示姓名（陳建宏示意沒填暱稱，只顯示姓名）；篩選選項「未對應暱稱」改為「未對應」。檢查寬度：桌機 1440、手機 390。</p>
+  <p class="sub" style="margin:0">設計稿 v4（2026-12-11）：依正式環境 <code>layout.component</code>、<code>ops-duty-panel</code>、<code>attendance-list</code> 的實際 SCSS 重繪，圖示用 Material Icons（與 <code>mat-icon</code> 相同字型）。資料依 2026 年 12 月班表結構（試算表 31 天、DM 日曆 93 事件），同仁姓名與 Infrastructure 同仁暱稱皆為假資料，今天假設為 12/11（週五）。v5：人員以暱稱為主、極小 badge 顯示姓名（陳建宏示意沒填暱稱，只顯示姓名）；篩選選項「未對應暱稱」改為「未對應」；職能篩選改為可複選（「全部職能」與其他選項互斥）。檢查寬度：桌機 1440、手機 390。</p>
 
   <h2>桌機版（1440）— /Duty</h2>
   <p class="sub">單欄頁面（不帶首頁右側欄）。頁首右側的「同步本月」是本頁唯一的 filled 按鈕，僅管理員可見，位置與首頁「新增申請」相同。</p>
@@ -217,15 +226,7 @@
           <button type="button" class="icon-btn" aria-label="下個月" onclick="alert('示意：切到 2027 年 1 月')"><span class="material-icons">chevron_right</span></button>
           <button type="button" class="tonal-btn" onclick="selectDay(TODAY)"><span class="material-icons">today</span>今日</button>
           <span class="spacer"></span>
-          <select id="filterSelect" class="role-select" onchange="setFilter(this.value)" aria-label="依職能篩選">
-            <option value="all">職能 · 全部</option>
-            <option value="infra">Infrastructure</option>
-            <option value="be">Backend Developer</option>
-            <option value="dba">Database Administrator</option>
-            <option value="fe">Frontend Developer</option>
-            <option value="qa">Quality Assurance</option>
-            <option value="unmapped">未對應</option>
-          </select>
+          <div class="filter-wrap"><button type="button" id="filterBtn" class="role-select" aria-haspopup="true" aria-expanded="false" aria-controls="filterMenu" onclick="toggleMenu('filterMenu', this)">職能 · 全部</button><div class="filter-menu" id="filterMenu" role="group" aria-label="依職能篩選（可複選）" hidden><label class="fm-item fm-all"><input type="checkbox" data-k="all" onchange="toggleFilter('all')" checked><span>全部職能</span></label><label class="fm-item"><input type="checkbox" data-k="infra" onchange="toggleFilter('infra')"><span>Infrastructure</span></label><label class="fm-item"><input type="checkbox" data-k="be" onchange="toggleFilter('be')"><span>Backend Developer</span></label><label class="fm-item"><input type="checkbox" data-k="dba" onchange="toggleFilter('dba')"><span>Database Administrator</span></label><label class="fm-item"><input type="checkbox" data-k="fe" onchange="toggleFilter('fe')"><span>Frontend Developer</span></label><label class="fm-item"><input type="checkbox" data-k="qa" onchange="toggleFilter('qa')"><span>Quality Assurance</span></label><label class="fm-item"><input type="checkbox" data-k="unmapped" onchange="toggleFilter('unmapped')"><span>未對應</span></label><p class="fm-hint">可複選；勾「全部職能」會清除其他選項</p></div></div>
         </div>
         <div class="filter-summary" role="status" aria-live="polite">
           <span id="summaryText">2026 年 12 月 · 所有職能</span>
@@ -235,7 +236,7 @@
             <a class="text-link" href="#" onclick="return false">班表試算表<span class="material-icons">open_in_new</span></a>
           </span>
         </div>
-        <div id="filterNote" class="banner info" style="display:none;margin:0 0 12px"><span class="material-icons">info</span><span class="msg">此職能本月沒有 on-call 人員。</span></div>
+        <div id="filterNote" class="banner info" style="display:none;margin:0 0 12px"><span class="material-icons">info</span><span class="msg">所選職能本月沒有 on-call 人員。</span></div>
         <div id="monthView"></div>
         <div id="detail"></div>
       </section>
@@ -323,15 +324,7 @@
           <button type="button" class="icon-btn" aria-label="下個月"><span class="material-icons">chevron_right</span></button>
           <button type="button" class="tonal-btn" style="padding:0 16px" onclick="selectDay(TODAY)">今日</button>
         </div>
-        <select id="filterSelectPhone" class="role-select m-select" onchange="setFilter(this.value)" aria-label="依職能篩選">
-          <option value="all">職能 · 全部</option>
-          <option value="infra">Infrastructure</option>
-          <option value="be">Backend Developer</option>
-          <option value="dba">Database Administrator</option>
-          <option value="fe">Frontend Developer</option>
-          <option value="qa">Quality Assurance</option>
-          <option value="unmapped">未對應</option>
-        </select>
+        <div class="filter-wrap m-select"><button type="button" id="filterBtnPhone" class="role-select" aria-haspopup="true" aria-expanded="false" aria-controls="filterMenuPhone" onclick="toggleMenu('filterMenuPhone', this)">職能 · 全部</button><div class="filter-menu" id="filterMenuPhone" role="group" aria-label="依職能篩選（可複選）" hidden><label class="fm-item fm-all"><input type="checkbox" data-k="all" onchange="toggleFilter('all')" checked><span>全部職能</span></label><label class="fm-item"><input type="checkbox" data-k="infra" onchange="toggleFilter('infra')"><span>Infrastructure</span></label><label class="fm-item"><input type="checkbox" data-k="be" onchange="toggleFilter('be')"><span>Backend Developer</span></label><label class="fm-item"><input type="checkbox" data-k="dba" onchange="toggleFilter('dba')"><span>Database Administrator</span></label><label class="fm-item"><input type="checkbox" data-k="fe" onchange="toggleFilter('fe')"><span>Frontend Developer</span></label><label class="fm-item"><input type="checkbox" data-k="qa" onchange="toggleFilter('qa')"><span>Quality Assurance</span></label><label class="fm-item"><input type="checkbox" data-k="unmapped" onchange="toggleFilter('unmapped')"><span>未對應</span></label><p class="fm-hint">可複選；勾「全部職能」會清除其他選項</p></div></div>
         <div class="m-list" id="phoneList"></div>
         <div class="m-detail" id="phoneDetail"></div>
         <p class="m-legend" role="status" aria-live="polite">上次同步 12/11 00:05 · 排程 · 未對應 19 個</p>
@@ -371,7 +364,8 @@
     <ul style="margin:4px 0;padding-left:18px">
       <li>Token 與 <code>src/styles.scss</code> 相同；導覽連結為主色 mat-button、啟用態 tonal 膠囊；品牌圖為 <code>icons8-lightweight-48.png</code>。</li>
       <li>頁首沿用 <code>.app-page-heading</code>（桌機 36px、手機 30px）；filled 按鈕一頁只有一個（本頁為「同步本月」）。</li>
-      <li>篩選列沿用 attendance-list：tonal 膠囊觸發器＋expand_more，套用時 1.5px 主色內框＋粗體；摘要列左文字、右資訊。</li>
+      <li>篩選列沿用 attendance-list：tonal 膠囊觸發器＋expand_more（同其 mat-menu 觸發器），套用時 1.5px 主色內框＋粗體；摘要列左文字、右資訊。</li>
+      <li>職能篩選可複選（桌機與手機相同）：選單為勾選清單，勾選後不關閉；「全部職能」與其他選項互斥（勾全部會清掉其他，勾任一職能會取消全部，全部取消時回到全部）。多個職能取聯集顯示。觸發器文字：全部→「職能 · 全部」、一項→職能名稱、兩項以上→「職能 · N 項」；摘要列列出完整清單。</li>
       <li>放假日（政府行政機關辦公日曆表為放假，含週末與國定假日；補班除外）：日期數字紅字（<code>--app-error</code>）＋整格淡紅底 <code>#ffedea</code>（沿用 <code>.app-status.rejected</code> 底色），不加名稱；手機清單整列淡紅底；當日詳情標題旁加「放假日」小標籤。今天若為放假日，以今天的 tonal 底為準、日期仍為紅字。該年行事曆缺失時一律不上色。</li>
       <li>當日詳情與手機詳情都沿用 ops-duty-panel 的班別圖示（wb_sunny／wb_twilight／phone_in_talk）、人員 chip（頭像字＋主色文字＋send 圖示連 Telegram）、On-call 淡底區塊；未對應暱稱為虛線 chip、次要色、無 send 圖示。</li>
       <li>人員顯示（/Duty 與首頁今日值班面板一致）：已對應且有暱稱 → 暱稱為主要文字，旁邊 10px 淡底 badge 顯示姓名；沒填暱稱 → 只顯示姓名；未對應 → 原暱稱、無 badge。頭像字取主要文字第一個字；讀屏念「暱稱（姓名）」。</li>
@@ -436,11 +430,12 @@ const TODAY = 11;
 const WD = ["週一","週二","週三","週四","週五","週六","週日"];
 // 依政府行政機關辦公日曆表：2026/12 放假日（週末與 12/25）；2027/1/1–1/3 放假
 const OFF = [5,6,12,13,19,20,25,26,27];
-let filter = "all", selected = TODAY;
+let selected = TODAY;
+const sel = new Set(); // 空集合＝全部職能
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
 function mi(n){return `<span class="material-icons" aria-hidden="true">${n}</span>`;}
-function showInfra(){ return filter === "all" || filter === "Infrastructure"; }
-function showDM(){ return filter === "all" || filter === "unmapped"; }
+function showInfra(){ return sel.size === 0 || sel.has("infra"); }
+function showDM(){ return sel.size === 0 || sel.has("unmapped"); }
 function wdOf(d){ return WD[(new Date(2026,11,d).getDay()+6)%7]; }
 function isOff(d){ return OFF.includes(d); }
 function cellHTML(day, inMonth){
@@ -496,16 +491,32 @@ function renderPanel(){
   const d = INFRA[TODAY];
   document.getElementById("panelShifts").innerHTML = shiftRow("wb_sunny","早班", d.e) + shiftRow("wb_twilight","中班", d.m) + shiftRow("phone_in_talk","On-call", d.o, true);
 }
-const FILTER_VAL = {all:"all", infra:"Infrastructure", be:"Backend Developer", dba:"Database Administrator", fe:"Frontend Developer", qa:"Quality Assurance", unmapped:"unmapped"};
-const FILTER_LABEL = {all:"所有職能", infra:"Infrastructure", be:"Backend Developer", dba:"Database Administrator", fe:"Frontend Developer", qa:"Quality Assurance", unmapped:"未對應"};
-const EMPTY_FILTERS = ["Backend Developer","Database Administrator","Frontend Developer","Quality Assurance"];
-function setFilter(k){
-  filter = FILTER_VAL[k];
-  for(const id of ["filterSelect","filterSelectPhone"]){ const el = document.getElementById(id); if(el){ el.value = k; el.classList.toggle("applied", k !== "all"); } }
-  document.getElementById("filterNote").style.display = EMPTY_FILTERS.includes(filter) ? "" : "none";
-  document.getElementById("summaryText").textContent = "2026 年 12 月 · " + FILTER_LABEL[k];
+const FILTER_LABEL = {infra:"Infrastructure", be:"Backend Developer", dba:"Database Administrator", fe:"Frontend Developer", qa:"Quality Assurance", unmapped:"未對應"};
+const ORDER = ["infra","be","dba","fe","qa","unmapped"];
+const EMPTY_KEYS = ["be","dba","fe","qa"]; // 示意：這些職能本月尚無已對應的 on-call
+// 複選規則：「全部職能」與其他選項互斥；勾任一職能即取消「全部」；取消到一個都不剩時回到「全部」
+function toggleFilter(k){
+  if(k === "all") sel.clear(); else if(sel.has(k)) sel.delete(k); else sel.add(k);
+  const keys = ORDER.filter(x => sel.has(x));
+  const btnText = keys.length === 0 ? "職能 · 全部" : keys.length === 1 ? FILTER_LABEL[keys[0]] : `職能 · ${keys.length} 項`;
+  for(const [menuId, btnId] of [["filterMenu","filterBtn"],["filterMenuPhone","filterBtnPhone"]]){
+    const menu = document.getElementById(menuId), btn = document.getElementById(btnId);
+    if(!menu) continue;
+    menu.querySelectorAll("input").forEach(i => { i.checked = i.dataset.k === "all" ? keys.length === 0 : sel.has(i.dataset.k); });
+    btn.textContent = btnText; btn.classList.toggle("applied", keys.length > 0);
+  }
+  document.getElementById("filterNote").style.display = keys.length && keys.every(x => EMPTY_KEYS.includes(x)) ? "" : "none";
+  document.getElementById("summaryText").textContent = "2026 年 12 月 · " + (keys.length ? keys.map(x => FILTER_LABEL[x]).join("、") : "所有職能");
   renderAll();
 }
+function toggleMenu(id, btn){
+  const menu = document.getElementById(id), open = menu.hidden;
+  document.querySelectorAll(".filter-menu").forEach(m => m.hidden = true);
+  document.querySelectorAll(".filter-wrap .role-select").forEach(b => b.setAttribute("aria-expanded","false"));
+  menu.hidden = !open; btn.setAttribute("aria-expanded", String(open));
+}
+document.addEventListener("click", e => { if(!e.target.closest(".filter-wrap")){ document.querySelectorAll(".filter-menu").forEach(m => m.hidden = true); document.querySelectorAll(".filter-wrap .role-select").forEach(b => b.setAttribute("aria-expanded","false")); } });
+document.addEventListener("keydown", e => { if(e.key === "Escape") document.querySelectorAll(".filter-menu").forEach(m => m.hidden = true); });
 function renderPhone(){
   let h = "";
   for(let d=9; d<=13; d++){
