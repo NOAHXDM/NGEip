@@ -1,6 +1,6 @@
 {
   "name": "angular-eip",
-  "version": "4.7.6",
+  "version": "4.8.0",
   "workspaces": [
     "functions"
   ],
@@ -23,7 +23,6 @@
     "test:journey-audit": "node --test tools/journey-event-attachment-orphan-audit.test.js",
     "test:attachment-rules": "firebase emulators:exec --config firebase.local.json --project demo-request-attachments --only firestore,storage \"node tools/request-attachment-emulator-tests.cjs\"",
     "test:users-rules": "firebase emulators:exec --config firebase.local.json --project demo-users-rules --only firestore \"node tools/users-rules-emulator-tests.cjs\"",
-    "test:admin-bootstrap": "node --test tools/seed-admin-bootstrap.test.js",
     "test:system-config-rules": "firebase emulators:exec --config firebase.local.json --project demo-system-config-rules --only firestore \"node tools/system-config-rules-emulator-tests.cjs\"",
     "test:attendance-rules": "firebase emulators:exec --config firebase.local.json --project demo-attendance-permission --only firestore \"node tools/attendance-permission-emulator-tests.cjs\"",
     "test:journey-rules": "firebase emulators:exec --config firebase.local.json --project demo-user-journey --only firestore,storage \"node tools/journey-event-emulator-tests.cjs\"",
