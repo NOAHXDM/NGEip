@@ -59,7 +59,7 @@
 
 - 新增 `functions/src/duty-roster/`，比照 `jsm-weekly-report` 拆成：`sheet.ts`（試算表解析純函式）、`calendar.ts`（日曆標題與日期歸屬純函式）、`resolve.ts`（暱稱／姓名對應純函式）、`store.ts`（Firestore 鎖與寫入）、`service.ts`（`runMonthlySync(month, actor)` 核心流程）、`http.ts`（兩個 trigger adapter）。
 - Trigger adapter（皆 2nd gen、`asia-east1`，沿用 `functions/src/index.ts` 匯出）：
-  - callable `syncMonthlyDuty`，參數 `{ month: "YYYY-MM" }`，Function 內驗證：呼叫者已登入且 `users/{uid}.role == 'admin'`（否則 `permission-denied`），與前端 `isAdmin$` 及 Rules `isAdmin()` 同一授權來源；此授權來源的可信度依賴「上線前置條件」完成。是否改用 Auth custom claims 於前置條件項目中一併評估，本功能不先行改動，避免與既有管理員判斷分歧；`month` 格式 `YYYY-MM`，範圍為 2020-01 至台北時間「下個月」（否則 `invalid-argument`）。
+  - callable `syncMonthlyDuty`，參數 `{ month: "YYYY-MM" }`，Function 內驗證：呼叫者已登入且 `users/{uid}.role == 'admin'`（否則 `permission-denied`），與前端 `isAdmin$` 及 Rules `isAdmin()` 同一授權來源；本期定案沿用受 Rules 保護的 users.role，不切換 Auth custom claims；`month` 格式 `YYYY-MM`，範圍為 2020-01 至台北時間「下個月」（否則 `invalid-argument`）。
   - callable 設 `timeoutSeconds: 120`；回傳只含 `added`／`updated`／`unmappedNicknames`／`warnings`，不回傳 `users` 任何欄位。重複觸發由月級鎖擋下，手動同步頻率低，不另設冷卻時間。
   - App Check：專案目前沒有導入 App Check（前端與既有 Functions 皆未使用），本功能不單獨啟用 `enforceAppCheck`，避免為一支 callable 引入整套 App Check 設定與 debug token 流程；呼叫者已限管理員，濫用面為「管理員帳號被盜」，App Check 也無法防護。全站導入 App Check 另案評估。
   - 授權依賴：callable 授權讀 `users/{uid}.role`，其可信度依賴既有 Rules「本人更新自己的 `users` 文件時不可修改 `role`」（`firestore.rules` users update 規則的 `affectedKeys().hasAny(['role', 'email'])` 條件）；本功能 Rules 測試納入此回歸案例。
@@ -168,7 +168,7 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
 ## 驗證
 
 - 跨層驗收：手動同步 75 秒後成功並刷新；多頁累積超過 90 秒停止且保留舊資料。以假時鐘驗證兩條路徑。
-- 暱稱交易驗收：大小寫競爭僅一人成功、離職後重用、復職衝突、清空／刪除後釋放、管理員代填排除目標本人。
+- 暱稱交易使用 Functions＋Firestore Emulator，從兩個獨立呼叫者並行送出同一正規化鍵，檢查兩個回應與提交後的 users／claims 一致。另以復職和新認領競爭已釋放的同一鍵，驗證失敗的一方維持原狀。涵蓋：大小寫競爭僅一人成功、離職後重用、復職衝突、清空／刪除後釋放、管理員代填排除目標本人。
 - 前端單元測試：
   - 只有 DM 時首頁顯示空狀態，後續失敗時疊加提示；同名兩人有不同 Telegram 帳號時不產生連結。
   - 桌機與手機對 Kevin/33 驗證全部、Backend、未對應三種結果及人數；原標題保留一次，有／無 htmlLink 皆可閱讀。
@@ -202,6 +202,7 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
   - `month` 格式錯或超過下月 `invalid-argument`
   - 來源失敗不寫入且不覆蓋上次成功紀錄
   - 並行兩次同步第二個 `failed-precondition`
+  - 用假時鐘與真實 emulator 交易驗證 6 分鐘租約到期前拒絕、到期後可重取。dev 部署後讀回 Scheduler job 的 retryConfig，確認 retryCount=2、minBackoffDuration=420s；在受控失敗的 dev job 以執行紀錄核對首次重試間隔至少 420 秒。
   - 鎖逾時可重取
   - 重跑冪等（文件數與內容不變）
   - 來源刪事件後該天不殘留
@@ -222,14 +223,15 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
 
 ## 部署與人工處理
 
-- 本目錄的 `design.html` 僅供本機審閱，範例姓名均為隨機產生。正式 Hosting 發布目錄為 `dist/angular-eip/browser`；Angular 從 `public/` 複製靜態資產，設計稿留在 `specs/`，不隨 Hosting 部署。
+- 本目錄的 `design.html` 僅供本機審閱，範例姓名均為隨機產生。正式 Hosting 發布目錄為 `dist/angular-eip/browser`；Angular 從 `public/` 複製靜態資產，設計稿留在 `specs/`，不隨 Hosting 部署。本機離線時外部 Material Icons 字型可能無法顯示；正式 /Duty 共用 src/index.html 已載入的字型，不另加外部資源。
 
-- 開工前 spike（本文件 PR 合併後、實作 PR 開工前完成）：在 dev 專案部署一支暫時 Function，以 gviz 抓 `2026/12_班表`、以 runtime service account 讀 DM 日曆，確認 egress 不被 429 擋；結果以小 PR 記錄回本文件「風險與備案」，失敗則同時改定 Sheets API 方案後再開工。
+- 第一個實作步驟為來源存取 spike（本文件 PR 合併後、實作 PR 開工前完成）：在 dev 專案部署一支暫時 Function，以 gviz 抓 `2026/12_班表`、以 runtime service account 讀 DM 日曆，確認 egress 不被 429 擋；結果以小 PR 記錄回本文件「風險與備案」，失敗則同時改定 Sheets API 方案後再開工。
 
 - 阻擋條件：無（上線前置條件已於 v4.8.0 完成）。
 - 實作 PR 的前提：spike 結果已記錄。
 - 前置：建立 runtime service account `duty-roster-sync`（IAM 見「後端：同步 Cloud Function」）、啟用 Calendar API（與 Cloud Scheduler API，`onSchedule` 部署時需要），WILSON 把 DM 日曆分享給該帳號。不建立金鑰、不用 Secret Manager。
-- 順序：Firestore Rules → Cloud Function（callable＋排程）→ 部署後立即手動呼叫一次同步當月 → 前端。前端在同步完成後才上線，使用者不會看到「尚未同步」。
+- 遷移入口：/MyProfile 與 /Users 的同仁編輯共用 UserProfileComponent。基本資料目前經 UserService.updateUser，離職／復職經進階表單的 updateUserAdvanced；將涉及暱稱所有權的變更接上對應 callable。現有前端未找到刪除同仁帳號的入口；資料層的刪除限制與管理員交易路徑納入 emulator 測試。
+- 上線順序：先部署 callable，於 emulator 驗證現有管理畫面的基本資料、離職與復職流程，再部署 Rules 與排程、手動同步當月、發布已遷移的前端。待新流程可用才開放填寫暱稱。
 - 若需回滾前端，舊版仍直接讀試算表，不依賴新集合；Function 與新集合可保留。
 - 上線前人工處理：補齊 12 月 19 個暱稱的對應（本人自填或管理員代填）；同步後核對未對應清單為空。
 - 不自動回填歷史：舊月資料只在管理員同步該月後才出現；不同步的月份維持「尚未同步」。
