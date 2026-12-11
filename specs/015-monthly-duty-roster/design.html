@@ -408,23 +408,19 @@ const INFRA = {
 30:{e:["林雅婷","陳建宏","李佩珊","黃怡君","吳家豪","劉淑芬"],m:["王小明","蔡宗翰","張志豪"],o:["王小明","陳建宏"],x:[]},
 31:{e:["林雅婷","陳建宏","黃怡君","吳家豪"],m:["王小明","蔡宗翰","張志豪"],o:["王小明","陳建宏"],x:["李佩珊:休","劉淑芬:休"]}
 };
-const DM = {
-1:["Kevin/33","ZiLin/AhXin","小豪/Maggie"],2:["Andy/Sammi","Ian/Louis","叻叻/Winson"],
-3:["Rainy/Jackson","Satine/小豪","阿全/Kevin"],4:["33/Kevin","Maggie/Satine","Olly/Rainy"],
-5:["Andy/33","Winson/小豪","ZiLin/Reno"],6:["Kevin/阿全","Reno/ZiLin","Satine/叻叻"],
-7:["AhXin/Ian","Sammi/33","小豪/Winson"],8:["Han/AhXin","Kevin/阿全","Winson/Maggie"],
-9:["Andy/Kevin","Maggie/Satine","Reno/Olly"],10:["33/Andy","Louis/Reno","叻叻/Maggie"],
-11:["Kevin/33","Satine/小豪","阿全/Sammi"],12:["Satine/Kevin","Maggie/Andy","Olly/Rainy"],
-13:["Jackson/Louis","叻叻/Maggie","阿全/Sammi"],14:["Kevin/Andy","ZiLin/Louis","小豪/叻叻"],
-15:["AhXin/Rainy","Sammi/33","Winson/Satine"],16:["33/Andy","Olly/Han","叻叻/Winson"],
-17:["Andy/阿全","Ian/Olly","Satine/Winson"],18:["Louis/AhXin","Maggie/叻叻","阿全/Sammi"],
-19:["Rainy/Ian","小豪/叻叻","阿全/Sammi"],20:["Ian/Han","Sammi/阿全","Winson/小豪"],
-21:["Andy/33","Rainy/ZiLin","叻叻/小豪"],22:["Han/Ian","小豪/Maggie","阿全/Sammi"],
-23:["Rainy/Han","Sammi/Kevin","Satine/小豪"],24:["Kevin/阿全","Maggie/Satine","Reno/ZiLin"],
-25:["33/Andy","AhXin/Olly","Winson/叻叻"],26:["Louis/Olly","Sammi/Kevin","Satine/Winson"],
-27:["33/Andy","Han/Jackson","Maggie/叻叻"],28:["33/Kevin","Jackson/Reno","Winson/Maggie"],
-29:["Ian/Jackson","Kevin/Andy","小豪/Winson"],30:["Andy/阿全","Louis/Reno","叻叻/Satine"],
-31:["Han/AhXin","Sammi/33","小豪/Satine"]};
+// 合成示例：每日三組，由範例暱稱輪替，與來源班表無關。
+const demoNames = ["Kevin", "33", "Nova", "Atlas", "Luna", "Pine", "星星",
+  "楓葉", "小島", "晨光", "薄荷", "雲朵", "青禾", "桃子", "銀河", "北辰", "晴空", "海棠", "山雀"];
+const DM = {};
+for (let day = 1; day <= 31; day++) {
+  const start = (day - 11 + demoNames.length) % demoNames.length;
+  DM[day] = [0, 2, 4].map(offset => {
+    const first = demoNames[(start + offset) % demoNames.length];
+    const second = demoNames[(start + offset + 1) % demoNames.length];
+    return first + "/" + second;
+  });
+}
+DM[12] = ["Nova/Kevin", "Atlas/Luna", "星星/楓葉"];
 // Infrastructure 同仁暱稱（假資料；陳建宏示意沒填暱稱）
 const NICK = {"王小明":"Ming","林雅婷":"Tina","李佩珊":"Peggy","張志豪":"阿豪","黃怡君":"Yuki","吳家豪":"Jay","劉淑芬":"Fen","蔡宗翰":"Tom"};
 const TODAY = 11;
@@ -436,10 +432,10 @@ const sel = new Set(); // 空集合＝全部職能
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
 function mi(n){return `<span class="material-icons" aria-hidden="true">${n}</span>`;}
 function showInfra(){ return sel.size === 0 || sel.has("Infrastructure"); }
-// 示意對應：Kevin/33 為部分對應，Kevin/Satine 為跨職能搭班。
+// 示意對應：Kevin/33 為部分對應，Kevin/Nova 為跨職能搭班。
 const dmDirectory = new Map([
   ["Kevin", {name:"郭凱文", role:"Backend Developer"}],
-  ["Satine", {name:"徐思婷", role:"Database Administrator"}]
+  ["Nova", {name:"徐思婷", role:"Database Administrator"}]
 ]);
 function visibleGroups(day) {
   const groups = new Map();
