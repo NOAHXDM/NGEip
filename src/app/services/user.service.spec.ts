@@ -16,7 +16,7 @@ import { firstValueFrom, of, throwError } from 'rxjs';
 import { Auth } from '@angular/fire/auth';
 import { Firestore } from '@angular/fire/firestore';
 
-import { telegramProfileUrl, User, UserService } from './user.service';
+import { normalizeRegistrationEmail, telegramProfileUrl, User, UserService } from './user.service';
 import { StorageService } from './storage.service';
 import { TimezoneService } from './timezone.service';
 
@@ -148,5 +148,12 @@ describe('telegramProfileUrl', () => {
     expect(telegramProfileUrl('@ops_user')).toBe('https://t.me/ops_user');
     expect(telegramProfileUrl('invalid-name')).toBeNull();
     expect(telegramProfileUrl('')).toBeNull();
+  });
+});
+
+describe('normalizeRegistrationEmail', () => {
+  it('與 Firebase Auth 相同：去除前後空白並轉小寫', () => {
+    expect(normalizeRegistrationEmail('  Mixed.Case@Example.COM ')).toBe('mixed.case@example.com');
+    expect(normalizeRegistrationEmail(undefined)).toBe('');
   });
 });

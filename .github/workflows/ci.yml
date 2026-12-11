@@ -78,6 +78,12 @@ jobs:
       - name: Test attachment rules
         run: npm run test:attachment-rules
 
+      - name: Test users registration rules
+        run: npm run test:users-rules
+
+      - name: Test admin bootstrap seed tool
+        run: npm run test:admin-bootstrap
+
       - name: Test attendance rules
         run: npm run test:attendance-rules
 

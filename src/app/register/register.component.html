@@ -58,8 +58,13 @@
           matInput
           formControlName="name"
           autocomplete="name"
+          [maxlength]="nameMaxLength"
         />
-        <mat-error>請輸入有效的姓名</mat-error></mat-form-field
+        @if (registerForm.controls.name.hasError("maxlength")) {
+          <mat-error>姓名最多 {{ nameMaxLength }} 字</mat-error>
+        } @else {
+          <mat-error>請輸入有效的姓名</mat-error>
+        }</mat-form-field
       >
       <p class="required-note">所有欄位皆為必填</p>
       @if (licenseState === "loading") {

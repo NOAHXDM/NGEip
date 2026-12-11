@@ -42,6 +42,13 @@ import { TimezoneService } from './timezone.service';
 
 export const TELEGRAM_USERNAME_PATTERN = /^@?[A-Za-z0-9_]{5,32}$/;
 
+export const USER_NAME_MAX_LENGTH = 50;
+
+// Firebase Auth 會將 Email 去除前後空白並轉小寫；users 文件與重複檢查需使用相同形式，Rules 也以此比對。
+export function normalizeRegistrationEmail(value: string | null | undefined): string {
+  return (value || '').trim().toLowerCase();
+}
+
 export function normalizeTelegramUsername(value: string | null | undefined): string {
   return (value || '').trim().replace(/^@/, '');
 }
@@ -106,7 +113,9 @@ export class UserService {
    */
   readonly _fn = { doc, updateDoc };
 
-  createUser(email: string, password: string, name: string) {
+  createUser(rawEmail: string, password: string, rawName: string) {
+    const email = normalizeRegistrationEmail(rawEmail);
+    const name = (rawName || '').trim();
     let totalUsers = 0;
     let activeUserCount = 0;
     return from(
@@ -148,6 +157,7 @@ export class UserService {
             }
             // Create user
             let uid: string;
+            let authEmail: string | null;
             try {
               const userCredential = await createUserWithEmailAndPassword(
                 this.auth,
@@ -155,12 +165,15 @@ export class UserService {
                 password
               );
               uid = userCredential.user.uid;
+              authEmail = userCredential.user.email;
             } catch (error: any) {
               throw new Error(error.message);
             }
             // Add a new document with a uid
             const user: User = {
-              email,
+              email: normalizeRegistrationEmail(
+                authEmail ?? email
+              ),
               name,
               remainingLeaveHours: 0,
               remoteWorkEligibility: 'N/A',
@@ -169,6 +182,14 @@ export class UserService {
               startDate: serverTimestamp(),
             };
             transaction.set(doc(this.firestore, 'users', uid), user);
+            // Rules 只允許系統第一位註冊者成為管理員，且必須同 batch 建立唯一的 adminBootstrap 標記；
+            // 之後的註冊者一律為 user，管理員身分只能由既有管理員指派。
+            if (user.role === 'admin') {
+              transaction.set(doc(this.firestore, 'systemConfig', 'adminBootstrap'), {
+                adminUid: uid,
+                createdAt: serverTimestamp(),
+              });
+            }
           })
         )
       )

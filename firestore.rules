@@ -54,21 +54,75 @@ service cloud.firestore {
         );
     }
 
-    // 管理員對所有 users 有完全權限；attendance 特休審核可由任一已登入者原子調整對方餘額。
-    match /users/{userId}/{document=**} {
-      allow read, create: if true
+    // 首位管理員標記：只能在「尚不存在」時由首位註冊者與其 admin users 文件同 batch 建立，之後不可改刪。
+    function adminBootstrapPath() {
+      return /databases/$(database)/documents/systemConfig/adminBootstrap;
+    }
 
-      // 確保 role 欄位沒被修改
+    function isFirstAdminBootstrap(userId) {
+      return !exists(adminBootstrapPath()) &&
+        existsAfter(adminBootstrapPath()) &&
+        getAfter(adminBootstrapPath()).data.adminUid == userId;
+    }
+
+    // 註冊：只能由本人建立自己的文件，欄位限註冊白名單且為初始值；
+    // role 只能是 user，唯一例外是系統第一位註冊者（同 batch 建立 adminBootstrap）。
+    function isValidRegistration(userId) {
+      let data = request.resource.data;
+      return isSignedIn() &&
+        request.auth.uid == userId &&
+        data.keys().hasOnly([
+          'email', 'name', 'remainingLeaveHours', 'remoteWorkEligibility',
+          'remoteWorkRecommender', 'role', 'startDate'
+        ]) &&
+        (!('email' in data) || (data.email is string && data.email.lower() == request.auth.token.email.lower())) &&
+        (!('name' in data) || (data.name is string && data.name.trim().size() >= 1 && data.name.size() <= 50)) &&
+        (!('remainingLeaveHours' in data) || data.remainingLeaveHours == 0) &&
+        (!('remoteWorkEligibility' in data) || data.remoteWorkEligibility == 'N/A') &&
+        (!('remoteWorkRecommender' in data) || data.remoteWorkRecommender.size() == 0) &&
+        (!('startDate' in data) || data.startDate == request.time) &&
+        (data.role == 'user' || (data.role == 'admin' && isFirstAdminBootstrap(userId)));
+    }
+
+    match /systemConfig/adminBootstrap {
+      allow read: if false;
+      allow create: if isSignedIn() &&
+        request.resource.data.keys().hasOnly(['adminUid', 'createdAt']) &&
+        request.resource.data.adminUid == request.auth.uid &&
+        request.resource.data.createdAt == request.time &&
+        !exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      allow update, delete: if false;
+    }
+
+    // 管理員對所有 users 有完全權限；attendance 特休審核可由任一已登入者原子調整對方餘額。
+    match /users/{userId} {
+      allow read: if true;
+      allow create: if isValidRegistration(userId);
+
       allow update: if
         isSignedIn() &&
         (
-          // 管理員可以更新任何欄位
+          // 管理員可以更新任何欄位（含指派其他人為管理員）
           isAdmin() ||
-          // 一般用戶只能更新自己的非敏感資料
+          // 一般用戶只能更新自己的資料，不可改 role、email
           (request.auth.uid == userId && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'email'])) ||
           isAttendanceLeaveAdjustment(userId)
         );
-      
+
+      allow delete: if isAdmin();
+    }
+
+    // users 子集合（leaveTransactionHistory 等）維持原行為，本次不調整。
+    match /users/{userId}/{subcollection}/{document=**} {
+      allow read, create: if true;
+      allow update: if
+        isSignedIn() &&
+        (
+          isAdmin() ||
+          (request.auth.uid == userId && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'email'])) ||
+          isAttendanceLeaveAdjustment(userId)
+        );
       allow delete: if isAdmin();
     }
 
