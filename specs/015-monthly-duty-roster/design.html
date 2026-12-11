@@ -197,7 +197,7 @@
 </head>
 <body>
 <div class="doc">
-  <p class="sub" style="margin:0">設計稿 v4（2026-12-11）：依正式環境 <code>layout.component</code>、<code>ops-duty-panel</code>、<code>attendance-list</code> 的實際 SCSS 重繪，圖示用 Material Icons（與 <code>mat-icon</code> 相同字型）。資料依 2026 年 12 月班表結構（試算表 31 天、DM 日曆 93 事件），同仁姓名與 Infrastructure 同仁暱稱皆為假資料，今天假設為 12/11（週五）。v5：人員以暱稱為主、極小 badge 顯示姓名（陳建宏示意沒填暱稱，只顯示姓名）；篩選選項「未對應暱稱」改為「未對應」；職能篩選改為可複選（「全部職能」與其他選項互斥）。檢查寬度：桌機 1440、手機 390。</p>
+  <p class="sub" style="margin:0">設計稿 v4（2026-12-11）：依正式環境 <code>layout.component</code>、<code>ops-duty-panel</code>、<code>attendance-list</code> 的實際 SCSS 重繪，圖示用 Material Icons（與 <code>mat-icon</code> 相同字型）。資料依 2026 年 12 月班表結構（試算表 31 天、DM 日曆 93 事件），範例姓名均為隨機產生，Infrastructure 暱稱亦為示意資料，今天假設為 12/11（週五）。v5：人員以暱稱為主、極小 badge 顯示姓名（陳建宏示意沒填暱稱，只顯示姓名）；篩選選項「未對應暱稱」改為「未對應」；職能篩選改為可複選（「全部職能」與其他選項互斥）。12/11 可用「Backend Developer」和「未對應」檢查 Kevin/33 的分組與搭班標題。設計稿僅供本機審閱，不部署至 Firebase Hosting。檢查寬度：桌機 1440、手機 390。</p>
 
   <h2>桌機版（1440）— /Duty</h2>
   <p class="sub">單欄頁面（不帶首頁右側欄）。頁首右側的「同步本月」是本頁唯一的 filled 按鈕，僅管理員可見，位置與首頁「新增申請」相同。</p>
@@ -226,17 +226,17 @@
           <button type="button" class="icon-btn" aria-label="下個月" onclick="alert('示意：切到 2027 年 1 月')"><span class="material-icons">chevron_right</span></button>
           <button type="button" class="tonal-btn" onclick="selectDay(TODAY)"><span class="material-icons">today</span>今日</button>
           <span class="spacer"></span>
-          <div class="filter-wrap"><button type="button" id="filterBtn" class="role-select" aria-haspopup="true" aria-expanded="false" aria-controls="filterMenu" onclick="toggleMenu('filterMenu', this)">職能 · 全部</button><div class="filter-menu" id="filterMenu" role="group" aria-label="依職能篩選（可複選）" hidden><label class="fm-item fm-all"><input type="checkbox" data-k="all" onchange="toggleFilter('all')" checked><span>全部職能</span></label><label class="fm-item"><input type="checkbox" data-k="infra" onchange="toggleFilter('infra')"><span>Infrastructure</span></label><label class="fm-item"><input type="checkbox" data-k="be" onchange="toggleFilter('be')"><span>Backend Developer</span></label><label class="fm-item"><input type="checkbox" data-k="dba" onchange="toggleFilter('dba')"><span>Database Administrator</span></label><label class="fm-item"><input type="checkbox" data-k="fe" onchange="toggleFilter('fe')"><span>Frontend Developer</span></label><label class="fm-item"><input type="checkbox" data-k="qa" onchange="toggleFilter('qa')"><span>Quality Assurance</span></label><label class="fm-item"><input type="checkbox" data-k="unmapped" onchange="toggleFilter('unmapped')"><span>未對應</span></label><p class="fm-hint">可複選；勾「全部職能」會清除其他選項</p></div></div>
+          <div class="filter-wrap"><button type="button" id="filterBtn" class="role-select" aria-haspopup="true" aria-expanded="false" aria-controls="filterMenu" onclick="toggleMenu('filterMenu', this)">職能 · 全部</button><div class="filter-menu" id="filterMenu" role="group" aria-label="依職能篩選（可複選）" hidden><div class="filter-options"></div><p class="fm-hint">可複選；勾「全部職能」會清除其他選項</p></div></div>
         </div>
         <div class="filter-summary" role="status" aria-live="polite">
           <span id="summaryText">2026 年 12 月 · 所有職能</span>
           <span class="end">
             <span>上次同步 12/11 00:05 · 排程</span>
-            <span>未對應 19 個</span>
+            <span>未對應 17 個</span>
             <a class="text-link" href="#" onclick="return false">班表試算表<span class="material-icons">open_in_new</span></a>
           </span>
         </div>
-        <div id="filterNote" class="banner info" style="display:none;margin:0 0 12px"><span class="material-icons">info</span><span class="msg">所選職能本月沒有 on-call 人員。</span></div>
+        <div role="status" class="no-filter-results" hidden>所選職能本月沒有 on-call 人員。</div>
         <div id="monthView"></div>
         <div id="detail"></div>
       </section>
@@ -277,10 +277,10 @@
           <div class="header-text"><h2 class="panel-title">今日值班</h2><p class="panel-date">2026年12月11日 星期五</p></div>
           <button class="close-button" type="button" aria-label="收合今日值班"><span class="material-icons">expand_less</span></button>
         </header>
-        <div class="panel-state"><strong>今日無班表資料</strong>本月已同步，但班表沒有今天這一列</div>
+        <div class="panel-state"><strong>今日無班表資料</strong>本月已同步，今天沒有 Infrastructure 早班、中班或 On-call</div>
         <footer class="panel-footer"><span>Firestore · 12/11 00:05 同步</span><a class="text-link" href="#" onclick="return false">查看月班表<span class="material-icons">chevron_right</span></a></footer>
       </aside>
-      <p class="cap">今日無班表資料</p>
+      <p class="cap">僅有 DM 事件也顯示此狀態；若最近一次同步失敗，另附失敗提示。</p>
     </div>
   </div>
 
@@ -324,10 +324,11 @@
           <button type="button" class="icon-btn" aria-label="下個月"><span class="material-icons">chevron_right</span></button>
           <button type="button" class="tonal-btn" style="padding:0 16px" onclick="selectDay(TODAY)">今日</button>
         </div>
-        <div class="filter-wrap m-select"><button type="button" id="filterBtnPhone" class="role-select" aria-haspopup="true" aria-expanded="false" aria-controls="filterMenuPhone" onclick="toggleMenu('filterMenuPhone', this)">職能 · 全部</button><div class="filter-menu" id="filterMenuPhone" role="group" aria-label="依職能篩選（可複選）" hidden><label class="fm-item fm-all"><input type="checkbox" data-k="all" onchange="toggleFilter('all')" checked><span>全部職能</span></label><label class="fm-item"><input type="checkbox" data-k="infra" onchange="toggleFilter('infra')"><span>Infrastructure</span></label><label class="fm-item"><input type="checkbox" data-k="be" onchange="toggleFilter('be')"><span>Backend Developer</span></label><label class="fm-item"><input type="checkbox" data-k="dba" onchange="toggleFilter('dba')"><span>Database Administrator</span></label><label class="fm-item"><input type="checkbox" data-k="fe" onchange="toggleFilter('fe')"><span>Frontend Developer</span></label><label class="fm-item"><input type="checkbox" data-k="qa" onchange="toggleFilter('qa')"><span>Quality Assurance</span></label><label class="fm-item"><input type="checkbox" data-k="unmapped" onchange="toggleFilter('unmapped')"><span>未對應</span></label><p class="fm-hint">可複選；勾「全部職能」會清除其他選項</p></div></div>
+        <div class="filter-wrap m-select"><button type="button" id="filterBtnPhone" class="role-select" aria-haspopup="true" aria-expanded="false" aria-controls="filterMenuPhone" onclick="toggleMenu('filterMenuPhone', this)">職能 · 全部</button><div class="filter-menu" id="filterMenuPhone" role="group" aria-label="依職能篩選（可複選）" hidden><div class="filter-options"></div><p class="fm-hint">可複選；勾「全部職能」會清除其他選項</p></div></div>
+        <div role="status" class="no-filter-results" hidden>所選職能本月沒有 on-call 人員。</div>
         <div class="m-list" id="phoneList"></div>
         <div class="m-detail" id="phoneDetail"></div>
-        <p class="m-legend" role="status" aria-live="polite">上次同步 12/11 00:05 · 排程 · 未對應 19 個</p>
+        <p class="m-legend" role="status" aria-live="polite">上次同步 12/11 00:05 · 排程 · 未對應 17 個</p>
       </main>
       <nav class="bottom-nav" aria-label="手機主要導覽">
         <a href="#" onclick="return false"><span class="material-icons">calendar_month</span>出勤</a>
@@ -413,7 +414,7 @@ const DM = {
 5:["Andy/33","Winson/小豪","ZiLin/Reno"],6:["Kevin/阿全","Reno/ZiLin","Satine/叻叻"],
 7:["AhXin/Ian","Sammi/33","小豪/Winson"],8:["Han/AhXin","Kevin/阿全","Winson/Maggie"],
 9:["Andy/Kevin","Maggie/Satine","Reno/Olly"],10:["33/Andy","Louis/Reno","叻叻/Maggie"],
-11:["Jackson/ZiLin","Satine/小豪","阿全/Sammi"],12:["Andy/Kevin","Maggie/Satine","Olly/Rainy"],
+11:["Kevin/33","Satine/小豪","阿全/Sammi"],12:["Satine/Kevin","Maggie/Andy","Olly/Rainy"],
 13:["Jackson/Louis","叻叻/Maggie","阿全/Sammi"],14:["Kevin/Andy","ZiLin/Louis","小豪/叻叻"],
 15:["AhXin/Rainy","Sammi/33","Winson/Satine"],16:["33/Andy","Olly/Han","叻叻/Winson"],
 17:["Andy/阿全","Ian/Olly","Satine/Winson"],18:["Louis/AhXin","Maggie/叻叻","阿全/Sammi"],
@@ -434,8 +435,35 @@ let selected = TODAY;
 const sel = new Set(); // 空集合＝全部職能
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
 function mi(n){return `<span class="material-icons" aria-hidden="true">${n}</span>`;}
-function showInfra(){ return sel.size === 0 || sel.has("infra"); }
-function showDM(){ return sel.size === 0 || sel.has("unmapped"); }
+function showInfra(){ return sel.size === 0 || sel.has("Infrastructure"); }
+// 示意對應：Kevin/33 為部分對應，Kevin/Satine 為跨職能搭班。
+const dmDirectory = new Map([
+  ["Kevin", {name:"郭凱文", role:"Backend Developer"}],
+  ["Satine", {name:"徐思婷", role:"Database Administrator"}]
+]);
+function visibleGroups(day) {
+  const groups = new Map();
+  for (const title of DM[day]) {
+    for (const nickname of title.split("/")) {
+      const person = dmDirectory.get(nickname);
+      const role = person?.role ?? "未對應";
+      if (sel.size && !sel.has(role)) continue;
+      if (!groups.has(role)) groups.set(role, []);
+      groups.get(role).push({nickname, name:person?.name, title});
+    }
+  }
+  return groups;
+}
+function dmLabel(member) {
+  const badge = member.name ? `<span class="name-badge">${esc(member.name)}</span>` : "";
+  return `<span class="pn">${esc(member.nickname)}${badge}</span>`;
+}
+function dmSummary(day, mobile) {
+  return [...visibleGroups(day)].map(([role, members]) => {
+    const style = role === "未對應" ? " unmapped" : "";
+    return `<span class="${mobile ? "g" : "grp"}${style}"><span class="gl">${esc(role)}</span><span class="names people-inline">${members.map(dmLabel).join("")}</span></span>`;
+  }).join("");
+}
 function wdOf(d){ return WD[(new Date(2026,11,d).getDay()+6)%7]; }
 function isOff(d){ return OFF.includes(d); }
 function cellHTML(day, inMonth){
@@ -444,9 +472,9 @@ function cellHTML(day, inMonth){
     const off = day !== 30;
     return `<div class="cell other${off?" dayoff":""}" aria-hidden="true"><div class="d${off?" off":""}">${label}</div></div>`;
   }
-  const d = INFRA[day], dm = DM[day], isToday = day === TODAY;
+  const d = INFRA[day], isToday = day === TODAY;
   const infra = showInfra() ? `<div class="grp oncall"><div class="gl">Infrastructure</div><div class="names people-inline">${d.o.map(pn).join("")}</div></div>` : "";
-  const unm = showDM() ? `<div class="grp unmapped"><div class="gl">未對應</div><div class="names">${dm.map(esc).join("<br>")}</div></div>` : "";
+  const unm = dmSummary(day, false);
   const label = `12 月 ${day} 日${wdOf(day)}${isOff(day) ? "，放假日" : ""}`;
   return `<button type="button" class="cell${isOff(day)?" dayoff":""}${isToday?" today":""}${day===selected?" sel":""}" aria-label="${label}" aria-pressed="${day===selected}"${isToday?' aria-current="date"':""} onclick="selectDay(${day})"><div class="d${isOff(day)?" off":""}">${day}${isToday?'<span class="today-tag">今天</span>':""}</div>${infra}${unm}</button>`;
 }
@@ -463,9 +491,8 @@ function pn(n){ const p = personLabel(n); return `<span class="pn"><span>${esc(p
 function ariaName(n){ const p = personLabel(n); return p.badge ? `${p.primary}（${p.badge}）` : p.primary; }
 function chip(n){ const p = personLabel(n); return `<li><a class="person person-link" href="#" onclick="return false" aria-label="以 Telegram 聯繫 ${esc(ariaName(n))}"><span class="avatar" aria-hidden="true">${esc(p.primary.charAt(0))}</span>${pn(n)}<span class="material-icons person-action" aria-hidden="true">send</span></a></li>`; }
 function offChip(s){ const [n,c] = s.split(":"); const p = personLabel(n); return `<li><span class="person" aria-label="${esc(ariaName(n))}，${esc(c)}"><span class="avatar" aria-hidden="true">${esc(p.primary.charAt(0))}</span>${pn(n)}<span class="role-tag">${esc(c)}</span></span></li>`; }
-function nickChip(p){ return `<li><span class="person nick"><span class="avatar" aria-hidden="true">${mi("person_outline")}</span>${esc(p)}</span></li>`; }
 function shiftRow(icon, label, names, oncall, chipFn){
-  return `<li class="shift${oncall?" shift-oncall":""}"><div class="shift-heading">${mi(icon)}<h4>${label}</h4><span class="shift-count">${names.length} ${chipFn===nickChip?"組":"人"}</span></div>`
+  return `<li class="shift${oncall?" shift-oncall":""}"><div class="shift-heading">${mi(icon)}<h4>${label}</h4><span class="shift-count">${names.length} 人</span></div>`
     + (names.length ? `<ul class="people">${names.map(chipFn||chip).join("")}</ul>` : `<p class="shift-empty">今日無人排班</p>`) + "</li>";
 }
 function detailBody(day){
@@ -475,9 +502,15 @@ function detailBody(day){
     h += shiftRow("wb_sunny","早班", d.e) + shiftRow("wb_twilight","中班", d.m) + shiftRow("phone_in_talk","On-call", d.o, true);
     if(d.x.length) h += shiftRow("event_busy","休／假／例會", d.x, false, offChip);
   }
-  if(showDM()){
-    h += shiftRow("help_outline","未對應", DM[day], false, nickChip)
-      + `<p class="detail-hint">暱稱尚未對應到同仁，照原樣顯示；對應後依職能分組，顯示暱稱＋姓名 badge。</p>`;
+  const titles = new Set();
+  for (const [role, members] of visibleGroups(day)) {
+    h += shiftRow("people", role, members, false, member => {
+      titles.add(member.title);
+      return `<li><span class="person${member.name ? "" : " nick"}">${dmLabel(member)}</span></li>`;
+    });
+  }
+  if (titles.size) {
+    h += `<li class="shift"><h4>原始搭班</h4>${[...titles].map(esc).join(" · ")}</li>`;
   }
   return h ? `<ul>${h}</ul>` : `<p class="app-empty">此職能這天沒有 on-call 人員</p>`;
 }
@@ -491,22 +524,40 @@ function renderPanel(){
   const d = INFRA[TODAY];
   document.getElementById("panelShifts").innerHTML = shiftRow("wb_sunny","早班", d.e) + shiftRow("wb_twilight","中班", d.m) + shiftRow("phone_in_talk","On-call", d.o, true);
 }
-const FILTER_LABEL = {infra:"Infrastructure", be:"Backend Developer", dba:"Database Administrator", fe:"Frontend Developer", qa:"Quality Assurance", unmapped:"未對應"};
-const ORDER = ["infra","be","dba","fe","qa","unmapped"];
-const EMPTY_KEYS = ["be","dba","fe","qa"]; // 示意：這些職能本月尚無已對應的 on-call
+const roles = new Set(["Infrastructure"]);
+for (const event of Object.values(DM).flat()) {
+  for (const nickname of event.split("/")) {
+    roles.add(dmDirectory.get(nickname)?.role ?? "未對應");
+  }
+}
+for (const menu of document.querySelectorAll(".filter-options")) {
+  for (const key of ["all", ...roles]) {
+    const label = document.createElement("label");
+    label.className = key === "all" ? "fm-item fm-all" : "fm-item";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.dataset.k = key;
+    input.checked = key === "all";
+    input.onchange = () => toggleFilter(key);
+    label.append(input, key === "all" ? "全部職能" : key);
+    menu.append(label);
+  }
+}
 // 複選規則：「全部職能」與其他選項互斥；勾任一職能即取消「全部」；取消到一個都不剩時回到「全部」
 function toggleFilter(k){
   if(k === "all") sel.clear(); else if(sel.has(k)) sel.delete(k); else sel.add(k);
-  const keys = ORDER.filter(x => sel.has(x));
-  const btnText = keys.length === 0 ? "職能 · 全部" : keys.length === 1 ? FILTER_LABEL[keys[0]] : `職能 · ${keys.length} 項`;
+  const keys = [...sel];
+  for (const note of document.querySelectorAll(".no-filter-results")) {
+    note.hidden = keys.length === 0 || keys.some(key => roles.has(key));
+  }
+  const btnText = keys.length === 0 ? "職能 · 全部" : keys.length === 1 ? keys[0] : `職能 · ${keys.length} 項`;
   for(const [menuId, btnId] of [["filterMenu","filterBtn"],["filterMenuPhone","filterBtnPhone"]]){
     const menu = document.getElementById(menuId), btn = document.getElementById(btnId);
     if(!menu) continue;
     menu.querySelectorAll("input").forEach(i => { i.checked = i.dataset.k === "all" ? keys.length === 0 : sel.has(i.dataset.k); });
     btn.textContent = btnText; btn.classList.toggle("applied", keys.length > 0);
   }
-  document.getElementById("filterNote").style.display = keys.length && keys.every(x => EMPTY_KEYS.includes(x)) ? "" : "none";
-  document.getElementById("summaryText").textContent = "2026 年 12 月 · " + (keys.length ? keys.map(x => FILTER_LABEL[x]).join("、") : "所有職能");
+  document.getElementById("summaryText").textContent = "2026 年 12 月 · " + (keys.length ? keys.join("、") : "所有職能");
   renderAll();
 }
 function toggleMenu(id, btn){
@@ -523,7 +574,7 @@ function renderPhone(){
     const isToday = d === TODAY;
     h += `<button type="button" class="m-row${isOff(d)?" dayoff":""}${isToday?" today":""}${d===selected?" sel":""}" aria-pressed="${d===selected}"${isToday?' aria-current="date"':""} aria-label="12 月 ${d} 日${wdOf(d)}${isOff(d)?"，放假日":""}" onclick="selectDay(${d})"><span class="body"><span class="date"><span class="${isOff(d)?"off":""}">12/${d}（${wdOf(d)}）</span>${isToday?'<span class="today-tag">今天</span>':""}</span>`
       + (showInfra() ? `<span class="g"><span class="gl">Infrastructure</span><b>${INFRA[d].o.map(pn).join("")}</b></span>` : "")
-      + (showDM() ? `<span class="g unmapped"><span class="gl">未對應</span>${esc(DM[d].join(" · "))}</span>` : "")
+      + dmSummary(d, true)
       + `</span>${mi("chevron_right").replace('class="material-icons"','class="material-icons chev"')}</button>`;
   }
   document.getElementById("phoneList").innerHTML = h + `<p class="m-legend" style="margin:4px 0 8px">（示意 12/9–12/13，實際為整月）</p>`;
