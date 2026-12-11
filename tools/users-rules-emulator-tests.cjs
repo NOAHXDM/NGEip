@@ -72,6 +72,16 @@ async function main() {
     await assertFails(setDoc(doc(secondDb, 'users', 'second'), registration('other@example.com')));
     await assertFails(setDoc(doc(secondDb, 'users', 'second'), registration('second@example.com', 'user', { startDate: new Date('2020-01-01') })));
     await assertFails(setDoc(doc(secondDb, 'users', 'second'), registration('second@example.com', 'superuser')));
+    // 7b. 姓名須為 1～50 字的字串，不可只有空白。
+    await assertFails(setDoc(doc(secondDb, 'users', 'second'), registration('second@example.com', 'user', { name: '' })));
+    await assertFails(setDoc(doc(secondDb, 'users', 'second'), registration('second@example.com', 'user', { name: '   ' })));
+    await assertFails(setDoc(doc(secondDb, 'users', 'second'), registration('second@example.com', 'user', { name: '同'.repeat(51) })));
+    await assertFails(setDoc(doc(secondDb, 'users', 'second'), registration('second@example.com', 'user', { name: 123 })));
+    // 7c. Email 比對不分大小寫（Auth token 為小寫，舊版前端可能寫入原始大小寫）。
+    {
+      const mixedDb = env.authenticatedContext('mixed', { email: 'mixed.case@example.com' }).firestore();
+      await assertSucceeds(setDoc(doc(mixedDb, 'users', 'mixed'), registration('Mixed.Case@Example.COM', 'user', { name: '同'.repeat(50) })));
+    }
     // 8. 一般註冊 → 允許；codelab 的最小欄位寫法也允許。
     await assertSucceeds(setDoc(doc(secondDb, 'users', 'second'), registration('second@example.com')));
     const codelabDb = contextFor(env, 'codelab');
@@ -81,7 +91,9 @@ async function main() {
     await assertFails(updateDoc(doc(firstDb, ...bootstrapPath), { adminUid: 'second' }));
     await assertFails(deleteDoc(doc(firstDb, ...bootstrapPath)));
     await assertFails(updateDoc(doc(secondDb, ...bootstrapPath), { adminUid: 'second' }));
-    await assertSucceeds(getDoc(doc(secondDb, ...bootstrapPath)));
+    // bootstrap 前端用不到，一律不可讀（含管理員）。
+    await assertFails(getDoc(doc(secondDb, ...bootstrapPath)));
+    await assertFails(getDoc(doc(firstDb, ...bootstrapPath)));
     await assertFails(getDoc(doc(anonymousDb, ...bootstrapPath)));
 
     // 10. 本人不可改自己的 role／email；可改一般欄位（jobTitle 不由 Rules 限制，前端僅管理員可編輯）。

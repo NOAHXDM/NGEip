@@ -15,12 +15,18 @@ function pickBootstrapAdmin(admins) {
   return [...admins].sort((a, b) => time(a.startDate) - time(b.startDate) || a.uid.localeCompare(b.uid))[0] ?? null;
 }
 
+function parseArgs(args) {
+  const index = args.indexOf('--project');
+  const projectId = index >= 0 ? args[index + 1] : undefined;
+  // 必須明確給專案 ID；缺值時不可讓 Admin SDK 退回 ADC／環境變數的預設專案。
+  if (typeof projectId !== 'string' || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId)) {
+    throw new Error('需指定 --project 專案ID');
+  }
+  return { projectId, apply: args.includes('--apply') };
+}
+
 async function main() {
-  const args = process.argv.slice(2);
-  const value = (name) => args[args.indexOf(name) + 1];
-  const projectId = args.includes('--project') ? value('--project') : '';
-  if (!/^[a-z][a-z0-9-]+$/.test(projectId)) throw new Error('需指定 --project 專案ID');
-  const apply = args.includes('--apply');
+  const { projectId, apply } = parseArgs(process.argv.slice(2));
 
   initializeApp({ projectId });
   const db = getFirestore();
@@ -49,4 +55,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { pickBootstrapAdmin };
+module.exports = { parseArgs, pickBootstrapAdmin };

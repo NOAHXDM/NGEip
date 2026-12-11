@@ -19,7 +19,7 @@ import {
   License,
   SystemConfigService,
 } from '../services/system-config.service';
-import { UserService } from '../services/user.service';
+import { USER_NAME_MAX_LENGTH, UserService } from '../services/user.service';
 
 @Component({
   selector: 'app-register',
@@ -42,8 +42,13 @@ export class RegisterComponent {
   registerForm = new FormGroup({
     email: new FormControl('', [Validators.required, Validators.email]),
     password: new FormControl('', [Validators.required]),
-    name: new FormControl('', [Validators.required]),
+    name: new FormControl('', [
+      Validators.required,
+      Validators.pattern(/\S/),
+      Validators.maxLength(USER_NAME_MAX_LENGTH),
+    ]),
   });
+  readonly nameMaxLength = USER_NAME_MAX_LENGTH;
   errorMessage = '';
   passwordVisible = signal(false);
   license?: License;

@@ -75,7 +75,8 @@ service cloud.firestore {
           'email', 'name', 'remainingLeaveHours', 'remoteWorkEligibility',
           'remoteWorkRecommender', 'role', 'startDate'
         ]) &&
-        (!('email' in data) || data.email == request.auth.token.email) &&
+        (!('email' in data) || (data.email is string && data.email.lower() == request.auth.token.email.lower())) &&
+        (!('name' in data) || (data.name is string && data.name.trim().size() >= 1 && data.name.size() <= 50)) &&
         (!('remainingLeaveHours' in data) || data.remainingLeaveHours == 0) &&
         (!('remoteWorkEligibility' in data) || data.remoteWorkEligibility == 'N/A') &&
         (!('remoteWorkRecommender' in data) || data.remoteWorkRecommender.size() == 0) &&
@@ -84,7 +85,7 @@ service cloud.firestore {
     }
 
     match /systemConfig/adminBootstrap {
-      allow read: if isSignedIn();
+      allow read: if false;
       allow create: if isSignedIn() &&
         request.resource.data.keys().hasOnly(['adminUid', 'createdAt']) &&
         request.resource.data.adminUid == request.auth.uid &&
