@@ -6,19 +6,21 @@
 
 - 新增 `src/app/duty/` 模組，沿用既有 lazy-load 路由寫法掛在 `app.routes.ts` 的 Layout children 內（`authGuard` 已在父層），不另開 layout。
 - 元件分工：
-  - `duty-monthly.component`：月份切換（Asia/Taipei 當月為預設）、職能篩選（select 下拉單選，不支援多選）、同步狀態列、同步按鈕（僅管理員可見，依 `UserService.isAdmin$`）。月曆格以職能分組列出 on-call，不標示資料來源名稱；未對應暱稱歸入「未對應」群組。篩選選項由當月資料動態產生：該月 on-call 人員的 distinct `jobTitle`（例如 Infrastructure、Backend Developer、Database Administrator、Frontend Developer），另加「未對應暱稱」；DM 不是篩選選項。選某職能時，月曆格與當日詳情只顯示該 `jobTitle` 的人員；Infrastructure 的職能即其 `jobTitle`（試算表 9 人的職稱皆為 Infrastructure），DM 人員的職能取自 `resolved.jobTitle`，未對應者歸入「未對應暱稱」。
+  - `duty-monthly.component`：月份切換（Asia/Taipei 當月為預設）、職能篩選（select 下拉單選，不支援多選）、同步狀態列、同步按鈕（僅管理員可見，依 `UserService.isAdmin$`）。月曆格以職能分組列出 on-call，不標示資料來源名稱；未對應暱稱歸入「未對應」群組。篩選選項由當月資料動態產生：該月 on-call 人員的 distinct `jobTitle`（例如 Infrastructure、Backend Developer、Database Administrator、Frontend Developer），另加「未對應暱稱」；DM 不是篩選選項。選某職能時，月曆格與當日詳情只顯示該 `jobTitle` 的人員；Infrastructure 人員的職能取自同步時寫入的 `infraPeople[].jobTitle`（試算表姓名對 `users.name` 的快照），不在前端假設「試算表的人都是 Infrastructure」；DM 人員的職能取自 `resolved.jobTitle`；有 `uid` 但沒有 `jobTitle` 者歸入「未設定職能」，沒有 `uid` 者歸入「未對應暱稱」。分組／篩選邏輯寫成純函式 `groupByJobTitle(day, filter)`，月曆格、桌機詳情、手機清單與詳情共用。
   - 月曆格子元件（桌面）／逐日清單（手機，`<768px` 改清單呈現，沿用 DESIGN.md 的手機資料卡做法）。
-  - 當日詳情：Infrastructure 早／中／On-call＋休／假／例會，DM 顯示 3 組原標題名單，對應後依每人的 `jobTitle` 分組，未對應者列在未對應群組。
+  - 當日詳情：Infrastructure 早／中／On-call＋休／假／例會，DM 顯示 3 組原標題名單，對應後依每人的 `jobTitle` 分組，未對應者列在未對應群組。詳情跟著職能篩選；手機詳情與桌機同內容。
+  - 狀態：`loading`／`notSynced`／`syncing`／`syncFailed`（保留舊資料）／`partial`（`warnings[]` 或 `holidayCalendarAvailable: false`）／`readError`，對應 `design.html`「狀態」區塊。同步結果容器 `aria-live="polite"`，失敗用 `role="alert"`；今日格 `aria-current="date"`，選取格 `aria-pressed`。
+- Callable 接線（目前前端沒有任何 Functions 呼叫）：`app.config.ts` 加 `provideFunctions(() => getFunctions(getApp(), 'asia-east1'))`，本地環境比照 Firestore emulator 設定 `connectFunctionsEmulator`；`DutyMonthlyService.sync(month)` 以 `httpsCallable` 呼叫 `syncMonthlyDuty`，錯誤碼（`permission-denied`、`failed-precondition` 同步進行中、`unavailable` 來源失敗）映射成中文訊息，比照 #55 的 `hasOwn` 查表寫法。
 - 資料讀取：新 `DutyMonthlyService` 以 AngularFire 查詢 `dutyRosterDays`（`where('month', '==', 'YYYY-MM')`），另讀 `dutySyncState/{YYYY-MM}` 顯示同步狀態；頁面不直接讀試算表或日曆。
 - 入口：首頁 `OpsDutyPanelComponent` 的「開啟班表」旁加「查看月班表」連結（或手機 `MoreSheetComponent` 內加一項，二選一，實作時依版面決定）；桌面導覽不新增主連結。
-- 月曆格子的國定假日標示直接讀 `dutyRosterDays.isNationalHoliday`（`true` 顯示「國定假日」，`false`／`null` 不顯示）；前端不直接讀 `jsmWeeklyReportCalendars`。
+- 月曆格子的放假日直接讀 `dutyRosterDays.isDayOff`：`true` 時日期數字套 `--app-error` 紅字，格子（手機清單列）背景 `#ffedea`（同 `.app-status.rejected` 底色，建議抽成 `--app-dayoff-bg` token）；今天的 tonal 高亮優先於淡紅底；`false`／`null` 一般字色、白底；不顯示標籤或假日名稱。前端不直接讀 `jsmWeeklyReportCalendars`。月份不足 6 週的前後填充格，若該日期無資料則一般字色。
 
 ### 前端：今日值班面板改讀 Firestore
 
 - `OpsDutyPanelComponent` 改由新的 `DutyMonthlyService.getDay(todayId)` 讀取 `dutyRosterDays/{今天 YYYY-MM-DD}`（Asia/Taipei 日期），`shifts()` 的計算邏輯不變（來源欄位仍是早／中／On-call 三組人名），Telegram 對照、收合行為、讀屏標籤維持現狀。
 - 前端不再直接抓試算表：刪除 `DutyRosterService` 的 gviz JSONP 載入（`loadToday`／`loadSheet`）與對應 spec；試算表解析邏輯改在 Function 端實作（純函式，見下），前後端不共用程式碼。
-- 無資料狀態：文件不存在、或 infra 與 other 皆空時，面板進入 `noData` 狀態，顯示「尚未同步」；管理員看到「同步」按鈕（依 `isAdmin$`），呼叫 `syncMonthlyDuty` 同步當月，成功後重新讀取當天文件，失敗顯示錯誤與重試；非管理員只顯示「尚未同步，請聯繫管理員同步」。
-- 同步成功但當天仍無資料時顯示「今日無班表資料」。
+- 無資料狀態：當天文件不存在時面板進入 `notSynced` 狀態，顯示「尚未同步」（每日排程正常時不會發生）；當天文件存在但 infra 與 other 皆空時進入 `empty`，顯示「今日無班表資料」。`notSynced` 時管理員看到「同步」按鈕（依 `isAdmin$`），呼叫 `syncMonthlyDuty` 同步當月，成功後重新讀取當天文件，失敗顯示錯誤與重試；非管理員只顯示「尚未同步，請聯繫管理員同步」。
+- 同步成功但當天仍無資料時顯示「今日無班表資料」（同步會寫入當月每一天的文件，所以同步後不存在「文件缺失」）。
 - 面板頁尾改為「資料來源：Firestore・上次同步時間」（讀 `dutySyncState/{當月}`），並附月視圖 `/Duty` 連結；原始試算表連結改放月視圖頁面。
 - 既有 `DutyRosterService` 的 gviz 載入隨面板改讀 Firestore 而刪除（見「今日值班面板改讀 Firestore」）；試算表月解析邏輯改在 Function 端實作，前後端不共用程式碼。
 
@@ -26,31 +28,37 @@
 
 - `User` interface 加 `nickname?: string`（`src/app/services/user.service.ts`）。
 - 基本資料表單（`profileForm`）加暱稱欄位，比照 `telegramUsername` 的選填寫法；`updateUser` 的寫入 payload 加上正規化後的暱稱（去頭尾空白）。
-- 驗證（前端，與 Telegram 欄位同層級處理）：
+- 驗證（前端，與 Telegram 欄位同層級處理；Rules 另驗型別與長度，見 Firestore 邊界）：
   - 1–20 字，禁含 `/` 與空白字元（前後空白先 trim，欄位內空白不允許）。
   - 唯一性：存檔前對 `UserService.list$` 已載入的同仁清單檢查，以 `trim().toLowerCase()` 比對，排除本人；重複時阻擋並提示重複對象姓名。
   - 唯一性只由存檔流程保證；Firestore 無唯一約束，Rules 不檢查跨文件重複（見 Firestore 邊界）。
 - `ADVANCED_KEYS`／`updateUserAdvanced` 不動暱稱（基本資料已涵蓋，管理員代填走同一張基本資料表單的他人編輯模式）。
-- Rules 不改：本人本就可改 `role`／`email` 以外欄位，暱稱直接適用；管理員路徑亦同。
+- 授權不改：本人本就可改 `role`／`email` 以外欄位，暱稱直接適用；管理員路徑亦同。但 Rules 要加 `nickname` 的型別驗證（見 Firestore 邊界），避免寫入非字串讓同步整月失敗。
 
 ### 後端：同步 Cloud Function
 
-- 新增 callable Function `syncMonthlyDuty`（2nd gen，`asia-east1`，沿用 `functions/src/index.ts` 匯出方式），參數 `{ month: "YYYY-MM" }`，Function 內驗證：
-  - 呼叫者已登入且 `users/{uid}.role == 'admin'`，否則拒絕。
-  - `month` 格式 `YYYY-MM`，且不得為未來超過一個月（避免誤同步空月洗掉資料的爭議；實作時以此為上限）。
-- 讀取來源（Function 端，憑證放 Secret Manager，不進 repo 與前端）：
+- 新增 `functions/src/duty-roster/`，比照 `jsm-weekly-report` 拆成：`sheet.ts`（試算表解析純函式）、`calendar.ts`（日曆標題與日期歸屬純函式）、`resolve.ts`（暱稱／姓名對應純函式）、`store.ts`（Firestore 鎖與寫入）、`service.ts`（`runMonthlySync(month, actor)` 核心流程）、`http.ts`（兩個 trigger adapter）。
+- Trigger adapter（皆 2nd gen、`asia-east1`，沿用 `functions/src/index.ts` 匯出）：
+  - callable `syncMonthlyDuty`，參數 `{ month: "YYYY-MM" }`，Function 內驗證：呼叫者已登入且 `users/{uid}.role == 'admin'`（否則 `permission-denied`）；`month` 格式 `YYYY-MM`，範圍為 2020-01 至台北時間「下個月」（否則 `invalid-argument`）。
+  - 排程 `syncMonthlyDutyDaily`：`onSchedule({ schedule: "5 0 * * *", timeZone: "Asia/Taipei", retryCount: 2 })`，同步台北時間當月；若今天是當月最後一天，再同步下個月。`actor` 記為 `"schedule"`。兩個 trigger 都只呼叫 `runMonthlySync`，不各寫一份邏輯。
+- 憑證（比照 011 `google-doc-reader.ts` 的 ADC 做法，不建立也不保存 service account 金鑰）：兩個 Function 以 `serviceAccount` 指定專用 runtime service account `duty-roster-sync@<project>.iam.gserviceaccount.com`，`new GoogleAuth({ scopes: [calendar.readonly, spreadsheets.readonly] })` 取得 token；專案啟用 Calendar API（備案再啟用 Sheets API）。本功能不需要 Secret Manager。
+- 讀取來源：
   - 試算表：先用現有 gviz 讀法抓 `{年}/{月}_班表`（已驗證 VM 抓得到）；Function egress 是否同樣抓得到尚未驗證，若遇 429／失敗，改走 Sheets API＋service account（見「風險與備案」）。
-  - 日曆：Calendar API `events.list`，`calendarId` 為 DM 日曆，`timeMin`／`timeMax` 為該月 Asia/Taipei 的起訖，`singleEvents: true`（展開重複事件）。授權用 service account，須先把日曆分享給該帳號（待 WILSON 確認）。
+  - 日曆：Calendar API `events.list`，`calendarId` 為 DM 日曆，`timeMin`／`timeMax` 為該月 Asia/Taipei 的起訖，`singleEvents: true`（展開重複事件）。`maxResults: 250` 並依 `nextPageToken` 翻頁（不可只取第一頁）；`orderBy: "startTime"`。授權用上述 runtime service account，須先把日曆分享給該帳號（「查看所有活動詳細資料」權限）。
 - 解析（純函式，可單元測試）：
   - 試算表：沿用現有邏輯擴成整月——標頭列取人名、日期列取早／中／休／假／例會與 C、D 欄 On-call；日期列以外的彙總列（A 欄無日期者）略過。
-  - 日曆：事件標題以 `/` 切成暱稱陣列（預期 2 個；非 2 個時整筆記入 `errors[]` 並跳過該事件，不擋整月）；事件不是全天事件（WILSON 已確認，只是登記 on-call），日期以 `start.dateTime` 換算 Asia/Taipei 日期歸屬，若只有 `start.date`（防禦性）則用該日期；跨日事件按台北日期展開到每一天。
-  - 國定假日：Function 以 Admin SDK 讀取 `jsmWeeklyReportCalendars/{年}`，`days["YYYY-MM-DD"]` 為 `false`（放假）時該日 `isNationalHoliday: true`，為 `true`（上班日）時為 `false`；文件缺失或該日無值時為 `null`，同步仍成功，並在同步狀態註記 `holidayCalendarAvailable: false`。前端不直接讀該集合（其 Rules 為讀寫皆 `false`）。
-  - 暱稱對應：Function 讀取 `users` 全量一次，建立 `nickname.trim().toLowerCase() -> { uid, name, jobTitle }` 對照表；對不到的保留暱稱原文，寫入同步結果的未對應清單。
-- 寫入（單月原子性）：
-  - 先兩個來源都抓成功、解析成功，才寫入；任一來源失敗即整月不寫，`dutySyncState` 寫入失敗紀錄，舊資料保留。
-  - 以 `dutyRosterDays/{YYYY-MM-DD}` 為 doc id 做 batch upsert（31 天一個 batch 寫得完，500 筆上限內）；來源已無的日期／事件，對應文件刪除（只刪該月範圍）。
-  - 同步結果寫 `dutySyncState/{YYYY-MM}`：`lastSyncedAt`（serverTimestamp）、`syncedBy`（uid）、新增／更新／刪除筆數、未對應暱稱清單、`errors[]`。
-  - 重跑冪等：同一來源內容重跑不產生重複文件；`resolved` 快照寫入當次解析結果。
+  - 日曆：事件標題以 `/` 切成暱稱陣列（預期 2 個；非 2 個時記入 `warnings[]` 並跳過該事件，不擋整月）；事件不是全天事件（WILSON 已確認，只是登記 on-call），日期一律以 `start.dateTime` 換算 Asia/Taipei 日期歸屬（共用 `jsm-weekly-report/calendar.ts` 的 `localDate` 寫法），若只有 `start.date`（防禦性）則用該日期；跨午夜事件只歸屬開始日，不展開到隔天（展開會讓每天變成 6 組）。只收開始日落在該月的事件；`status: "cancelled"` 的事件略過。
+  - 放假日：Function 以 Admin SDK 讀取 `jsmWeeklyReportCalendars/{年}`。該集合 `days` 的語意是「是否為上班日」（`parseGovernmentCalendar` 以 `是否放假 === "0"` 寫入 `true`），政府資料把週六日也標為放假，所以 `false` 同時涵蓋週末與國定假日，`true` 含週六補班。`isDayOff = days[date] === false`；文件缺失或該日無值時為 `null`，同步仍成功，並在同步狀態註記 `holidayCalendarAvailable: false`。前端不直接讀該集合（其 Rules 為讀寫皆 `false`）。
+  - 對應（`resolve.ts`）：Function 讀取 `users` 全量一次，只取在職者（無 `exitDate`，比照 `UserService.list$` 的判斷）。
+    - 暱稱：只收 `typeof nickname === "string"` 且 trim 後非空者，建立 `nickname.trim().toLowerCase() -> { uid, name, jobTitle }`；同一 key 對到 2 人以上時，該 key 從對照表移除（兩人都不對應），並寫入 `warnings[]`。非字串的 `nickname` 略過並寫入 `warnings[]`，不讓整月失敗。
+    - 試算表姓名：以 `name.trim()` 完全比對建立 `infraPeople[]`；對不到者只存 `{ name }`。
+    - 對不到的暱稱保留原文，寫入同步結果的未對應清單。
+- 寫入（單月原子性，`store.ts`，比照 `jsm-weekly-report/store.ts` 的交易鎖）：
+  - 取鎖：交易內讀 `dutySyncState/{YYYY-MM}`，若 `lock.expiresAt > now` 則丟 `failed-precondition`「同步進行中」；否則寫入 `lock: { runId, actor, expiresAt: now + 3 分鐘 }`。
+  - 抓取與解析在交易外進行；任一來源失敗即整月不寫，只更新 `lastAttempt`（`at`、`actor`、`ok: false`、`error`）並釋放鎖，舊資料與上次成功紀錄保留。
+  - 提交：一個交易內先確認 `lock.runId` 仍是自己（被逾時搶走就放棄並記錄），讀該月既有日文件以計算新增／更新筆數，再以 `set()`（不 merge）整筆覆寫該月「每一天」的 `dutyRosterDays/{YYYY-MM-DD}`（來源沒有資料的日子也寫入空陣列），同時寫 `dutySyncState` 成功欄位並清除鎖。每天都整筆覆寫，所以來源刪掉的事件自然消失，不需要另寫刪除邏輯。31 天＋1 筆狀態在交易 500 筆上限內。
+  - 同步結果寫 `dutySyncState/{YYYY-MM}`：`lastSyncedAt`（serverTimestamp）、`syncedBy`（uid 或 `"schedule"`）、`added`／`updated`、`unmappedNicknames`、`warnings[]`（略過的事件、重複暱稱、非字串暱稱）、`holidayCalendarAvailable`，以及 `lastAttempt`。
+  - 重跑冪等：同一來源內容重跑結果相同（doc id 固定、整筆覆寫）；排程重試與手動重按皆安全。`resolved`／`infraPeople` 快照寫入當次解析結果。
 
 ## Firestore 資料模型
 
@@ -58,10 +66,11 @@
 dutyRosterDays/{YYYY-MM-DD}
   date: Timestamp              // 當天 00:00 Asia/Taipei
   month: string                // "2026-12"
-  isNationalHoliday: boolean | null  // 依 jsmWeeklyReportCalendars；缺失為 null
-  infraEarly: string[]         // EIP 姓名
+  isDayOff: boolean | null     // 放假日（含週末，補班除外）；依 jsmWeeklyReportCalendars；缺失為 null
+  infraEarly: string[]         // 試算表姓名
   infraMiddle: string[]
-  infraOnCall: string[]        // EIP 姓名（試算表 C、D 欄）
+  infraOnCall: string[]        // 試算表姓名（C、D 欄）
+  infraPeople: { name: string; uid?: string; jobTitle?: string }[]  // 試算表姓名對 users 的快照，供篩選／分組
   infraDayDetail?: { name: string; code: string }[]  // 含休／假／例會的完整當日名單（當日詳情用）
   other: {
     source: string             // 日曆來源名稱，如 "DM"，僅供溯源，不作篩選
@@ -73,20 +82,21 @@ dutyRosterDays/{YYYY-MM-DD}
   }[]
 
 dutySyncState/{YYYY-MM}
-  lastSyncedAt: Timestamp
-  syncedBy: string             // uid
+  lastSyncedAt: Timestamp      // 上次「成功」同步
+  syncedBy: string             // uid 或 "schedule"
   added: number
   updated: number
-  removed: number
   unmappedNicknames: string[]
-  errors: string[]
+  warnings: string[]           // 部分成功：略過的事件、重複／非字串暱稱
+  lastAttempt: { at: Timestamp; actor: string; ok: boolean; error?: string }
+  lock?: { runId: string; actor: string; expiresAt: Timestamp }
   holidayCalendarAvailable: boolean  // 該年 jsmWeeklyReportCalendars 是否讀得到
   sourceSheet: string           // 試算表連結
   sourceCalendarId: string
 ```
 
 - 查詢路徑：頁面以 `where('month', '==', 'YYYY-MM')` 查 `dutyRosterDays`，單欄位查詢不需複合索引；同步 Function 以 doc id 直接寫入。
-- 讀寫成本：每月最多 31 筆日文件＋1 筆狀態；同步一次讀 `users` 全量（人數級別，現為數十人）＋寫 32 筆以內；頁面每月讀 32 筆以內。手動同步頻率低，無熱點問題。
+- 讀寫成本：每月最多 31 筆日文件＋1 筆狀態；同步一次讀 `users` 全量（人數級別，現為數十人）＋讀 31 筆既有日文件＋寫 32 筆；每日排程一天約 1–2 次同步，每月約 2 千次讀、1 千次寫，成本可忽略。頁面每月讀 32 筆以內；今日值班面板讀 2 筆（當天＋當月狀態）。
 - 不新增 `dutyNicknameAliases` 集合（暱稱已放 `users.nickname`，見 spec.md）。
 
 ## Firestore 邊界
@@ -95,34 +105,39 @@ dutySyncState/{YYYY-MM}
   - `match /dutyRosterDays/{dayId}`：`allow read: if isSignedIn(); allow write: if false;`
   - `match /dutySyncState/{monthId}`：同上。
   - 寫入只由 Cloud Function 以 Admin SDK 執行，前端、Rules 皆不可寫。
-- `users` 規則不改（暱稱沿用既有本人可改非敏感欄位的授權）。
-- Rules 測試：沿用既有 emulator 測試寫法新增 duty 集合矩陣（未登入讀取拒絕、已登入讀取允許、任何前端寫入拒絕、管理員前端寫入亦拒絕）。
+- `users` update 規則加一條欄位驗證（授權不變）：`!('nickname' in request.resource.data) || request.resource.data.nickname == null || (request.resource.data.nickname is string && request.resource.data.nickname.size() <= 20 && !request.resource.data.nickname.matches('.*[/\\s].*'))`。唯一性仍只由存檔流程保證。
+- Rules 測試：沿用既有 emulator 測試寫法新增 duty 集合矩陣（未登入讀取拒絕、已登入讀取允許、任何前端寫入拒絕、管理員前端寫入亦拒絕），以及 `nickname` 非字串／超長／含 `/` 拒絕、合法暱稱允許。
+- 前置風險（不在本功能修）：`users` 為 `allow read, create: if true`，已登入但無 `users` 文件的帳號可自建 `role: 'admin'`，進而通過 `syncMonthlyDuty` 的角色檢查。另開 issue 收緊 `users` 建立規則，建議在本功能上線前完成。
 
 ## 風險與備案
 
 | 風險 | 備案 |
 | --- | --- |
-| Function egress 抓 gviz 也遇 429（VM 已遇過 Calendar ICS 429） | 改走 Sheets API＋service account 讀試算表；Function 先以 gviz 實作、部署後以 2026/12 實測，失敗再切換 |
+| Function egress 抓 gviz 也遇 429（VM 已遇過 Calendar ICS 429） | 改走 Sheets API＋同一個 runtime service account（試算表分享給它）；Function 先以 gviz 實作、部署後以 2026/12 實測，失敗再切換。每日排程讓 gviz 呼叫量變成每天 1–2 次，仍低於前端每次開首頁都抓的現況 |
 | 日曆未分享給 service account | 同步回傳明確錯誤「日曆未授權」，不寫入；待 WILSON 分享後重跑；不改公開。日曆由專案作者創建，分享由作者端操作即可 |
-| `jsmWeeklyReportCalendars` 該年文件尚未匯入 | 國定假日標示為未知（`isNationalHoliday: null`），同步仍成功；不因此失敗 |
+| `jsmWeeklyReportCalendars` 該年文件尚未匯入 | 放假日為未知（`isDayOff: null`，一般字色），同步結果提示，同步仍成功；不因此失敗 |
 | 上線後首次同步前，今日值班面板無資料 | 部署檢查清單加一項：管理員先同步當月一次；未同步前所有人看到面板「尚未同步」狀態是預期行為 |
-| 事件非全天（有 `dateTime`） | 以 Asia/Taipei 日期歸屬；跨日事件按天展開；解析函式單元測試覆蓋全天／定時／跨日三種 |
-| 標題不是兩人（缺 `/`、三人） | 該事件記入 `errors[]` 並跳過，不擋整月同步 |
-| 暱稱重複（兩人同暱稱） | 存檔流程已擋；若歷史資料已有重複，同步時取 `users` 第一筆並記入 `errors[]`，由管理員人工處理 |
+| 事件非全天（有 `dateTime`） | 以開始時間的 Asia/Taipei 日期歸屬；跨午夜事件不展開；解析函式單元測試覆蓋全天／定時／跨午夜三種 |
+| 標題不是兩人（缺 `/`、三人） | 該事件記入 `warnings[]` 並跳過，頁面顯示「部分成功」，不擋整月同步 |
+| 暱稱重複（兩人同暱稱） | 存檔流程已擋；若歷史資料已有重複，同步時兩人都不對應並記入 `warnings[]`，由管理員人工處理 |
+| 兩個同步同時跑（排程＋手動、或兩位管理員） | 月級交易鎖；第二個回「同步進行中」；鎖 3 分鐘逾時避免卡死 |
+| 排程失敗 | `retryCount: 2`；仍失敗則 `lastAttempt.ok: false`，頁面與面板顯示上次成功資料＋失敗提示，管理員可手動同步 |
+| 使用者把 `nickname` 寫成非字串 | Rules 擋型別；同步端仍防禦性略過並記 `warnings[]` |
 | 暱稱改名後舊月顯示舊名 | 設計如此（快照）；要更新需再同步該月 |
 
 ## 驗證
 
-- 前端單元測試：試算表月解析（含彙總列略過、休／假／例會代碼）、日曆標題解析（兩人／非兩人／空白）、暱稱正規化與對應（大小寫、`winson`／`Winson`）、暱稱表單驗證（禁 `/`、重複檢查）、月份切換與職能篩選（依 `jobTitle` 過濾、DM 不作篩選選項、未對應暱稱群組）、今日值班面板改讀 Firestore（有資料／無資料／管理員同步按鈕／非管理員提示）。
-- Function 單元測試：`syncMonthlyDuty` 解析與 batch 組裝、來源失敗不寫入、重跑冪等、未對應暱稱清單、定時事件以 Asia/Taipei 日期歸屬（例如 UTC 日期與台北日期不同日的事件）、國定假日寫入（放假／上班日／文件缺失）。
+- 前端單元測試：`groupByJobTitle`（Infrastructure／其他職能／未設定職能／未對應、篩選後詳情同步過濾）、放假日紅字（`true`／`false`／`null`）、頁面六種狀態、callable 錯誤碼中文映射、試算表月解析（含彙總列略過、休／假／例會代碼）、日曆標題解析（兩人／非兩人／空白）、暱稱正規化與對應（大小寫、`winson`／`Winson`）、暱稱表單驗證（禁 `/`、重複檢查）、月份切換與職能篩選（依 `jobTitle` 過濾、DM 不作篩選選項、未對應暱稱群組）、今日值班面板改讀 Firestore（有資料／無資料／管理員同步按鈕／非管理員提示）。
+- Function 單元測試（純函式）：試算表整月解析、日曆標題解析、定時事件以 Asia/Taipei 日期歸屬（UTC 日期與台北日期不同日）、跨午夜事件只歸開始日、`cancelled` 略過、翻頁合併；放假日寫入（平日國定假日 `true`、週末 `true`、週六補班 `false`、文件缺失 `null`）；對應（大小寫、離職者排除、重複暱稱兩人都不對應、非字串暱稱略過、無 jobTitle 保留 uid）；排程月份計算（一般日只同步當月、月底最後一天加下月、跨年 12/31）。
+- Function 整合測試（Functions＋Firestore Emulator，比照 `tools/jsm-weekly-emulator-tests.cjs`）：callable 未登入 `unauthenticated`、非管理員 `permission-denied`、`month` 格式錯或超過下月 `invalid-argument`；來源失敗不寫入且不覆蓋上次成功紀錄；並行兩次同步第二個 `failed-precondition`；鎖逾時可重取；重跑冪等（文件數與內容不變）；來源刪事件後該天不殘留；排程 handler 以假時鐘驗證觸發月份。
 - 整合測試：Angular＋Firestore Emulator——頁面讀取已同步月資料、未同步月空狀態、非管理員看不到同步按鈕；Rules 矩陣見上。
 - 驗證指令（沿用專案慣例）：`tsc` 雙 config、單元測試全量、Rules 測試、production build；Function 另跑 `npm run functions:test` 與 `functions:build`。
 - 上線前人工驗證：以 2026/12 實跑一次同步，比對試算表 31 天與日曆 93 事件筆數、19 個暱稱的對應結果；截圖證據不進版本庫（沿用 v10 驗證做法）。
 
 ## 部署與人工處理
 
-- 順序：Firestore Rules → Cloud Function（含 Secret Manager 憑證與日曆分享）→ 前端。Rules 與 Function 未部署前，前端頁面只會顯示「尚未同步」。
-- 上線當天管理員先同步當月一次（可直接用今日值班面板的「同步」按鈕），否則面板與月視圖皆為「尚未同步」；這是預期行為，不是故障。
-- 憑證：Calendar service account 與（備案用）Sheets service account 的金鑰放 Secret Manager，不進 repo、前端 environment 或 Firestore；日曆分享由 WILSON 在 Google 日曆端操作。
+- 前置：建立 runtime service account `duty-roster-sync`、啟用 Calendar API（與 Cloud Scheduler API，`onSchedule` 部署時需要），WILSON 把 DM 日曆分享給該帳號。不建立金鑰、不用 Secret Manager。
+- 順序：Firestore Rules → Cloud Function（callable＋排程）→ 部署後立即手動呼叫一次同步當月 → 前端。前端在同步完成後才上線，使用者不會看到「尚未同步」。
+- 若需回滾前端，舊版仍直接讀試算表，不依賴新集合；Function 與新集合可保留。
 - 上線前人工處理：補齊 12 月 19 個暱稱的對應（本人自填或管理員代填）；同步後核對未對應清單為空。
 - 不自動回填歷史：舊月資料只在管理員同步該月後才出現；不同步的月份維持「尚未同步」。
