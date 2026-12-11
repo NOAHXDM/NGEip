@@ -103,6 +103,12 @@
   .person-action { font-size: 18px !important; }
   .person.nick { border-style: dashed; color: var(--app-secondary); }
   .person.nick .avatar { background: var(--app-background); color: var(--app-secondary); }
+  /* 人員顯示：暱稱為主、極小 badge 顯示姓名 */
+  .pn { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .name-badge { display: inline-block; font-size: 10px; line-height: 16px; padding: 0 6px; border-radius: 8px; background: var(--app-background); border: 1px solid var(--app-divider); color: var(--app-secondary); font-weight: 500; }
+  .grp.oncall .name-badge, .m-row .name-badge { background: var(--app-surface); }
+  .grp .names.people-inline { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+  .m-row .g .pn + .pn { margin-left: 8px; }
   .role-tag { font-size: 12px; color: var(--app-secondary); font-weight: 400; }
   .detail-hint { color: var(--app-secondary); font-size: 14px; margin-top: 8px; }
 
@@ -182,7 +188,7 @@
 </head>
 <body>
 <div class="doc">
-  <p class="sub" style="margin:0">設計稿 v4（2026-12-11）：依正式環境 <code>layout.component</code>、<code>ops-duty-panel</code>、<code>attendance-list</code> 的實際 SCSS 重繪，圖示用 Material Icons（與 <code>mat-icon</code> 相同字型）。資料依 2026 年 12 月班表結構（試算表 31 天、DM 日曆 93 事件），同仁姓名已改為假名，今天假設為 12/11（週五）。檢查寬度：桌機 1440、手機 390。</p>
+  <p class="sub" style="margin:0">設計稿 v4（2026-12-11）：依正式環境 <code>layout.component</code>、<code>ops-duty-panel</code>、<code>attendance-list</code> 的實際 SCSS 重繪，圖示用 Material Icons（與 <code>mat-icon</code> 相同字型）。資料依 2026 年 12 月班表結構（試算表 31 天、DM 日曆 93 事件），同仁姓名與 Infrastructure 同仁暱稱皆為假資料，今天假設為 12/11（週五）。v5：人員以暱稱為主、極小 badge 顯示姓名（陳建宏示意沒填暱稱，只顯示姓名）；篩選選項「未對應暱稱」改為「未對應」。檢查寬度：桌機 1440、手機 390。</p>
 
   <h2>桌機版（1440）— /Duty</h2>
   <p class="sub">單欄頁面（不帶首頁右側欄）。頁首右側的「同步本月」是本頁唯一的 filled 按鈕，僅管理員可見，位置與首頁「新增申請」相同。</p>
@@ -218,14 +224,14 @@
             <option value="dba">Database Administrator</option>
             <option value="fe">Frontend Developer</option>
             <option value="qa">Quality Assurance</option>
-            <option value="unmapped">未對應暱稱</option>
+            <option value="unmapped">未對應</option>
           </select>
         </div>
         <div class="filter-summary" role="status" aria-live="polite">
           <span id="summaryText">2026 年 12 月 · 所有職能</span>
           <span class="end">
             <span>上次同步 12/11 00:05 · 排程</span>
-            <span>未對應暱稱 19 個</span>
+            <span>未對應 19 個</span>
             <a class="text-link" href="#" onclick="return false">班表試算表<span class="material-icons">open_in_new</span></a>
           </span>
         </div>
@@ -237,7 +243,7 @@
   </div>
 
   <h2>首頁「今日值班」面板（桌機側欄 360px）</h2>
-  <p class="sub">版式、收合、Telegram chip 與正式環境完全相同，只改資料來源與頁尾。頁尾左側改「Firestore · 上次同步時間」，右側「開啟班表↗」改為「查看月班表 ›」連到 /Duty。無資料時的「同步」用 tonal 按鈕（同正式環境的「重新載入」），首頁的 filled 仍只有「新增申請」。</p>
+  <p class="sub">版式、收合、Telegram chip 與正式環境完全相同，只改資料來源、頁尾與 chip 文字（暱稱＋姓名 badge）。頁尾左側改「Firestore · 上次同步時間」，右側「開啟班表↗」改為「查看月班表 ›」連到 /Duty。無資料時的「同步」用 tonal 按鈕（同正式環境的「重新載入」），首頁的 filled 仍只有「新增申請」。</p>
   <div class="panel-row">
     <div class="col">
       <aside class="ops-duty-panel" aria-label="今日維運值班面板">
@@ -324,11 +330,11 @@
           <option value="dba">Database Administrator</option>
           <option value="fe">Frontend Developer</option>
           <option value="qa">Quality Assurance</option>
-          <option value="unmapped">未對應暱稱</option>
+          <option value="unmapped">未對應</option>
         </select>
         <div class="m-list" id="phoneList"></div>
         <div class="m-detail" id="phoneDetail"></div>
-        <p class="m-legend" role="status" aria-live="polite">上次同步 12/11 00:05 · 排程 · 未對應暱稱 19 個</p>
+        <p class="m-legend" role="status" aria-live="polite">上次同步 12/11 00:05 · 排程 · 未對應 19 個</p>
       </main>
       <nav class="bottom-nav" aria-label="手機主要導覽">
         <a href="#" onclick="return false"><span class="material-icons">calendar_month</span>出勤</a>
@@ -367,7 +373,8 @@
       <li>頁首沿用 <code>.app-page-heading</code>（桌機 36px、手機 30px）；filled 按鈕一頁只有一個（本頁為「同步本月」）。</li>
       <li>篩選列沿用 attendance-list：tonal 膠囊觸發器＋expand_more，套用時 1.5px 主色內框＋粗體；摘要列左文字、右資訊。</li>
       <li>放假日（政府行政機關辦公日曆表為放假，含週末與國定假日；補班除外）：日期數字紅字（<code>--app-error</code>）＋整格淡紅底 <code>#ffedea</code>（沿用 <code>.app-status.rejected</code> 底色），不加名稱；手機清單整列淡紅底；當日詳情標題旁加「放假日」小標籤。今天若為放假日，以今天的 tonal 底為準、日期仍為紅字。該年行事曆缺失時一律不上色。</li>
-      <li>當日詳情與手機詳情都沿用 ops-duty-panel 的班別圖示（wb_sunny／wb_twilight／phone_in_talk）、人員 chip（頭像字＋主色姓名＋send 圖示連 Telegram）、On-call 淡底區塊；未對應暱稱為虛線 chip、次要色、無 send 圖示。</li>
+      <li>當日詳情與手機詳情都沿用 ops-duty-panel 的班別圖示（wb_sunny／wb_twilight／phone_in_talk）、人員 chip（頭像字＋主色文字＋send 圖示連 Telegram）、On-call 淡底區塊；未對應暱稱為虛線 chip、次要色、無 send 圖示。</li>
+      <li>人員顯示（/Duty 與首頁今日值班面板一致）：已對應且有暱稱 → 暱稱為主要文字，旁邊 10px 淡底 badge 顯示姓名；沒填暱稱 → 只顯示姓名；未對應 → 原暱稱、無 badge。頭像字取主要文字第一個字；讀屏念「暱稱（姓名）」。</li>
       <li>今日格 <code>aria-current="date"</code>、選取格 <code>aria-pressed</code>、放假日寫進 aria-label；同步結果 <code>aria-live</code>，失敗 <code>role="alert"</code>。</li>
     </ul>
   </div>
@@ -423,7 +430,8 @@ const DM = {
 27:["33/Andy","Han/Jackson","Maggie/叻叻"],28:["33/Kevin","Jackson/Reno","Winson/Maggie"],
 29:["Ian/Jackson","Kevin/Andy","小豪/Winson"],30:["Andy/阿全","Louis/Reno","叻叻/Satine"],
 31:["Han/AhXin","Sammi/33","小豪/Satine"]};
-
+// Infrastructure 同仁暱稱（假資料；陳建宏示意沒填暱稱）
+const NICK = {"王小明":"Ming","林雅婷":"Tina","李佩珊":"Peggy","張志豪":"阿豪","黃怡君":"Yuki","吳家豪":"Jay","劉淑芬":"Fen","蔡宗翰":"Tom"};
 const TODAY = 11;
 const WD = ["週一","週二","週三","週四","週五","週六","週日"];
 // 依政府行政機關辦公日曆表：2026/12 放假日（週末與 12/25）；2027/1/1–1/3 放假
@@ -442,7 +450,7 @@ function cellHTML(day, inMonth){
     return `<div class="cell other${off?" dayoff":""}" aria-hidden="true"><div class="d${off?" off":""}">${label}</div></div>`;
   }
   const d = INFRA[day], dm = DM[day], isToday = day === TODAY;
-  const infra = showInfra() ? `<div class="grp oncall"><div class="gl">Infrastructure</div><div class="names">${esc(d.o.join("、"))}</div></div>` : "";
+  const infra = showInfra() ? `<div class="grp oncall"><div class="gl">Infrastructure</div><div class="names people-inline">${d.o.map(pn).join("")}</div></div>` : "";
   const unm = showDM() ? `<div class="grp unmapped"><div class="gl">未對應</div><div class="names">${dm.map(esc).join("<br>")}</div></div>` : "";
   const label = `12 月 ${day} 日${wdOf(day)}${isOff(day) ? "，放假日" : ""}`;
   return `<button type="button" class="cell${isOff(day)?" dayoff":""}${isToday?" today":""}${day===selected?" sel":""}" aria-label="${label}" aria-pressed="${day===selected}"${isToday?' aria-current="date"':""} onclick="selectDay(${day})"><div class="d${isOff(day)?" off":""}">${day}${isToday?'<span class="today-tag">今天</span>':""}</div>${infra}${unm}</button>`;
@@ -454,8 +462,12 @@ function renderMonth(){
   h += cellHTML(1, false) + cellHTML(2, false) + cellHTML(3, false) + "</div>";
   document.getElementById("monthView").innerHTML = h;
 }
-function chip(n){ return `<li><a class="person person-link" href="#" onclick="return false" aria-label="以 Telegram 聯繫 ${esc(n)}"><span class="avatar" aria-hidden="true">${esc(n.charAt(0))}</span><span>${esc(n)}</span><span class="material-icons person-action" aria-hidden="true">send</span></a></li>`; }
-function offChip(s){ const [n,c] = s.split(":"); return `<li><span class="person"><span class="avatar" aria-hidden="true">${esc(n.charAt(0))}</span><span>${esc(n)} <span class="role-tag">${esc(c)}</span></span></span></li>`; }
+// personLabel：有暱稱 → 暱稱＋姓名 badge；沒填暱稱 → 只有姓名
+function personLabel(n){ const nick = NICK[n]; return nick ? {primary:nick, badge:n} : {primary:n}; }
+function pn(n){ const p = personLabel(n); return `<span class="pn"><span>${esc(p.primary)}</span>${p.badge?`<span class="name-badge">${esc(p.badge)}</span>`:""}</span>`; }
+function ariaName(n){ const p = personLabel(n); return p.badge ? `${p.primary}（${p.badge}）` : p.primary; }
+function chip(n){ const p = personLabel(n); return `<li><a class="person person-link" href="#" onclick="return false" aria-label="以 Telegram 聯繫 ${esc(ariaName(n))}"><span class="avatar" aria-hidden="true">${esc(p.primary.charAt(0))}</span>${pn(n)}<span class="material-icons person-action" aria-hidden="true">send</span></a></li>`; }
+function offChip(s){ const [n,c] = s.split(":"); const p = personLabel(n); return `<li><span class="person" aria-label="${esc(ariaName(n))}，${esc(c)}"><span class="avatar" aria-hidden="true">${esc(p.primary.charAt(0))}</span>${pn(n)}<span class="role-tag">${esc(c)}</span></span></li>`; }
 function nickChip(p){ return `<li><span class="person nick"><span class="avatar" aria-hidden="true">${mi("person_outline")}</span>${esc(p)}</span></li>`; }
 function shiftRow(icon, label, names, oncall, chipFn){
   return `<li class="shift${oncall?" shift-oncall":""}"><div class="shift-heading">${mi(icon)}<h4>${label}</h4><span class="shift-count">${names.length} ${chipFn===nickChip?"組":"人"}</span></div>`
@@ -470,7 +482,7 @@ function detailBody(day){
   }
   if(showDM()){
     h += shiftRow("help_outline","未對應", DM[day], false, nickChip)
-      + `<p class="detail-hint">暱稱尚未對應到同仁，照原樣顯示；對應後依職能分組並顯示姓名。</p>`;
+      + `<p class="detail-hint">暱稱尚未對應到同仁，照原樣顯示；對應後依職能分組，顯示暱稱＋姓名 badge。</p>`;
   }
   return h ? `<ul>${h}</ul>` : `<p class="app-empty">此職能這天沒有 on-call 人員</p>`;
 }
@@ -485,7 +497,7 @@ function renderPanel(){
   document.getElementById("panelShifts").innerHTML = shiftRow("wb_sunny","早班", d.e) + shiftRow("wb_twilight","中班", d.m) + shiftRow("phone_in_talk","On-call", d.o, true);
 }
 const FILTER_VAL = {all:"all", infra:"Infrastructure", be:"Backend Developer", dba:"Database Administrator", fe:"Frontend Developer", qa:"Quality Assurance", unmapped:"unmapped"};
-const FILTER_LABEL = {all:"所有職能", infra:"Infrastructure", be:"Backend Developer", dba:"Database Administrator", fe:"Frontend Developer", qa:"Quality Assurance", unmapped:"未對應暱稱"};
+const FILTER_LABEL = {all:"所有職能", infra:"Infrastructure", be:"Backend Developer", dba:"Database Administrator", fe:"Frontend Developer", qa:"Quality Assurance", unmapped:"未對應"};
 const EMPTY_FILTERS = ["Backend Developer","Database Administrator","Frontend Developer","Quality Assurance"];
 function setFilter(k){
   filter = FILTER_VAL[k];
@@ -499,7 +511,7 @@ function renderPhone(){
   for(let d=9; d<=13; d++){
     const isToday = d === TODAY;
     h += `<button type="button" class="m-row${isOff(d)?" dayoff":""}${isToday?" today":""}${d===selected?" sel":""}" aria-pressed="${d===selected}"${isToday?' aria-current="date"':""} aria-label="12 月 ${d} 日${wdOf(d)}${isOff(d)?"，放假日":""}" onclick="selectDay(${d})"><span class="body"><span class="date"><span class="${isOff(d)?"off":""}">12/${d}（${wdOf(d)}）</span>${isToday?'<span class="today-tag">今天</span>':""}</span>`
-      + (showInfra() ? `<span class="g"><span class="gl">Infrastructure</span><b>${esc(INFRA[d].o.join("、"))}</b></span>` : "")
+      + (showInfra() ? `<span class="g"><span class="gl">Infrastructure</span><b>${INFRA[d].o.map(pn).join("")}</b></span>` : "")
       + (showDM() ? `<span class="g unmapped"><span class="gl">未對應</span>${esc(DM[d].join(" · "))}</span>` : "")
       + `</span>${mi("chevron_right").replace('class="material-icons"','class="material-icons chev"')}</button>`;
   }

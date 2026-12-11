@@ -14,7 +14,8 @@
 - 元件分工：
   - `duty-monthly.component`：月份切換（Asia/Taipei 當月為預設）、職能篩選（select 下拉單選）、同步狀態列、同步按鈕（僅管理員可見，依 `UserService.isAdmin$`）。
   - 分組規則（純函式 `groupByJobTitle(day)`）：Infrastructure 人員的職能取自 `infraPeople[].jobTitle`（同步時的快照，不在前端假設「試算表的人都是 Infrastructure」）；DM 人員取自 `resolved[].jobTitle`；有 `uid` 無 `jobTitle` → 「未設定職能」；無 `uid` → 「未對應」。不標示資料來源名稱。
-  - 篩選規則（純函式 `filterGroups(groups, filter)`）：選項為當月出現過的 distinct `jobTitle`，加上「未設定職能」（當月有才出現）與「未對應暱稱」（即「未對應」群組）；DM 不是選項。月曆格、桌機詳情、手機清單與詳情共用這兩個函式。
+  - 篩選規則（純函式 `filterGroups(groups, filter)`）：選項為當月出現過的 distinct `jobTitle`，加上「未設定職能」（當月有才出現）與「未對應」（即「未對應」群組，選項文字與群組標籤相同）；DM 不是選項。月曆格、桌機詳情、手機清單與詳情共用這兩個函式。
+  - 人員顯示（純函式 `personLabel(person)`，回傳 `{ primary, badge? }`，月曆格、詳情、手機清單與首頁面板共用）：有 `uid` 且有 `nickname` → `primary` 為暱稱、`badge` 為 `name`；有 `uid` 無暱稱 → 只有 `name`；試算表對不到 → 只有試算表姓名；DM 未對應 → 原暱稱、無 badge。DM 已對應者以 `userNickname`（同仁目前暱稱的快照）為準，避免同一人在不同天因日曆大小寫不同而顯示不一（`winson`／`Winson`）。badge 為 10–11px、`--app-secondary` 文字、淡底圓角，不另佔一行；頭像字取 `primary` 第一個字；chip `aria-label` 為「以 Telegram 聯繫 {primary}（{badge}）」。
   - 月曆格子元件（桌面）／逐日清單（手機，`<768px` 改清單呈現，沿用 DESIGN.md 的手機資料卡做法）。
   - 當日詳情：Infrastructure 早／中／On-call＋休／假／例會，DM 顯示 3 組原標題名單，對應後依每人的 `jobTitle` 分組，未對應者列在未對應群組。詳情跟著職能篩選；手機詳情與桌機同內容。
   - 狀態機：`loading`／`notSynced`／`syncing`／`syncFailed`（保留舊資料）／`partial`（`warnings[]` 或 `holidayCalendarAvailable: false`）／`readError`；各狀態的文案、版式與無障礙要求見 spec「月視圖頁面」與 `design.html`。
@@ -38,7 +39,7 @@
 
 ### 前端：今日值班面板改讀 Firestore
 
-- `OpsDutyPanelComponent` 改由新的 `DutyMonthlyService.getDay(todayId)` 以一次性 `getDoc`（不 `onSnapshot`）讀取 `dutyRosterDays/{今天 YYYY-MM-DD}`（Asia/Taipei 日期），`shifts()` 的計算邏輯不變（來源欄位仍是早／中／On-call 三組人名），Telegram 對照、收合行為、讀屏標籤維持現狀。
+- `OpsDutyPanelComponent` 改由新的 `DutyMonthlyService.getDay(todayId)` 以一次性 `getDoc`（不 `onSnapshot`）讀取 `dutyRosterDays/{今天 YYYY-MM-DD}`（Asia/Taipei 日期），`shifts()` 的計算邏輯不變（來源欄位仍是早／中／On-call 三組人名）；chip 顯示文字改經 `infraPeople` 以姓名查出 `nickname` 後套 `personLabel`（暱稱＋姓名 badge），Telegram 對照與收合行為維持現狀，讀屏標籤改念「暱稱（姓名）」。
 - 前端不再直接抓試算表：刪除 `DutyRosterService` 的 gviz JSONP 載入（`loadToday`／`loadSheet`）與對應 spec；試算表解析邏輯改在 Function 端實作（純函式，見下），前後端不共用程式碼。
 - 無資料狀態：當天文件不存在時面板進入 `notSynced` 狀態，顯示「尚未同步」（每日排程正常時不會發生）；當天文件存在但 infra 與 other 皆空時進入 `empty`，顯示「今日無班表資料」。`notSynced` 時管理員看到「同步」按鈕（依 `isAdmin$`），呼叫 `syncMonthlyDuty` 同步當月，成功後重新讀取當天文件，失敗顯示錯誤與重試；非管理員只顯示「尚未同步，請聯繫管理員同步」。
 - 同步成功但當天仍無資料時顯示「今日無班表資料」（同步會寫入當月每一天的文件，所以同步後不存在「文件缺失」）。
@@ -79,9 +80,9 @@
   - 日曆：事件標題以 `/` 切成暱稱陣列（預期 2 個；非 2 個時記入 `warnings[]` 並跳過該事件，不擋整月）；事件不是全天事件（WILSON 已確認，只是登記 on-call），日期一律以 `start.dateTime` 換算 Asia/Taipei 日期歸屬（共用 `jsm-weekly-report/calendar.ts` 的 `localDate` 寫法），若只有 `start.date`（防禦性）則用該日期；跨午夜事件只歸屬開始日，不展開到隔天（展開會讓每天變成 6 組）。只收開始日落在該月的事件；`status: "cancelled"` 的事件略過。
   - 放假日：Function 以 Admin SDK 讀取 `jsmWeeklyReportCalendars/{年}`。該集合 `days` 的語意是「是否為上班日」（`parseGovernmentCalendar` 以 `是否放假 === "0"` 寫入 `true`），政府資料把週六日也標為放假，所以 `false` 同時涵蓋週末與國定假日，`true` 含週六補班。`isDayOff = days[date] === false`；文件缺失或該日無值時為 `null`，同步仍成功，並在同步狀態註記 `holidayCalendarAvailable: false`。前端不直接讀該集合（其 Rules 為讀寫皆 `false`）。
   - 對應（`resolve.ts`）：Function 以 `select("name", "nickname", "jobTitle", "exitDate")` 讀取 `users` 一次（人數為數十人，一次讀完不分頁、不設門檻；超過千人時再改分頁），只取在職者（無 `exitDate`，比照 `UserService.list$` 的判斷）。
-    - 暱稱：只收 `typeof nickname === "string"` 且 trim 後非空者，建立 `nickname.trim().toLowerCase() -> { uid, name, jobTitle }`；同一 key 對到 2 人以上時，該 key 從對照表移除（兩人都不對應），並寫入 `warnings[]`（內容含暱稱、衝突雙方的 `uid` 與姓名，供管理員追查與修正）。已知威脅：任何人可把自己的暱稱設成同事的暱稱，使同事變成未對應（干擾，不會冒名對應）；本期以 `warnings[]` 揭露＋管理員修正處置，不做伺服器端唯一保證，Rules 測試文件註記此為已知限制。非字串的 `nickname` 略過並寫入 `warnings[]`，不讓整月失敗。
-    - 試算表姓名：以 `name.trim()` 完全比對建立 `infraPeople[]`；對不到者只存 `{ name }`；兩位以上在職同仁同名時兩人都不對應（只存 `{ name }`）並寫入 `warnings[]`。
-    - 快照以白名單組裝，只含 `uid`、`name`、`jobTitle`。
+    - 暱稱：只收 `typeof nickname === "string"` 且 trim 後非空者，建立 `nickname.trim().toLowerCase() -> { uid, name, jobTitle, nickname: nickname.trim() }`；同一 key 對到 2 人以上時，該 key 從對照表移除（兩人都不對應），並寫入 `warnings[]`（內容含暱稱、衝突雙方的 `uid` 與姓名，供管理員追查與修正）。已知威脅：任何人可把自己的暱稱設成同事的暱稱，使同事變成未對應（干擾，不會冒名對應）；本期以 `warnings[]` 揭露＋管理員修正處置，不做伺服器端唯一保證，Rules 測試文件註記此為已知限制。非字串的 `nickname` 略過並寫入 `warnings[]`，不讓整月失敗。
+    - 試算表姓名：以 `name.trim()` 完全比對建立 `infraPeople[]`（對到者存 `{ name, uid, jobTitle, nickname }`，`nickname` 只在同仁有暱稱（字串且 trim 後非空）時寫入）；對不到者只存 `{ name }`；兩位以上在職同仁同名時兩人都不對應（只存 `{ name }`）並寫入 `warnings[]`。
+    - 快照以白名單組裝，只含 `uid`、`name`、`jobTitle` 與暱稱（`infraPeople[].nickname`、`resolved[].userNickname`）。
     - 對不到的暱稱保留原文，寫入同步結果的未對應清單。
 - 寫入（單月原子性，`store.ts`，比照 `jsm-weekly-report/store.ts` 的交易鎖）：
   - 取鎖：鎖獨立存放於 `dutySyncLocks/{YYYY-MM}`（Rules 讀寫皆 `false`，不對前端暴露 `runId`）。交易內讀該文件，若 `expiresAt > now` 則丟 `failed-precondition`／`SYNC_IN_PROGRESS`；否則寫入 `{ runId, actor, expiresAt: now + 6 分鐘 }`（租約大於兩個 trigger 的最長逾時 300 秒）。
@@ -101,13 +102,13 @@ dutyRosterDays/{YYYY-MM-DD}
   infraEarly: string[]         // 試算表姓名
   infraMiddle: string[]
   infraOnCall: string[]        // 試算表姓名（C、D 欄）
-  infraPeople: { name: string; uid?: string; jobTitle?: string }[]  // 試算表姓名對 users 的快照，供篩選／分組
+  infraPeople: { name: string; uid?: string; jobTitle?: string; nickname?: string }[]  // 試算表姓名對 users 的快照，供篩選／分組／暱稱顯示
   infraDayDetail?: { name: string; code: string }[]  // 含休／假／例會的完整當日名單（當日詳情用）
   other: {
     source: string             // 日曆來源名稱，如 "DM"，僅供溯源，不作篩選
     title: string              // 事件標題原文，如 "Kevin/33"
     members: string[]          // 切出的暱稱，如 ["Kevin", "33"]
-    resolved: { nickname: string; uid?: string; name?: string; jobTitle?: string }[]
+    resolved: { nickname: string; uid?: string; name?: string; jobTitle?: string; userNickname?: string }[]  // nickname 為日曆原文；userNickname 為對到同仁的暱稱快照
       // 每位人員的職能即 jobTitle；篩選與分組皆以此為準，未對應者 jobTitle 為空
     sourceEventId: string
   }[]
@@ -144,7 +145,7 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
 - `match /dutySyncLocks/{monthId}`：`allow read, write: if false;`。
 - Rules 測試：沿用既有 emulator 測試寫法新增 duty 集合矩陣（未登入讀取拒絕、已登入讀取允許、任何前端寫入拒絕、管理員前端寫入亦拒絕），以及 `dutySyncLocks` 任何前端讀寫拒絕；本人更新自己的 `users` 文件時修改 `role` 拒絕（同步權限的根基，現有規則的回歸測試）；`nickname` 於 create 與 update：非字串、`null`、空字串、21 字、含 `/`、半形空白、全形空白、換行、emoji 皆拒絕，中文／英文／數字 20 字允許。
   - RE2 與 JS `\p{L}`／`\p{N}` 差異驗收案例（列入驗收，Rules、前端、Function 三端結果須一致；不一致時三端改用最嚴的結果並記錄）：一般 CJK「小豪」、擴充 B 區漢字「𠀀」（代理對，計 1 字）、全形數字「３３」、日文假名「あア」、組合字元（`e` ＋ U+0301）、全形空白、emoji「😀」、20 個代理對字元。
-- 上線前置條件：完成私下 GitHub Security Advisory 所列項目（編號由 WILSON 建立後補上），**完成前本功能的 Function 不得部署到正式環境**。
+- 上線前置條件：帳號權限安全項目已於 v4.8.0（PR #61）完成並部署，本項解除。
 - 隱私：`dutyRosterDays` 對所有登入者可讀，快照只含 `uid`、`name`、`jobTitle`（`users` 本就可讀的欄位），刻意不寫入 email、電話、生日、Telegram 等其他欄位；解析函式以白名單組裝，測試驗證快照鍵集合。
 
 ## 風險與備案
@@ -161,7 +162,6 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
 | 兩個同步同時跑（排程＋手動、或兩位管理員） | 月級交易鎖；第二個回「同步進行中」；鎖 6 分鐘逾時避免卡死（大於排程 300 秒逾時） |
 | 排程失敗 | `retryCount: 2`、退避 7 分鐘；仍失敗則 `lastAttempt.ok: false`，頁面與面板顯示上次成功資料＋失敗提示，管理員可手動同步 |
 | 試算表分享被收緊，`SHEET_UNAVAILABLE` 持續出現 | 失敗通知不在本期範圍（見 spec）；面板與 /Duty 對所有人顯示失敗提示，通常當天就會被回報。後續可加 Cloud Logging 告警，另案處理 |
-| 前置條件 Advisory 尚無編號 | 開始實作（合併實作 PR）前由 WILSON 補上編號 |
 | 使用者把 `nickname` 寫成非字串 | Rules 擋型別；同步端仍防禦性略過並記 `warnings[]` |
 | 暱稱改名後舊月顯示舊名 | 設計如此（快照）；要更新需再同步該月 |
 
@@ -174,7 +174,8 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
   - callable 錯誤碼中文映射
   - 暱稱表單驗證（與 Rules 同一字元集與長度、全形空白／換行／emoji 拒絕、清空寫 `deleteField()`、重複檢查）
   - 資料讀取為一次性 `getDoc(s)` 且切月快取
-  - 月份切換與職能篩選（依 `jobTitle` 過濾、DM 不作篩選選項、未對應暱稱群組）
+  - 月份切換與職能篩選（依 `jobTitle` 過濾、DM 不作篩選選項、「未對應」群組）
+  - `personLabel`（有暱稱→暱稱＋姓名 badge、沒填暱稱→只有姓名、試算表對不到→試算表姓名、DM 未對應→原暱稱；`winson`／`Winson` 顯示同一個 `userNickname`；`aria-label` 文字）
   - 今日值班面板改讀 Firestore（有資料／無資料／管理員同步按鈕／非管理員提示）
 - Function 單元測試（純函式）：
   - 試算表整月解析（含彙總列略過、休／假／例會代碼）
@@ -218,8 +219,8 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
 
 - 開工前 spike（本文件 PR 合併後、實作 PR 開工前完成）：在 dev 專案部署一支暫時 Function，以 gviz 抓 `2026/12_班表`、以 runtime service account 讀 DM 日曆，確認 egress 不被 429 擋；結果以小 PR 記錄回本文件「風險與備案」，失敗則同時改定 Sheets API 方案後再開工。
 
-- 阻擋條件：上線前置條件（見 Firestore 邊界）完成。
-- 實作 PR 的前提：spike 結果已記錄、上線前置條件 Advisory 已有編號。
+- 阻擋條件：無（上線前置條件已於 v4.8.0 完成）。
+- 實作 PR 的前提：spike 結果已記錄。
 - 前置：建立 runtime service account `duty-roster-sync`（IAM 見「後端：同步 Cloud Function」）、啟用 Calendar API（與 Cloud Scheduler API，`onSchedule` 部署時需要），WILSON 把 DM 日曆分享給該帳號。不建立金鑰、不用 Secret Manager。
 - 順序：Firestore Rules → Cloud Function（callable＋排程）→ 部署後立即手動呼叫一次同步當月 → 前端。前端在同步完成後才上線，使用者不會看到「尚未同步」。
 - 若需回滾前端，舊版仍直接讀試算表，不依賴新集合；Function 與新集合可保留。
