@@ -104,8 +104,8 @@ service cloud.firestore {
         (
           // 管理員可以更新任何欄位（含指派其他人為管理員）
           isAdmin() ||
-          // 一般用戶只能更新自己的非敏感資料；role、email、jobTitle 僅管理員可改
-          (request.auth.uid == userId && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'email', 'jobTitle'])) ||
+          // 一般用戶只能更新自己的資料，不可改 role、email
+          (request.auth.uid == userId && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'email'])) ||
           isAttendanceLeaveAdjustment(userId)
         );
 
@@ -119,7 +119,7 @@ service cloud.firestore {
         isSignedIn() &&
         (
           isAdmin() ||
-          (request.auth.uid == userId && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'email', 'jobTitle'])) ||
+          (request.auth.uid == userId && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'email'])) ||
           isAttendanceLeaveAdjustment(userId)
         );
       allow delete: if isAdmin();

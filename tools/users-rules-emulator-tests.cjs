@@ -6,7 +6,7 @@ const { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch }
 // users 註冊與角色的 Security Rules 驗證：
 // - 只有系統第一位註冊者可成為管理員（同 batch 建立 systemConfig/adminBootstrap）
 // - 之後的註冊者一律為 user，管理員身分只能由既有管理員指派
-// - 本人不可修改自己的 role、email、jobTitle（管理員除外）
+// - 本人不可修改自己的 role、email（管理員除外）
 const projectId = 'demo-users-rules';
 const bootstrapPath = ['systemConfig', 'adminBootstrap'];
 
@@ -84,10 +84,10 @@ async function main() {
     await assertSucceeds(getDoc(doc(secondDb, ...bootstrapPath)));
     await assertFails(getDoc(doc(anonymousDb, ...bootstrapPath)));
 
-    // 10. 本人不可改自己的 role／email／jobTitle；可改一般欄位。
+    // 10. 本人不可改自己的 role／email；可改一般欄位（jobTitle 不由 Rules 限制，前端僅管理員可編輯）。
     await assertFails(updateDoc(doc(secondDb, 'users', 'second'), { role: 'admin' }));
     await assertFails(updateDoc(doc(secondDb, 'users', 'second'), { email: 'x@example.com' }));
-    await assertFails(updateDoc(doc(secondDb, 'users', 'second'), { jobTitle: 'Infrastructure' }));
+    await assertSucceeds(updateDoc(doc(secondDb, 'users', 'second'), { jobTitle: 'Infrastructure' }));
     await assertSucceeds(updateDoc(doc(secondDb, 'users', 'second'), { name: '改名', telegramUsername: 'second' }));
     // 11. 一般使用者不可改別人。
     await assertFails(updateDoc(doc(secondDb, 'users', 'first'), { name: '竄改' }));
