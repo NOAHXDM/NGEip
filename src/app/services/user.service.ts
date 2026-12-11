@@ -169,6 +169,14 @@ export class UserService {
               startDate: serverTimestamp(),
             };
             transaction.set(doc(this.firestore, 'users', uid), user);
+            // Rules 只允許系統第一位註冊者成為管理員，且必須同 batch 建立唯一的 adminBootstrap 標記；
+            // 之後的註冊者一律為 user，管理員身分只能由既有管理員指派。
+            if (user.role === 'admin') {
+              transaction.set(doc(this.firestore, 'systemConfig', 'adminBootstrap'), {
+                adminUid: uid,
+                createdAt: serverTimestamp(),
+              });
+            }
           })
         )
       )
