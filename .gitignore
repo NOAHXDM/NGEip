@@ -55,9 +55,6 @@ Thumbs.db
 # Temp
 .env
 tools/eipImages.json
-# 已移除的薪酬匯入腳本曾使用的本機個資檔；保留忽略規則避免協作者誤提交
-tools/data/salary-summary.json
-tools/data/salary-adjustments.json
 
 # Firestore backup
 firestore-backup/
