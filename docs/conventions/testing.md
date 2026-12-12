@@ -20,10 +20,22 @@ related:
 
 ## CI
 
-PR CI 會執行 TypeScript spec typecheck、Cloud Functions TypeScript build 與單元測試、JSM 週報部署 IAM 設定測試與 Firestore Emulator 整合測試、headless Karma、production build、journey rules 與 journey integration 測試；若本機 Firebase CLI 遇到 Hosting web framework 設定，需使用支援 `FIREBASE_CLI_EXPERIMENTS=webframeworks` 的 Firebase CLI 版本。
+PR 與 `main` push 會依序執行（見 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)）：
+
+1. 文件檢查（`npm run test:docs-check`、`npm run docs:check`）
+2. TypeScript spec typecheck
+3. Cloud Functions build 與單元測試（`npm run functions:test`）
+4. JSM 週報交易與 Rules（`npm run test:jsm-weekly`）、部署 IAM 設定（`npm run test:jsm-weekly-deployment`）
+5. headless Karma（`npm test -- --watch=false`）與 production build
+6. 使用者歷程 Rules 與整合測試（`npm run test:journey-rules`、`npm run test:journey-integration`）
+7. 附件孤兒稽核與附件 Rules（`npm run test:attachment-audit`、`npm run test:attachment-rules`）
+8. 使用者註冊 Rules（`npm run test:users-rules`）、出勤 Rules（`npm run test:attendance-rules`）
+9. 評量考核整合測試（`npm run test:evaluation-integration`）
+
+若本機 Firebase CLI 遇到 Hosting web framework 設定，需使用支援 `FIREBASE_CLI_EXPERIMENTS=webframeworks` 的 Firebase CLI 版本。
 
 ## Emulator 整合測試注意事項
 
-新增 `npm run test:evaluation-integration`，以隔離 demo project 執行評鑑 Rules 與 US1–US4；一般 `npm test -- --watch=false` 仍略過這些 emulator 案例。
+`npm run test:evaluation-integration` 以隔離 demo project 執行評鑑 Rules 與 US1–US4；一般 `npm test -- --watch=false` 仍略過這些 emulator 案例。
 附件的兩份 Karma rules spec 保留為契約參考，實際權限矩陣由 `npm run test:attachment-rules` 執行（含 Firestore／Storage、覆寫與清理佇列）。
 Karma 使用預設 sourcemap；若遇到瀏覽器載入逾時，可用 `--source-map=false` 作為診斷對照，不能以此取代原因調查。

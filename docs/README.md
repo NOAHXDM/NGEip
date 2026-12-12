@@ -34,15 +34,17 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 
 每個資料夾包含 `spec.md`（需求與驗收標準）與 `plan.md`（技術實作），部分另有 `tasks.md`、`contracts/`、`data-model.md`。
 
+> 規格是需求與實作當時的紀錄。與現況不一致時以程式與[功能操作說明](#功能操作說明)為準；已知差異列在「功能」欄。
+
 | 編號 | 功能 | 路徑 |
 | --- | --- | --- |
 | 001 | 缺號（無規格文件） | — |
-| 002 | 評量考核系統 | [002-peer-evaluation](specs/002-peer-evaluation/spec.md) |
+| 002 | 評量考核系統。⚠ 報告的雷達圖與自動捲動評語已於 v10 改為 0–10 橫條與按需展開面板；評核完成數改由指派狀態即時計算（issue #50） | [002-peer-evaluation](specs/002-peer-evaluation/spec.md) |
 | 003 | 使用者頭像改用 Firebase Storage | [003-cloudinary-to-storage](specs/003-cloudinary-to-storage/spec.md) |
 | 004 | Training + AI Tool 共用補助池 | [004-training-ai-shared-pool](specs/004-training-ai-shared-pool/spec.md) |
 | 005 | 申請附件管理 | [005-request-attachments](specs/005-request-attachments/spec.md) |
 | 006 | 使用者歷程時間軸 | [006-user-journey-timeline](specs/006-user-journey-timeline/spec.md) |
-| 007 | Attendance 更新與審核權限 | [007-attendance-permission-hardening](specs/007-attendance-permission-hardening/spec.md) |
+| 007 | Attendance 更新與審核權限。⚠ 加班核准已由 014 收斂為 Admin 或通報人；代理人編輯見 010 | [007-attendance-permission-hardening](specs/007-attendance-permission-hardening/spec.md) |
 | 008 | 瀏覽器推播通知 | [008-web-push-notifications](specs/008-web-push-notifications/spec.md) |
 | 009 | 缺號（筆電分期分頁未留下規格文件；功能說明見[補助](features/subsidy.md#筆電補助分期追蹤)） | — |
 | 010 | 出勤申請代理人代改 | [010-attendance-proxy-editing](specs/010-attendance-proxy-editing/spec.md) |
@@ -75,6 +77,7 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 | --- | --- |
 | [JSM 週報手動部署與操作](runbooks/jsm-weekly-report.md) | Secret 設定、政府行事曆匯入、人工補跑 |
 | [Jira Google Docs 描述同步部署](runbooks/jsm-google-doc-description.md) | 只部署 `getGoogleDocPlainText` |
+| [附件孤兒稽核與 cleanup 重試](runbooks/attachment-orphan-audit.md) | 申請附件與歷程附件的稽核 worker |
 | [正式部署檢查清單](runbooks/deployment.md) | 部署前確認項目 |
 
 ## 驗收紀錄

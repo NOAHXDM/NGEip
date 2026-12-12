@@ -24,3 +24,4 @@ related:
 ## 相關文件
 
 - [006 使用者歷程時間軸](../specs/006-user-journey-timeline/spec.md)
+- [附件孤兒稽核與 cleanup 重試](../runbooks/attachment-orphan-audit.md)

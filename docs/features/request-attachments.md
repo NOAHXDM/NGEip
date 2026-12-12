@@ -24,3 +24,4 @@ related:
 ## 相關規格
 
 - [005 申請附件管理](../specs/005-request-attachments/spec.md)
+- [附件孤兒稽核與 cleanup 重試](../runbooks/attachment-orphan-audit.md)

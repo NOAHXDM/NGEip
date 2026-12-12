@@ -36,7 +36,7 @@ Firebase Cloud Messaging 則負責經使用者同意後的非敏感瀏覽器推�
 | [使用者歷程時間軸](docs/features/user-journey-timeline.md) | 合併補助申請與 Admin 事件，依業務日期分頁呈現 |
 | [評量考核系統](docs/features/peer-evaluation.md) | 匿名互評、隨機快選指派、Z-score 校正、屬性雷達圖與職業原型 |
 | [Ops Duty 今日維運值班面板](docs/features/ops-duty.md) | 登入後快速查看早班、中班與 On-call 人員 |
-| [個人資料](docs/features/user-profile.md) | 個人資料版面、Telegram 聯絡資訊 |
+| [個人資料](docs/features/user-profile.md) | 個人資料頁籤、Telegram 聯絡資訊、遠距工作資格與推薦關係 |
 | [瀏覽器推播通知](docs/features/web-push-notifications.md) | 使用者自行允許或停用，含 iOS／Android 加入主畫面教學 |
 | [Jira Google Docs 描述同步](docs/features/jsm-google-doc-description.md) | Cloud Function 將留言指定文件的純文字寫入工單描述 |
 | [JSM 每週報表](docs/features/jsm-weekly-report.md) | 依政府行事曆於最後工作日產生已完成工單 Excel 並傳送 Telegram |
@@ -57,7 +57,7 @@ Firebase Cloud Messaging 則負責經使用者同意後的非敏感瀏覽器推�
 
 - Node.js 22（與 Cloud Functions runtime 及 CI 一致）
 - npm 10+
-- Angular CLI 20+
+- Angular CLI 21+
 - Firebase CLI：`npm install -g firebase-tools`
 - 可存取的 Firebase 專案與對應設定檔
 
