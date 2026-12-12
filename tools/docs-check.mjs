@@ -42,15 +42,26 @@ export function checkFrontmatter(text) {
   return errors;
 }
 
-/** 擷取 Markdown 相對連結目標（略過程式碼區塊、外部網址與純錨點），已去除 #anchor。 */
+/**
+ * 擷取 Markdown 相對連結目標（略過程式碼區塊、外部網址與純錨點），已去除 #anchor。
+ * 支援縮排於清單內的圍欄程式碼區塊，以及目標內一層成對括號（如 `a_(b).md`）。
+ * 無法解碼的百分比編碼以 `{ invalid: 原始目標 }` 回傳，由呼叫端回報。
+ */
 export function extractRelativeLinks(text) {
-  const withoutCode = text.replace(/^(```|~~~)[\s\S]*?^\1/gm, '').replace(/`[^`\n]*`/g, '');
+  const withoutCode = text
+    .replace(/^[ \t]*(`{3,}|~{3,})[\s\S]*?^[ \t]*\1/gm, '')
+    .replace(/`[^`\n]*`/g, '');
   const links = [];
-  for (const m of withoutCode.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+  for (const m of withoutCode.matchAll(/\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\)/g)) {
     const target = m[1];
     if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('#')) continue;
     const file = target.split('#')[0];
-    if (file) links.push(decodeURI(file));
+    if (!file) continue;
+    try {
+      links.push(decodeURI(file));
+    } catch {
+      links.push({ invalid: file });
+    }
   }
   return links;
 }
@@ -67,6 +78,15 @@ export function findUnindexed(docFiles, indexLinks) {
     return false;
   };
   return docFiles.filter((f) => !covered(f));
+}
+
+/** 規格與設計稿資料夾以入口文件涵蓋附屬文件，未收錄時說明需要索引哪個入口。 */
+export function unindexedHint(file) {
+  const spec = /^docs\/specs\/(\d{3}-[^/]+)\//.exec(file);
+  if (spec) return `（請在索引連結 specs/${spec[1]}/spec.md）`;
+  const design = /^docs\/design\/(v\d+)\//.exec(file);
+  if (design) return `（請在索引連結 design/${design[1]}/README.md，該資料夾需有 README.md）`;
+  return '';
 }
 
 function listMarkdown(root) {
@@ -93,14 +113,20 @@ export function run(root) {
   for (const file of files) {
     const dir = path.posix.dirname(file);
     for (const link of extractRelativeLinks(readFileSync(path.join(root, file), 'utf8'))) {
-      if (!existsSync(path.join(root, dir, link))) problems.push(`${file}: 連結不存在 ${link}`);
+      if (typeof link !== 'string') {
+        problems.push(`${file}: 連結編碼無效 ${link.invalid}`);
+      } else if (!existsSync(path.join(root, dir, link))) {
+        problems.push(`${file}: 連結不存在 ${link}`);
+      }
     }
   }
   const indexPath = path.join(root, 'docs/README.md');
   if (existsSync(indexPath)) {
-    const indexLinks = extractRelativeLinks(readFileSync(indexPath, 'utf8'));
+    const indexLinks = extractRelativeLinks(readFileSync(indexPath, 'utf8')).filter(
+      (link) => typeof link === 'string',
+    );
     for (const file of findUnindexed(docFiles, indexLinks)) {
-      problems.push(`${file}: 未收錄於 docs/README.md`);
+      problems.push(`${file}: 未收錄於 docs/README.md${unindexedHint(file)}`);
     }
   } else {
     problems.push('docs/README.md: 文件總索引不存在');
