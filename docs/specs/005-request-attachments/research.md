@@ -1,3 +1,11 @@
+---
+title: "Phase 0 研究紀錄：申請附件管理"
+type: reference
+id: "005"
+status: shipped
+updated: 2026-06-19
+---
+
 # Phase 0 研究紀錄：申請附件管理
 
 **日期**：2026-06-19

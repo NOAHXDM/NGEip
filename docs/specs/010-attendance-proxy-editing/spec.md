@@ -1,3 +1,11 @@
+---
+title: "出勤申請代理人代改（GitHub issue #38）"
+type: spec
+id: "010"
+status: shipped
+updated: 2026-11-06
+---
+
 # 出勤申請代理人代改（GitHub issue #38）
 
 ## 背景

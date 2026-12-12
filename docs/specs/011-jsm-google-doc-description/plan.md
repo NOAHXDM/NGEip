@@ -1,3 +1,11 @@
+---
+title: "實作計畫：JSM 留言同步 Google Docs 純文字至描述"
+type: plan
+id: "011"
+status: shipped
+updated: 2026-08-27
+---
+
 # 實作計畫：JSM 留言同步 Google Docs 純文字至描述
 
 ## 架構決策

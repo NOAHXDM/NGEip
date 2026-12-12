@@ -8,6 +8,7 @@
 - 查任何文件前，先讀 [`docs/README.md`](docs/README.md)（文件總索引），依索引找對應文件。
 - 文件撰寫、命名、存放位置與 frontmatter 規範見 [`docs/conventions/documentation.md`](docs/conventions/documentation.md)。
 - 同一件事只寫在一個地方；其他文件只放連結，不複製內容。
+- 新增、搬移或刪除文件後執行 `npm run docs:check`（CI 會檢查 frontmatter、相對連結與索引涵蓋）。
 
 ## 語言與治理
 

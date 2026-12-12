@@ -1,3 +1,11 @@
+---
+title: "JSM 留言同步 Google Docs 純文字至描述"
+type: spec
+id: "011"
+status: shipped
+updated: 2026-08-27
+---
+
 # JSM 留言同步 Google Docs 純文字至描述
 
 ## 背景

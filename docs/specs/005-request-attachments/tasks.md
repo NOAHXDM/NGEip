@@ -1,3 +1,11 @@
+---
+title: "任務清單：申請附件管理"
+type: tasks
+id: "005"
+status: shipped
+updated: 2026-06-20
+---
+
 # 任務清單：申請附件管理
 
 **輸入**：來自 `docs/specs/005-request-attachments/` 的設計文件

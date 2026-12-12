@@ -1,3 +1,11 @@
+---
+title: "資料模型：使用者歷程時間軸"
+type: reference
+id: "006"
+status: shipped
+updated: 2026-12-05
+---
+
 # 資料模型：使用者歷程時間軸
 
 ## `userJourneyEvents/{eventId}`

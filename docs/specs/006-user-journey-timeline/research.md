@@ -1,3 +1,11 @@
+---
+title: "研究紀錄：使用者歷程時間軸"
+type: reference
+id: "006"
+status: shipped
+updated: 2026-07-01
+---
+
 # 研究紀錄：使用者歷程時間軸
 
 ## 決策 1：事件是獨立集合

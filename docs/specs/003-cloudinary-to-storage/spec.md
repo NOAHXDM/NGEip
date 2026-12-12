@@ -1,3 +1,11 @@
+---
+title: "功能規格：使用者頭像改用 Firebase Storage"
+type: spec
+id: "003"
+status: shipped
+updated: 2026-06-18
+---
+
 # 功能規格：使用者頭像改用 Firebase Storage
 
 **功能分支**：`003-cloudinary-to-storage`

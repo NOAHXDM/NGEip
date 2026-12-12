@@ -24,4 +24,3 @@ related:
 ## 相關文件
 
 - [006 使用者歷程時間軸](../specs/006-user-journey-timeline/spec.md)
-- [薪酬歷程一次性匯入腳本](../runbooks/salary-journey-events.md)

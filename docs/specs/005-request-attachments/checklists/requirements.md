@@ -1,3 +1,11 @@
+---
+title: "Specification Quality Checklist: 申請附件管理"
+type: reference
+id: "005"
+status: shipped
+updated: 2026-06-19
+---
+
 # Specification Quality Checklist: 申請附件管理
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning

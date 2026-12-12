@@ -1,3 +1,11 @@
+---
+title: "JSM 每週已完成工單報表"
+type: spec
+id: "013"
+status: shipped
+updated: 2026-09-09
+---
+
 # JSM 每週已完成工單報表
 
 ## 需求

@@ -1,3 +1,11 @@
+---
+title: "加班通報與核准實作"
+type: plan
+id: "014"
+status: shipped
+updated: 2026-11-06
+---
+
 # 加班通報與核准實作
 
 ## 實作對應

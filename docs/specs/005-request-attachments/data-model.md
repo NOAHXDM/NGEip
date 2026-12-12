@@ -1,3 +1,11 @@
+---
+title: "資料模型：申請附件管理"
+type: reference
+id: "005"
+status: shipped
+updated: 2026-12-05
+---
+
 # 資料模型：申請附件管理
 
 **日期**：2026-06-19

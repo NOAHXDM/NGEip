@@ -27,13 +27,8 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 | --- | --- |
 | [PRODUCT.md](../PRODUCT.md) | 產品定位與使用對象 |
 | [DESIGN.md](../DESIGN.md) | Design tokens（色彩、字型、圓角）與已實作設計說明 |
-| [v14](design/v14/README.md) | 差異版：遠距工作推薦關係雙向呈現 |
-| [v13](design/v13/README.md) | 差異版 |
-| [v12](design/v12/README.md) | 差異版 |
-| [v11](design/v11/README.md) | 差異版 |
-| [v10](design/v10/README.md) | 基礎版（整合 v8、v9 基礎），含實作決策與路由稽核 |
 
-設計版本衝突時依 **v14 > v13 > v12 > v11 > v10 > v9 > v8** 處理；各版只描述與前一版的差異，未列出的畫面沿用前一版。
+已實作設計以 [DESIGN.md](../DESIGN.md) 與現行程式為準。v10–v14 設計稿均已實作並移除，需要時可從 commit `ac14086` 取回（例如 `git show ac14086:docs/design/v14/v14-spec.md`）。
 
 ## 功能規格
 
@@ -80,21 +75,10 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 | --- | --- |
 | [JSM 週報手動部署與操作](runbooks/jsm-weekly-report.md) | Secret 設定、政府行事曆匯入、人工補跑 |
 | [Jira Google Docs 描述同步部署](runbooks/jsm-google-doc-description.md) | 只部署 `getGoogleDocPlainText` |
-| [薪酬歷程一次性匯入腳本](runbooks/salary-journey-events.md) | 年度總薪酬、薪資調整寫入使用者歷程 |
 | [正式部署檢查清單](runbooks/deployment.md) | 部署前確認項目 |
-
-## 技術決策
-
-| 文件 | 用途 |
-| --- | --- |
-| [AngularFire 21 升級計畫](decisions/0001-angularfire-21/upgrade.md) | 版本決策、升級步驟 |
-| [AngularFire 21 審查紀錄](decisions/0001-angularfire-21/review.md) | 審查與獨立驗證 |
-| [AngularFire 21 實作驗證](decisions/0001-angularfire-21/validation.md) | 實作後驗證結果 |
 
 ## 驗收紀錄
 
 | 文件 | 用途 |
 | --- | --- |
-| [v10 程式驗證](validation/v10/README.md) | v10 設計實作的測試與驗證結果 |
 | [#43 發布驗收](validation/issue-43-acceptance.md) | v4.7.6 發布驗收 |
-| [AngularFire 21 依賴樹](validation/angularfire-21-dependencies.txt)、[模組比較](validation/angularfire-21-bundle-comparison.json) | 升級驗證的原始輸出 |

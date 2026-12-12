@@ -1,3 +1,11 @@
+---
+title: "任務清單：瀏覽器推播通知"
+type: tasks
+id: "008"
+status: shipped
+updated: 2026-07-12
+---
+
 # 任務清單：瀏覽器推播通知
 
 **輸入**：`docs/specs/008-web-push-notifications/spec.md`、`plan.md`

@@ -1,3 +1,11 @@
+---
+title: "Training + AI Tool 共用補助池實作計畫"
+type: plan
+id: "004"
+status: shipped
+updated: 2026-06-19
+---
+
 # Training + AI Tool 共用補助池實作計畫
 
 ## 技術設計

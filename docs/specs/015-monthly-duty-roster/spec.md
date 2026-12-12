@@ -1,3 +1,11 @@
+---
+title: "每月值班／On-call（Infrastructure＋其他職能）"
+type: spec
+id: "015"
+status: active
+updated: 2026-12-11
+---
+
 # 每月值班／On-call（Infrastructure＋其他職能）
 
 **建立日期**：2026-12-10

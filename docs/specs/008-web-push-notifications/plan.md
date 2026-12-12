@@ -1,3 +1,11 @@
+---
+title: "實作計畫：瀏覽器推播通知"
+type: plan
+id: "008"
+status: shipped
+updated: 2026-07-12
+---
+
 # 實作計畫：瀏覽器推播通知
 
 **分支**：`codex/dmit-2603-web-push` | **日期**：2026-07-12 | **規格**：[spec.md](./spec.md)

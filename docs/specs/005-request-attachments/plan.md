@@ -1,3 +1,11 @@
+---
+title: "實作計畫：申請附件管理"
+type: plan
+id: "005"
+status: shipped
+updated: 2026-06-21
+---
+
 # 實作計畫：申請附件管理
 
 **分支**：`005-request-attachments` | **日期**：2026-06-19 | **規格**：[spec.md](./spec.md)

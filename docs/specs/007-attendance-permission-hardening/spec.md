@@ -1,3 +1,11 @@
+---
+title: "功能規格：attendance 更新與審核權限"
+type: spec
+id: "007"
+status: shipped
+updated: 2026-11-06
+---
+
 # 功能規格：attendance 更新與審核權限
 
 **功能分支**：`security/022-attendance-update-permission`

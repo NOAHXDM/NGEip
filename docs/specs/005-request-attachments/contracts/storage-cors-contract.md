@@ -1,3 +1,11 @@
+---
+title: "Storage CORS 契約：附件 Blob 預覽"
+type: reference
+id: "005"
+status: shipped
+updated: 2026-06-21
+---
+
 # Storage CORS 契約：附件 Blob 預覽
 
 ## 目的

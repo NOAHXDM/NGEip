@@ -1,3 +1,11 @@
+---
+title: "Quickstart：申請附件驗證"
+type: reference
+id: "005"
+status: shipped
+updated: 2026-06-21
+---
+
 # Quickstart：申請附件驗證
 
 ## 前置條件

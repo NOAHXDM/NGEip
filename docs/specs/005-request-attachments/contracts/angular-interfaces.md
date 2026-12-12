@@ -1,3 +1,11 @@
+---
+title: "Angular 介面契約：申請附件"
+type: reference
+id: "005"
+status: shipped
+updated: 2026-06-20
+---
+
 # Angular 介面契約：申請附件
 
 ## 公開型別

@@ -1,3 +1,11 @@
+---
+title: "JSM 週報手動部署與操作"
+type: runbook
+id: "013"
+status: active
+updated: 2026-09-09
+---
+
 # JSM 週報手動部署與操作
 
 Function 已實作，預設停用；本文件不代表正式部署已完成。以下 `<...>` 均須換成自己的值。API 權限於 2026-09-05 依官方文件核對；2026-09-06 確認採個人 Atlassian 帳號的有範圍 API 權杖，認證方式為 Basic。

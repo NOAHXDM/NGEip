@@ -1,3 +1,11 @@
+---
+title: "實作計畫：評量考核系統"
+type: plan
+id: "002"
+status: shipped
+updated: 2026-12-06
+---
+
 # 實作計畫：評量考核系統
 
 **分支**：`002-peer-evaluation` | **日期**：2026-03-17 | **規格**：[spec.md](./spec.md)  

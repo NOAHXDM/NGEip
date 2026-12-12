@@ -1,3 +1,11 @@
+---
+title: "功能規格：瀏覽器推播通知"
+type: spec
+id: "008"
+status: shipped
+updated: 2026-07-12
+---
+
 # 功能規格：瀏覽器推播通知
 
 **功能分支**：`codex/dmit-2603-web-push`

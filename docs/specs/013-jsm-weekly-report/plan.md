@@ -1,3 +1,11 @@
+---
+title: "JSM 週報實作計畫"
+type: plan
+id: "013"
+status: shipped
+updated: 2026-09-09
+---
+
 # JSM 週報實作計畫
 
 ## 後端與權限

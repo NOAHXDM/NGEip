@@ -1,3 +1,11 @@
+---
+title: "實作計畫：Cloudinary 移植至 Firebase Storage"
+type: plan
+id: "003"
+status: shipped
+updated: 2026-06-18
+---
+
 # 實作計畫：Cloudinary 移植至 Firebase Storage
 
 **分支**：`003-cloudinary-to-storage` | **日期**：2026-06-17 | **規格**：[spec.md](./spec.md)

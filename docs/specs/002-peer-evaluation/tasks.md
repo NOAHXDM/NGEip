@@ -1,3 +1,11 @@
+---
+title: "任務清單：評量考核系統"
+type: tasks
+id: "002"
+status: shipped
+updated: 2026-07-03
+---
+
 # 任務清單：評量考核系統
 
 **分支**：`002-peer-evaluation` | **日期**：2026-03-17  

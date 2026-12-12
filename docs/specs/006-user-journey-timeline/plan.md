@@ -1,3 +1,11 @@
+---
+title: "實作計畫：使用者歷程時間軸"
+type: plan
+id: "006"
+status: shipped
+updated: 2026-07-01
+---
+
 # 實作計畫：使用者歷程時間軸
 
 **分支**：`006-user-journey-timeline` | **日期**：2026-06-22 | **規格**：[spec.md](./spec.md)  

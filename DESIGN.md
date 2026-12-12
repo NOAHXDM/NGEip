@@ -1,6 +1,6 @@
 ---
-name: NGEip Azure & Blue（v10–v13）
-description: 依 v10 基礎與 v11–v13 差異設計實作的企業工作介面
+name: NGEip Azure & Blue
+description: NGEip 已實作的企業工作介面設計系統
 colors:
   primary: "#005cbb"
   tonal: "#d8e8ff"
@@ -33,7 +33,7 @@ components:
 
 ## Overview
 
-以核定的 Material 3 Expressive、Azure & Blue 和原羽毛標誌為視覺基礎。目標是讓同仁辨識條件、完成申請、查看狀態與資料。設計來源依 [v13 規格](docs/design/v13/v13-spec.md) > [v12 規格](docs/design/v12/v12-spec.md) > [v11 規格](docs/design/v11/v11-spec.md) > [v10 規格](docs/design/v10/v10-spec.md) 的順序適用；v10 路由實作記錄於 [實作文件](docs/design/v10/implementation.md)。
+以核定的 Material 3 Expressive、Azure & Blue 和原羽毛標誌為視覺基礎。目標是讓同仁辨識條件、完成申請、查看狀態與資料。本文件是已實作設計的唯一依據；v10–v14 設計稿均已實作並自 repo 移除（可從 commit `ac14086` 取回）。
 
 ## Colors
 
@@ -79,4 +79,4 @@ components:
 
 保持可見焦點、表單標籤、錯誤文字與減少動態效果偏好。不得以設計假資料取代真實服務。原 logo 保持不變；登入／註冊插圖來自核定 SVG 的原有向量圖形，保存在 public/illustrations，未使用外部生成圖片。
 
-本文件描述已實作設計。v11 的考核週期管理（狀態 chip、完成率進度條、列「⋯」選單、發布確認 Dialog、手機 Extended FAB）與評核總覽（頁首 outlined「週期操作」、完成率文字＋進度條、原始／Z-score Segmented Button、整列展開明細、重算與發布確認 Dialog）皆已實作。首頁同仁側欄排除目前使用者，以「日期＋使用者」為種子每日輪替四位在職同仁。v10 的測試及未涵蓋項目以 [驗證報告](docs/validation/v10/README.md) 為準。
+本文件描述已實作設計。v11 的考核週期管理（狀態 chip、完成率進度條、列「⋯」選單、發布確認 Dialog、手機 Extended FAB）與評核總覽（頁首 outlined「週期操作」、完成率文字＋進度條、原始／Z-score Segmented Button、整列展開明細、重算與發布確認 Dialog）皆已實作。首頁同仁側欄排除目前使用者，以「日期＋使用者」為種子每日輪替四位在職同仁。

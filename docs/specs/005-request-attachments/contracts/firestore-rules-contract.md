@@ -1,3 +1,11 @@
+---
+title: "Firestore Rules 契約：申請附件"
+type: reference
+id: "005"
+status: shipped
+updated: 2026-06-21
+---
+
 # Firestore Rules 契約：申請附件
 
 ## 共用語意

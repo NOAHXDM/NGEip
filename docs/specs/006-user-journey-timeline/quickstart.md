@@ -1,3 +1,11 @@
+---
+title: "驗證快速上手：使用者歷程時間軸"
+type: reference
+id: "006"
+status: shipped
+updated: 2026-07-01
+---
+
 # 驗證快速上手：使用者歷程時間軸
 
 ## 自動化驗證

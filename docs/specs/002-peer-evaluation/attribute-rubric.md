@@ -1,3 +1,11 @@
+---
+title: "職場屬性評鑑規格文件"
+type: reference
+id: "002"
+status: shipped
+updated: 2026-07-03
+---
+
 # 職場屬性評鑑規格文件
 
 > 適用範圍：全職能通用互評表，供 EIP 系統評鑑模組使用。

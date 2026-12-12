@@ -1,3 +1,11 @@
+---
+title: "功能規格：申請附件管理"
+type: spec
+id: "005"
+status: shipped
+updated: 2026-06-19
+---
+
 # 功能規格：申請附件管理
 
 **功能分支**：`005-request-attachments`

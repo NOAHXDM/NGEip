@@ -1,3 +1,11 @@
+---
+title: "Firestore Security Rules 契約：評量考核系統"
+type: reference
+id: "002"
+status: shipped
+updated: 2026-12-06
+---
+
 # Firestore Security Rules 契約：評量考核系統
 
 **分支**：`002-peer-evaluation` | **日期**：2026-03-17

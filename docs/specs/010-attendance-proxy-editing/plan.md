@@ -1,3 +1,11 @@
+---
+title: "實作計畫：出勤申請代理人代改（GitHub issue #38）"
+type: plan
+id: "010"
+status: shipped
+updated: 2026-11-06
+---
+
 # 實作計畫：出勤申請代理人代改（GitHub issue #38）
 
 ## 架構決策

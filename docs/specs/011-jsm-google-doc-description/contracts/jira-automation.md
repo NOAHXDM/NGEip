@@ -1,3 +1,11 @@
+---
+title: "Jira Automation request 契約"
+type: reference
+id: "011"
+status: shipped
+updated: 2026-08-27
+---
+
 # Jira Automation request 契約
 
 本文件只記錄 Jira Automation 應套用的設定；儲存庫實作不會自動登入或修改 Jira。

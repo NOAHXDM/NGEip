@@ -1,3 +1,11 @@
+---
+title: "功能規格：使用者歷程時間軸"
+type: spec
+id: "006"
+status: shipped
+updated: 2026-06-23
+---
+
 # 功能規格：使用者歷程時間軸
 
 **功能分支**：`006-user-journey-timeline`  

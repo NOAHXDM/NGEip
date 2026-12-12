@@ -1,3 +1,11 @@
+---
+title: "Storage Rules 契約：申請附件"
+type: reference
+id: "005"
+status: shipped
+updated: 2026-06-20
+---
+
 # Storage Rules 契約：申請附件
 
 ## 路徑

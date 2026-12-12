@@ -1,3 +1,11 @@
+---
+title: "每月值班／On-call 實作計畫"
+type: plan
+id: "015"
+status: active
+updated: 2026-12-11
+---
+
 # 每月值班／On-call 實作計畫
 
 ## 資料來源與存取

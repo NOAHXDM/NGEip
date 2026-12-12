@@ -1,3 +1,11 @@
+---
+title: "JSM 週報變動審查"
+type: reference
+id: "013"
+status: shipped
+updated: 2026-09-09
+---
+
 # JSM 週報變動審查
 
 審查日期：2026-09-05。範圍包含新增週報模組、既有 Function export、Firestore Rules、政府日曆匯入工具、測試與 CI、套件及 lockfile、README 與本目錄文件；不含使用者既有 `.codex/`。

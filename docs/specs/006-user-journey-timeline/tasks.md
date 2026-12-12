@@ -1,3 +1,11 @@
+---
+title: "任務清單：使用者歷程時間軸"
+type: tasks
+id: "006"
+status: shipped
+updated: 2026-07-01
+---
+
 # 任務清單：使用者歷程時間軸
 
 **輸入**：來自 `docs/specs/006-user-journey-timeline/` 的 `spec.md`、`plan.md`、`research.md`、`data-model.md`、`contracts/` 與 `quickstart.md`  

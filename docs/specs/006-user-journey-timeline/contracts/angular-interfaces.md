@@ -1,3 +1,11 @@
+---
+title: "Angular 介面契約"
+type: reference
+id: "006"
+status: shipped
+updated: 2026-07-01
+---
+
 # Angular 介面契約
 
 ```ts

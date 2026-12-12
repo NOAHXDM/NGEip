@@ -1,3 +1,11 @@
+---
+title: "Specification Quality Checklist: 評量考核系統"
+type: reference
+id: "002"
+status: shipped
+updated: 2026-03-17
+---
+
 # Specification Quality Checklist: 評量考核系統
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning

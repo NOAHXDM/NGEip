@@ -1,3 +1,11 @@
+---
+title: "功能規格：評量考核系統"
+type: spec
+id: "002"
+status: shipped
+updated: 2026-07-03
+---
+
 # 功能規格：評量考核系統
 
 **功能分支**：`002-peer-evaluation`  

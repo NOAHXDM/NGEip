@@ -1,3 +1,11 @@
+---
+title: "任務清單：Training + AI Tool 共用補助池"
+type: tasks
+id: "004"
+status: shipped
+updated: 2026-06-19
+---
+
 # 任務清單：Training + AI Tool 共用補助池
 
 **輸入**：`docs/specs/004-training-ai-shared-pool/spec.md`、`docs/specs/004-training-ai-shared-pool/plan.md`
