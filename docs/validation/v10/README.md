@@ -45,50 +45,20 @@ Chrome，桌面1440×1000、手機390×900；考評表單追加320×800。使用
 
 ## 截圖索引
 
+驗收截圖依[文件撰寫規範](../../conventions/documentation.md)不保留在 repo。原始 37 張主畫面截圖（桌面／手機各路由：登入、註冊、CodeLab、首頁、篩選、統計、同仁與排序、個人資料、餐費與餐費統計、補助與補助統計、考評表單（含 320px）與預覽、考評任務、考核週期、評核總覽、屬性報告、系統設定）由 commit `f129aa9` 加入，可用下列指令取回：
+
+```bash
+git show f129aa9:docs/validation/v10/<名稱>.jpg > <名稱>.jpg
+git ls-tree --name-only f129aa9 docs/validation/v10/
+```
+
 以下圖片為本機開發版驗證證據，並非設計稿。
-- [codelab-desktop](codelab-desktop.jpg)
-- [codelab-mobile](codelab-mobile.jpg)
-- [cycles-desktop](cycles-desktop.jpg)
-- [cycles-mobile](cycles-mobile.jpg)
-- [evaluation-form-320](evaluation-form-320.jpg)
-- [evaluation-form-desktop](evaluation-form-desktop.jpg)
-- [evaluation-form-mobile](evaluation-form-mobile.jpg)
-- [evaluation-preview-mobile](evaluation-preview-mobile.jpg)
-- [filter-mobile](filter-mobile.jpg)
-- [home-desktop](home-desktop.jpg)
-- [home-mobile](home-mobile.jpg)
-- [login-desktop](login-desktop.jpg)
-- [login-mobile](login-mobile.jpg)
-- [meal-stats-desktop](meal-stats-desktop.jpg)
-- [meal-stats-mobile](meal-stats-mobile.jpg)
-- [meals-desktop](meals-desktop.jpg)
-- [meals-mobile](meals-mobile.jpg)
-- [overview-desktop](overview-desktop.jpg)
-- [overview-mobile](overview-mobile.jpg)
-- [profile-desktop](profile-desktop.jpg)
-- [profile-mobile](profile-mobile.jpg)
-- [register-desktop](register-desktop.jpg)
-- [register-mobile](register-mobile.jpg)
-- [report-desktop](report-desktop.jpg)
-- [report-mobile](report-mobile.jpg)
-- [stats-mobile](stats-mobile.jpg)
-- [subsidy-desktop](subsidy-desktop.jpg)
-- [subsidy-mobile](subsidy-mobile.jpg)
-- [subsidy-stats-desktop](subsidy-stats-desktop.jpg)
-- [subsidy-stats-mobile](subsidy-stats-mobile.jpg)
-- [system-desktop](system-desktop.jpg)
-- [system-mobile](system-mobile.jpg)
-- [tasks-desktop](tasks-desktop.jpg)
-- [tasks-mobile](tasks-mobile.jpg)
-- [users-desktop](users-desktop.jpg)
-- [users-mobile](users-mobile.jpg)
-- [users-sort-mobile](users-sort-mobile.jpg)
 
 ## 獨立審查結果
 
 初次 disposition: fix，指出日期摘要、排序方向同步、結算操作狀態及證據範圍四項問題。修正後由同一獨立審查者重新評分，四項均 resolved，最終 disposition: ship。此結論僅涵蓋上述四項修正，不代表全部路由的所有互動／可及性分支或像素精確度驗收。DESIGN.md 與 .impeccable/design.json 已保存最終系統。
 
-[視窗寬度量測](viewport-measurements.json) 是部分路由的DOM量測紀錄；截圖索引才是完整主畫面清單。值班桌面證據為載入失敗及重試狀態，手機證據為成功展開；未將任何真實班表姓名加入截圖提交。
+[視窗寬度量測](viewport-measurements.json) 是部分路由的DOM量測紀錄；截圖索引所列 commit 才是完整主畫面清單。值班桌面證據為載入失敗及重試狀態，手機證據為成功展開；未將任何真實班表姓名加入截圖提交。
 
 ## 後續程式審查修正（2026-11-17）
 
@@ -119,7 +89,7 @@ Chrome，桌面1440×1000、手機390×900；考評表單追加320×800。使用
 - 餐費：當日合計升冪100→110、降冪110→100。
 - 鍵盤：Enter開啟／選取、方向鍵及Home／End切換、Tab移到排序方向、Escape關閉選單；頁籤可用方向鍵及Enter切換。
 - 補助與餐費兩頁在320px及390px的document scrollWidth均等於視窗寬，沒有水平溢出；驗證後已還原瀏覽器視窗設定。
-- [餐費手機排序截圖](meals-sort-mobile.jpg)。此回歸範圍不等同所有路由或所有角色的完整可及性驗收。
+- 餐費手機排序截圖 `meals-sort-mobile.jpg`（commit `4207a64`，已自 repo 移除）。此回歸範圍不等同所有路由或所有角色的完整可及性驗收。
 
 
 ## 2026-11-17 使用者五項版面覆核修正
@@ -136,4 +106,4 @@ Chrome，桌面1440×1000、手機390×900；考評表單追加320×800。使用
 - 最終單元測試：384 通過、87 跳過。
 - 正式建置：成功；無編譯警告。
 - `git diff --check`：通過。
-- 畫面證據：[同仁](users-fields-desktop.jpg)、[個人資料](profile-layout-desktop.jpg)、[考核週期](cycles-layout-desktop.jpg)、[評核總覽桌面](overview-layout-desktop.jpg)、[評核總覽手機](overview-layout-mobile.jpg)。
+- 畫面證據（commit `4207a64`，已自 repo 移除，可用 `git show 4207a64:docs/validation/v10/<名稱>.jpg` 取回）：`users-fields-desktop.jpg`、`profile-layout-desktop.jpg`、`cycles-layout-desktop.jpg`、`overview-layout-desktop.jpg`、`overview-layout-mobile.jpg`。
