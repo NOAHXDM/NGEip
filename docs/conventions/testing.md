@@ -1,0 +1,41 @@
+---
+title: 測試要求
+type: convention
+status: active
+updated: 2026-12-12
+related:
+  - karma.conf.js
+  - karma.evaluation-integration.conf.cjs
+  - karma.journey-integration.conf.cjs
+  - .github/workflows/ci.yml
+---
+
+# 測試要求
+
+- 所有 business logic 必須同時具備：
+  - 單元測試：驗證規則、轉換、邊界條件
+  - 整合測試：驗證 Angular 與 Firebase 的整合、授權與資料流
+- 若既有 Angular schematics 設定會略過測試檔產生，開發者仍必須手動補齊測試
+- 功能未完成測試前，不應視為可合併或可交付
+
+## CI
+
+PR 與 `main` push 會依序執行（見 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)）：
+
+1. 文件檢查（`npm run test:docs-check`、`npm run docs:check`）
+2. TypeScript spec typecheck
+3. Cloud Functions build 與單元測試（`npm run functions:test`）
+4. JSM 週報交易與 Rules（`npm run test:jsm-weekly`）、部署 IAM 設定（`npm run test:jsm-weekly-deployment`）
+5. headless Karma（`npm test -- --watch=false`）與 production build
+6. 使用者歷程 Rules 與整合測試（`npm run test:journey-rules`、`npm run test:journey-integration`）
+7. 附件孤兒稽核與附件 Rules（`npm run test:attachment-audit`、`npm run test:attachment-rules`）
+8. 使用者註冊 Rules（`npm run test:users-rules`）、出勤 Rules（`npm run test:attendance-rules`）
+9. 評量考核整合測試（`npm run test:evaluation-integration`）
+
+若本機 Firebase CLI 遇到 Hosting web framework 設定，需使用支援 `FIREBASE_CLI_EXPERIMENTS=webframeworks` 的 Firebase CLI 版本。
+
+## Emulator 整合測試注意事項
+
+`npm run test:evaluation-integration` 以隔離 demo project 執行評鑑 Rules 與 US1–US4；一般 `npm test -- --watch=false` 仍略過這些 emulator 案例。
+附件的兩份 Karma rules spec 保留為契約參考，實際權限矩陣由 `npm run test:attachment-rules` 執行（含 Firestore／Storage、覆寫與清理佇列）。
+Karma 使用預設 sourcemap；若遇到瀏覽器載入逾時，可用 `--source-map=false` 作為診斷對照，不能以此取代原因調查。

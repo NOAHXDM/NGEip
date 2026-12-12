@@ -1,3 +1,10 @@
+---
+title: "#43 發布驗收（v4.7.6，ac37538）"
+type: validation
+status: shipped
+updated: 2026-12-04
+---
+
 # #43 發布驗收（v4.7.6，ac37538）
 
 ## 路由檔案下載量

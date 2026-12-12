@@ -6,6 +6,8 @@
   ],
   "scripts": {
     "generate:messaging-sw": "node tools/generate-firebase-messaging-sw.mjs",
+    "docs:check": "node tools/docs-check.mjs",
+    "test:docs-check": "node --test tools/docs-check.test.mjs",
     "prestart": "npm run functions:build",
     "prebuild": "npm run generate:messaging-sw",
     "prewatch": "npm run generate:messaging-sw",

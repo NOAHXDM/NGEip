@@ -55,8 +55,6 @@ Thumbs.db
 # Temp
 .env
 tools/eipImages.json
-tools/data/salary-summary.json
-tools/data/salary-adjustments.json
 
 # Firestore backup
 firestore-backup/
