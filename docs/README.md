@@ -10,7 +10,7 @@ updated: 2026-12-12
 NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡找到正確位置。
 撰寫與存放規範見 [文件撰寫規範](conventions/documentation.md)。
 
-> 過渡期：文件正分階段整理。下表列出**目前實際路徑**；規格（`specs/`）與技術計畫（`docs/plans/`）之後會分別搬到 `docs/specs/` 與 `docs/decisions/`，搬移時會同步更新本索引。
+> 過渡期：README 的功能說明段落之後會拆到 `docs/features/`，搬移時會同步更新本索引。
 
 ## 規範
 
@@ -42,20 +42,20 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 | 編號 | 功能 | 路徑 |
 | --- | --- | --- |
 | 001 | 缺號（無規格文件） | — |
-| 002 | 評量考核系統 | [specs/002-peer-evaluation](../specs/002-peer-evaluation/spec.md) |
-| 003 | 使用者頭像改用 Firebase Storage | [specs/003-cloudinary-to-storage](../specs/003-cloudinary-to-storage/spec.md) |
-| 004 | Training + AI Tool 共用補助池 | [specs/004-training-ai-shared-pool](../specs/004-training-ai-shared-pool/spec.md) |
-| 005 | 申請附件管理 | [specs/005-request-attachments](../specs/005-request-attachments/spec.md) |
-| 006 | 使用者歷程時間軸 | [specs/006-user-journey-timeline](../specs/006-user-journey-timeline/spec.md) |
-| 007 | Attendance 更新與審核權限 | [specs/007-attendance-permission-hardening](../specs/007-attendance-permission-hardening/spec.md) |
-| 008 | 瀏覽器推播通知 | [specs/008-web-push-notifications](../specs/008-web-push-notifications/spec.md) |
+| 002 | 評量考核系統 | [002-peer-evaluation](specs/002-peer-evaluation/spec.md) |
+| 003 | 使用者頭像改用 Firebase Storage | [003-cloudinary-to-storage](specs/003-cloudinary-to-storage/spec.md) |
+| 004 | Training + AI Tool 共用補助池 | [004-training-ai-shared-pool](specs/004-training-ai-shared-pool/spec.md) |
+| 005 | 申請附件管理 | [005-request-attachments](specs/005-request-attachments/spec.md) |
+| 006 | 使用者歷程時間軸 | [006-user-journey-timeline](specs/006-user-journey-timeline/spec.md) |
+| 007 | Attendance 更新與審核權限 | [007-attendance-permission-hardening](specs/007-attendance-permission-hardening/spec.md) |
+| 008 | 瀏覽器推播通知 | [008-web-push-notifications](specs/008-web-push-notifications/spec.md) |
 | 009 | 缺號（筆電分期分頁未留下規格文件；功能說明見 README「筆電補助分期追蹤」） | — |
-| 010 | 出勤申請代理人代改 | [specs/010-attendance-proxy-editing](../specs/010-attendance-proxy-editing/spec.md) |
-| 011 | JSM 留言同步 Google Docs 純文字至描述 | [specs/011-jsm-google-doc-description](../specs/011-jsm-google-doc-description/spec.md) |
-| 012 | 缺號 | — |
-| 013 | JSM 每週已完成工單報表 | [specs/013-jsm-weekly-report](../specs/013-jsm-weekly-report/spec.md) |
-| 014 | 加班通報人與核准權限 | [specs/014-overtime-callout-approval](../specs/014-overtime-callout-approval/spec.md) |
-| 015 | 每月值班／On-call | [specs/015-monthly-duty-roster](../specs/015-monthly-duty-roster/spec.md) |
+| 010 | 出勤申請代理人代改 | [010-attendance-proxy-editing](specs/010-attendance-proxy-editing/spec.md) |
+| 011 | JSM 留言同步 Google Docs 純文字至描述 | [011-jsm-google-doc-description](specs/011-jsm-google-doc-description/spec.md) |
+| 012 | 已移除：Telegram Web Clip webhook（功能於 06690f5 移除，規格可從 git 歷史查閱） | — |
+| 013 | JSM 每週已完成工單報表 | [013-jsm-weekly-report](specs/013-jsm-weekly-report/spec.md) |
+| 014 | 加班通報人與核准權限 | [014-overtime-callout-approval](specs/014-overtime-callout-approval/spec.md) |
+| 015 | 每月值班／On-call | [015-monthly-duty-roster](specs/015-monthly-duty-roster/spec.md) |
 
 ## 功能操作說明
 
@@ -65,7 +65,7 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 
 | 文件 | 用途 |
 | --- | --- |
-| [JSM 週報手動部署與操作](../specs/013-jsm-weekly-report/manual-deployment.md) | Secret 設定、政府行事曆匯入、人工補跑 |
+| [JSM 週報手動部署與操作](runbooks/jsm-weekly-report.md) | Secret 設定、政府行事曆匯入、人工補跑 |
 | [README「一次性資料腳本」](../README.md#一次性資料腳本) | 薪資統計、薪資調整等一次性腳本 |
 | [README「部署」](../README.md#部署) | 部署前檢查清單 |
 
@@ -73,9 +73,9 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 
 | 文件 | 用途 |
 | --- | --- |
-| [AngularFire 21 升級計畫](plans/2026-11-06-angularfire-21-upgrade.md) | 版本決策、升級步驟 |
-| [AngularFire 21 審查紀錄](plans/2026-11-07-angularfire-21-review.md) | 審查與獨立驗證 |
-| [AngularFire 21 實作驗證](plans/2026-11-07-angularfire-21-validation.md) | 實作後驗證結果 |
+| [AngularFire 21 升級計畫](decisions/0001-angularfire-21/upgrade.md) | 版本決策、升級步驟 |
+| [AngularFire 21 審查紀錄](decisions/0001-angularfire-21/review.md) | 審查與獨立驗證 |
+| [AngularFire 21 實作驗證](decisions/0001-angularfire-21/validation.md) | 實作後驗證結果 |
 
 ## 驗收紀錄
 

@@ -8,7 +8,7 @@ Angular 21.2.26；CLI/build-angular 21.2.29；AngularFire 21.0.0；Firebase 12.1
 
 已執行 Angular/core/CLI/AngularFire 與 Material schematics。AngularFire 自動新增 firebase ^12.18.0；未發現需要改寫的 Vertex AI。CLI 移除冗餘 tsconfig lib（仍由 ES2022 target 提供預設 lib）。保留 Zone.js 與 Karma。
 
-`npm ci` 不加 legacy-peer-deps/force 已通過。`npm ls` 無 invalid peer；Firebase 12.19.0 共用同一安裝。版本輸出見 [依賴樹](../validation/angularfire-21-dependencies.txt)。Functions 仍使用 firebase-admin 14.3.0、firebase-functions 7.3.2、獨立 TypeScript 5.8.3，與升級前相同。
+`npm ci` 不加 legacy-peer-deps/force 已通過。`npm ls` 無 invalid peer；Firebase 12.19.0 共用同一安裝。版本輸出見 [依賴樹](../../validation/angularfire-21-dependencies.txt)。Functions 仍使用 firebase-admin 14.3.0、firebase-functions 7.3.2、獨立 TypeScript 5.8.3，與升級前相同。
 
 ## 已執行
 
@@ -31,7 +31,7 @@ Angular 21.2.26；CLI/build-angular 21.2.29；AngularFire 21.0.0；Firebase 12.1
 
 第一次 sandbox production build 非正常退出；取得完整執行環境後 production/development 皆通過。Karma 曾在 sourcemap 開啟時於案例開始前斷線，原先以關閉 sourcemap 暫解；審查後重跑未重現，已恢復預設 sourcemap，詳見下方診斷紀錄。
 
-評鑑測試先前全部 xdescribe，且使用 browser 不支援的 Node require。現改為 opt-in runner、fetch Rules、demo project，以及每案例 cleanup，避免累積連線造成逾時。原測試「非管理者不能修改完成計數」與既有 specs/002-peer-evaluation/plan.md 的完成計數例外衝突，改為驗證不能修改 totalAssignments，沒有改變 Rules。
+評鑑測試先前全部 xdescribe，且使用 browser 不支援的 Node require。現改為 opt-in runner、fetch Rules、demo project，以及每案例 cleanup，避免累積連線造成逾時。原測試「非管理者不能修改完成計數」與既有 docs/specs/002-peer-evaluation/plan.md 的完成計數例外衝突，改為驗證不能修改 totalAssignments，沒有改變 Rules。
 
 ## 已核准的 Rules 修正
 
@@ -71,7 +71,7 @@ Claude 審查記錄的 baseline estimated transfer 為 512.69 kB；上表是本�
 | @angular/fire | 5,922 | 5,958 | +36 |
 | @ng-matero/extensions | 114,914 | 114,683 | −231 |
 
-完整結果見 [模組比較 JSON](../validation/angularfire-21-bundle-comparison.json)。可重現命令：
+完整結果見 [模組比較 JSON](../../validation/angularfire-21-bundle-comparison.json)。可重現命令：
 
 ```sh
 node tools/analyze-initial-bundle.mjs <baseline-stats.json> <upgrade-stats.json>

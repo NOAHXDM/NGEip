@@ -1,7 +1,7 @@
 # 實作計畫：評量考核系統
 
 **分支**：`002-peer-evaluation` | **日期**：2026-03-17 | **規格**：[spec.md](./spec.md)  
-**輸入**：來自 `/specs/002-peer-evaluation/spec.md` 的功能規格
+**輸入**：來自 `docs/specs/002-peer-evaluation/spec.md` 的功能規格
 
 **注意**：所有內容 MUST 以繁體中文（zh-TW）撰寫，且技術實作與決策必須記錄於本檔，不得回寫到 spec.md。
 
@@ -46,7 +46,7 @@
 ### 文件（本功能）
 
 ```text
-specs/002-peer-evaluation/
+docs/specs/002-peer-evaluation/
 ├── spec.md            # 功能規格（產品需求、情境、驗收）
 ├── plan.md            # 本檔（技術實作與決策）
 ├── research.md        # 研究紀錄（圖表方案、Z-score 演算法、匿名性設計）

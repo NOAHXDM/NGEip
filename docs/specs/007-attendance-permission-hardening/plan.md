@@ -1,14 +1,14 @@
 # 實作計畫：attendance 更新與審核權限
 
 **功能分支**：`security/022-attendance-update-permission`
-**對應規格**：`specs/007-attendance-permission-hardening/spec.md`
+**對應規格**：`docs/specs/007-attendance-permission-hardening/spec.md`
 **來源**：GitHub issue #22、GitHub issue #34
 
 > 憲章要求：本文件記錄技術實作、Firestore 結構、安全規則、相容性與測試策略；產品需求與驗收標準請見 spec.md。
 
 ## 文件版本與後續實作
 
-本文保留 issue #22／#34 當時的實作計畫；以下 `attendanceOwnerEditable()` 與規則片段為歷史設計，不是目前可直接套用的 Rules。issue #38 已將其擴充為 `attendanceContentEditable()`，允許 pending 代理人編輯內容，但禁止改派代理人、變更申請人與附件。目前規則請對照 [010 實作計畫](../010-attendance-proxy-editing/plan.md) 與 [firestore.rules](../../firestore.rules)。
+本文保留 issue #22／#34 當時的實作計畫；以下 `attendanceOwnerEditable()` 與規則片段為歷史設計，不是目前可直接套用的 Rules。issue #38 已將其擴充為 `attendanceContentEditable()`，允許 pending 代理人編輯內容，但禁止改派代理人、變更申請人與附件。目前規則請對照 [010 實作計畫](../010-attendance-proxy-editing/plan.md) 與 [firestore.rules](../../../firestore.rules)。
 
 目前 Admin 的資料更新權限不受申請狀態限制，也不受一般登入者的 status 單欄位限制；清單介面則只在 pending 提供編輯入口。日期先後與時數驗證的實際範圍見 [010 跨欄位驗證與時數驗證現況](../010-attendance-proxy-editing/plan.md#跨欄位驗證)。
 

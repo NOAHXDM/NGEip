@@ -102,7 +102,7 @@ VAPID public key 保留於 environment，因其屬 Messaging 訂閱參數而非 
 ## 專案結構
 
 ```text
-specs/008-web-push-notifications/
+docs/specs/008-web-push-notifications/
 ├── spec.md
 ├── plan.md
 └── tasks.md

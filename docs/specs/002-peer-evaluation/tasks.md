@@ -1,7 +1,7 @@
 # 任務清單：評量考核系統
 
 **分支**：`002-peer-evaluation` | **日期**：2026-03-17  
-**輸入**：`specs/002-peer-evaluation/` 的 spec.md、plan.md、data-model.md、contracts/、research.md、quickstart.md
+**輸入**：`docs/specs/002-peer-evaluation/` 的 spec.md、plan.md、data-model.md、contracts/、research.md、quickstart.md
 
 **測試要求**：Karma/Jasmine 單元測試（business logic）+ Firebase Emulator 整合測試（Security Rules 匿名性）為交付門檻（憲章要求）。
 
@@ -149,7 +149,7 @@
 - [X] T045 [P] 更新 `EvaluationFormService` 單元測試於 `src/app/evaluation/services/evaluation-form.service.spec.ts`，補充覆蓋：submitForm batch.set 快照資料含 rawAttributes（與 attributes 相同值）及 rawTotalScore（六大屬性加總）
 - [X] T046 更新 `AttributeReportComponent` 於 `src/app/evaluation/pages/attribute-report/attribute-report.component.ts`，新增 `showRawScores` signal、`hasRawData` / `displayAttributes` / `displayTotalScore` computed 屬性；在模板加入切換開關（MatSlideToggle）讓使用者在 Z-score 分數與加總平均分數之間切換；雷達圖、資訊卡（總分）與歷史趨勢圖皆回應切換；當 `rawAttributes` 缺失時顯示提示文字代替空白
 - [X] T047 更新 `EvaluationOverviewAdminComponent` 於 `src/app/evaluation/pages/evaluation-overview-admin/evaluation-overview-admin.component.ts`，新增 `showRawScores` signal 與切換開關、`getDisplayTotalScore()` / `getDisplayAttrValue()` 顯示輔助方法、排名排序依當前切換狀態使用 `rawTotalScore` 或 `totalScore`；新增「重新結算加總平均分數」按鈕（調用 `recalculateRawScores()`，操作期間顯示 `isRecalculating` 狀態）
-- [X] T048 [P] 更新規格文件：`specs/002-peer-evaluation/data-model.md`（userAttributeSnapshot 新增 rawAttributes/rawTotalScore 欄位定義）、`spec.md`（新增 FR-022/FR-023/FR-024/FR-025）、`contracts/angular-interfaces.md`（同步 UserAttributeSnapshot 介面、ZScoreCalculatorService 新增 computeRawAttributeScores、EvaluationCycleService 新增 recalculateRawScores）
+- [X] T048 [P] 更新規格文件：`docs/specs/002-peer-evaluation/data-model.md`（userAttributeSnapshot 新增 rawAttributes/rawTotalScore 欄位定義）、`spec.md`（新增 FR-022/FR-023/FR-024/FR-025）、`contracts/angular-interfaces.md`（同步 UserAttributeSnapshot 介面、ZScoreCalculatorService 新增 computeRawAttributeScores、EvaluationCycleService 新增 recalculateRawScores）
 
 ---
 
@@ -163,7 +163,7 @@
 - [X] T052 [US1] 更新 `src/app/evaluation/services/evaluation-assignment.service.ts` 的寫入流程，新增 `saveRandomAssignmentPreview()` 或調整 `createAssignments()`，於 Firestore transaction 內以確定性 key 檢查既有文件，只建立實際新增指派，且應提交總數僅依實際新增數遞增，避免並發重複儲存造成完成率統計失真
 - [X] T053 [P] [US1] 更新 `src/app/evaluation/testing/us1-integration.spec.ts`，新增隨機快選儲存整合測試：正式儲存後評核者可看到待辦；重複儲存不重複增加應提交總數；既有 completed 指派不被刪除、覆寫或替換；completed 超過目標人數時不新增補派；completed 評核者為管理員或已離職者時仍保留且計入
 - [X] T054 [US1] 更新 `src/app/evaluation/pages/evaluation-cycles-admin/assignment-management-dialog.component.ts`，新增「隨機快選」、「重新隨機」、「確認儲存」流程；預覽清單可依受評者顯示評核者、鎖定 completed 指派、刪除或更換未鎖定評核者，並在候選不足時顯示明確提示
-- [X] T055 [P] [US1] 更新 `README.md` 或 `specs/002-peer-evaluation/quickstart.md`，補充管理者使用隨機快選的手動驗證流程：0/1 人、2 人、多人同職稱與缺職稱、既有 completed 指派保護、重複儲存不污染完成率
+- [X] T055 [P] [US1] 更新 `README.md` 或 `docs/specs/002-peer-evaluation/quickstart.md`，補充管理者使用隨機快選的手動驗證流程：0/1 人、2 人、多人同職稱與缺職稱、既有 completed 指派保護、重複儲存不污染完成率
 - [X] T056 [US1] 執行 `npm test -- --watch=false` 與 `npm run build`，確認隨機快選演算法、服務寫入流程與 Angular 編譯均通過
 
 ---
@@ -172,7 +172,7 @@
 
 **目的**：讓管理者可從介面設定受評採樣人數與同職稱最大數，並可在隨機快選預覽中移除整位受評者 row，確認儲存時只寫入仍保留的非鎖定指派。
 
-- [X] T057 [P] [US1] 更新 `specs/002-peer-evaluation/spec.md`、`plan.md`、`contracts/angular-interfaces.md`、`quickstart.md` 與 `README.md`，定義受評採樣人數、同職稱最大數與移除受評者 row 的規格與驗收。
+- [X] T057 [P] [US1] 更新 `docs/specs/002-peer-evaluation/spec.md`、`plan.md`、`contracts/angular-interfaces.md`、`quickstart.md` 與 `README.md`，定義受評採樣人數、同職稱最大數與移除受評者 row 的規格與驗收。
 - [X] T058 [P] [US1] 更新 `src/app/evaluation/services/evaluation-assignment.service.spec.ts`，新增隨機快選 options 測試：預設受評採樣人數 10、自訂受評採樣人數、同職稱最大數限制、自動同職稱最大數、缺 `jobTitle` 同職稱上限為 0。
 - [X] T059 [P] [US1] 新增 `src/app/evaluation/pages/evaluation-cycles-admin/assignment-management-dialog.component.spec.ts`，先以 contract spec 鎖定預覽 row 移除方法；後續實作時再補齊介面預設值、點擊「隨機快選／重新隨機」傳入 options、移除受評者 row 後 preview rows 與 evaluatorLoads 重新計算的渲染測試。
 - [X] T060 [US1] 更新 `src/app/evaluation/models/evaluation.models.ts`，新增 `RandomAssignmentOptions`，並於 `RandomAssignmentPreviewRow` 補上 `sameJobTitleMax`。

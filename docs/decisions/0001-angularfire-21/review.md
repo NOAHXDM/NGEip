@@ -2,7 +2,7 @@
 
 日期：2026-11-07。審查者：Claude。對象：分支 `codex/angularfire-21-upgrade`（`a2580a1..5f56633`，共 4 個實作 commit）。
 
-本文件記錄對 Codex 實作結果的獨立審查與重跑驗證，並列出交由 Codex 處理的建議事項。本文件不代表已部署，也不取代 [實作驗證紀錄](2026-11-07-angularfire-21-validation.md)。
+本文件記錄對 Codex 實作結果的獨立審查與重跑驗證，並列出交由 Codex 處理的建議事項。本文件不代表已部署，也不取代 [實作驗證紀錄](validation.md)。
 
 ## 1. 審查範圍
 
@@ -74,7 +74,7 @@ CHANGELOG 目前寫「修正未被指派仍可替他人建立表單的 Rules 缺
 - **方案 B**：使用 `getAfter()` 要求同一 batch 內指派由 `pending` 轉為 `completed` 且記錄此表單 ID，並收斂指派 update 只允許該轉換。
 - **方案 C**：本分支不處理，於 CHANGELOG／驗證紀錄明列「重複提交與 create 截止日檢查為已知缺口」，另開工作。
 
-無論選擇何者，`firestore.rules` 與 `specs/002-peer-evaluation/contracts/firestore-rules-contract.md` 必須同步。
+無論選擇何者，`firestore.rules` 與 `docs/specs/002-peer-evaluation/contracts/firestore-rules-contract.md` 必須同步。
 
 ### 3.3 [P3] Commit 訊息不符合專案慣例
 
@@ -143,7 +143,7 @@ Codex 完成上述項目後，由審查者重新執行第 2 節驗證指令並�
 | `76ba2d8` | `743eafb`, `f7d2567`, `20e0d32` |
 | `5f56633` | `a13f843` |
 
-完整分析與未完成的人工發布門檻見 [實作驗證紀錄](2026-11-07-angularfire-21-validation.md)。尚未 push、建立 PR 或部署；本文件第 4 節仍維持未驗證。
+完整分析與未完成的人工發布門檻見 [實作驗證紀錄](validation.md)。尚未 push、建立 PR 或部署；本文件第 4 節仍維持未驗證。
 
 ## 7. 複審結果（Claude，2026-11-07）
 

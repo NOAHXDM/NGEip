@@ -1,6 +1,6 @@
 # 任務清單：申請附件管理
 
-**輸入**：來自 `/specs/005-request-attachments/` 的設計文件
+**輸入**：來自 `docs/specs/005-request-attachments/` 的設計文件
 **前置條件**：plan.md、spec.md、research.md、data-model.md、contracts/、quickstart.md
 
 **測試要求**：本功能涉及檔案驗證、權限、跨 Firestore／Storage 工作流與補償邏輯；所有故事 MUST 先建立失敗測試，再完成實作，並同時具備單元／元件測試與 Emulator 整合／Rules 測試。
@@ -18,7 +18,7 @@
 **目的**：建立附件功能目錄、測試位置與既有流程基線。
 
 - [X] T001 建立共用附件元件與測試目錄骨架於 `src/app/attachments/`、`src/app/attachments/testing/` 及 `src/app/utils/`
-- [X] T002 [P] 記錄 attendance、subsidy、audit trail 與既有 Storage API 的回歸基線於 `specs/005-request-attachments/quickstart.md`
+- [X] T002 [P] 記錄 attendance、subsidy、audit trail 與既有 Storage API 的回歸基線於 `docs/specs/005-request-attachments/quickstart.md`
 - [X] T003 [P] 建立附件測試檔案工廠與 PDF/JPEG/PNG/WebP magic-byte fixtures 於 `src/app/attachments/testing/attachment-test-files.ts`
 
 ---
@@ -38,7 +38,7 @@
 - [X] T010 [P] 先建立 parent request、upload session、cleanup queue 與 audit trail 的 Firestore Rules 契約測試於 `src/app/attachments/testing/firestore-rules.spec.ts`
 - [X] T011 [P] 先建立 signed-in get、list deny、session create、MIME/size、overwrite deny 與 queue delete 的 Storage Rules 契約測試於 `src/app/attachments/testing/storage-rules.spec.ts`
 - [X] T012 實作 attachment 欄位的 owner-pending/admin 邊界、治理集合與 audit 不可竄改規則於 `firestore.rules`，並維持 attendance 既有非附件業務權限但全面要求 authenticated
-- [X] T013 實作 `request-attachments/{kind}/{requestId}/{sessionId}/{attachmentId}` 邊界且保留 avatars 規則於 `storage.rules`，並依 `specs/005-request-attachments/contracts/storage-cors-contract.md` 新增 `storage.cors.json`
+- [X] T013 實作 `request-attachments/{kind}/{requestId}/{sessionId}/{attachmentId}` 邊界且保留 avatars 規則於 `storage.rules`，並依 `docs/specs/005-request-attachments/contracts/storage-cors-contract.md` 新增 `storage.cors.json`
 - [X] T014 建立 AttachmentService 的 SDK seam、錯誤分類與共用 session/queue reference helpers 於 `src/app/services/attachment.service.ts`
 
 **Checkpoint**：驗證 utility、Storage primitive 與兩套 Rules 測試通過後，四個使用者故事可開始開發。
@@ -66,7 +66,7 @@
 - [X] T022 [US1] 實作共用選檔清單、數量顯示、待上傳移除與錯誤呈現於 `src/app/attachments/attachment-list.component.ts`、`src/app/attachments/attachment-list.component.html` 及 `src/app/attachments/attachment-list.component.scss`
 - [X] T023 [P] [US1] 將附件清單與全有或全無儲存狀態整合至 `src/app/attendance/attendance.component.ts` 及 `src/app/attendance/attendance.component.html`
 - [X] T024 [P] [US1] 將附件清單與全有或全無儲存狀態整合至 `src/app/subsidy/subsidy-application/subsidy-application.component.ts` 及 `src/app/subsidy/subsidy-application/subsidy-application.component.html`
-- [X] T025 [US1] 執行並修正 US1 單元與整合測試，將驗證結果補入 `specs/005-request-attachments/quickstart.md`
+- [X] T025 [US1] 執行並修正 US1 單元與整合測試，將驗證結果補入 `docs/specs/005-request-attachments/quickstart.md`
 
 **Checkpoint**：US1 可獨立展示新增申請、選填附件、整批失敗復原與零附件回歸。
 
@@ -90,7 +90,7 @@
 - [X] T030 [US2] 實作 AttachmentService 正式 Blob 與 pending File 預覽來源、固定錯誤分類於 `src/app/services/attachment.service.ts`
 - [X] T031 [US2] 實作圖片/PDF 預覽、載入/重試/fallback 與 Object URL 清理於 `src/app/attachments/attachment-preview-dialog.component.ts`、`src/app/attachments/attachment-preview-dialog.component.html` 及 `src/app/attachments/attachment-preview-dialog.component.scss`
 - [X] T032 [US2] 將唯讀 attachment-list 與 preview dialog 整合至 `src/app/attendance/attendance-status-change/`、`src/app/subsidy/subsidy-status-change/` 及兩個新增／編輯表單，且不新增 attendance/subsidy 列表的獨立附件入口
-- [X] T033 [US2] 執行並修正 US2 元件與 authenticated/unauthenticated Storage 測試，將瀏覽器 fallback 結果補入 `specs/005-request-attachments/quickstart.md`
+- [X] T033 [US2] 執行並修正 US2 元件與 authenticated/unauthenticated Storage 測試，將瀏覽器 fallback 結果補入 `docs/specs/005-request-attachments/quickstart.md`
 
 **Checkpoint**：US2 可不依賴附件編輯功能，獨立展示登入者跨申請預覽與未登入拒絕。
 
@@ -118,7 +118,7 @@
 - [X] T042 [P] [US3] 將 SubsidyService.update 改為附件 transaction、updatedAt 與新增/刪除 audit 同步提交於 `src/app/services/subsidy.service.ts`
 - [X] T043 [P] [US3] 實作 attendance 的 canManage 判斷、標記刪除、暫時第六檔、衝突重載與儲存鎖定於 `src/app/attendance/attendance.component.ts` 及 `src/app/attendance/attendance.component.html`
 - [X] T044 [P] [US3] 實作 subsidy 既有表單內的 canManage 判斷、標記刪除、暫時第六檔、衝突重載與儲存鎖定於 `src/app/subsidy/subsidy-application/subsidy-application.component.ts` 及 `src/app/subsidy/subsidy-application/subsidy-application.component.html`，不新增 subsidy-list 任意狀態編輯入口
-- [X] T045 [US3] 執行並修正 US3 權限、並行與補償測試，將 owner/admin 三狀態矩陣結果補入 `specs/005-request-attachments/quickstart.md`
+- [X] T045 [US3] 執行並修正 US3 權限、並行與補償測試，將 owner/admin 三狀態矩陣結果補入 `docs/specs/005-request-attachments/quickstart.md`
 
 **Checkpoint**：US3 可獨立展示安全替換、admin 代辦、狀態權限與所有失敗分支。
 
@@ -142,8 +142,8 @@
 - [X] T050 [P] [US4] 將附件 audit 轉為可讀繁體中文內容並相容既有 action 值於 `src/app/attendance/attendance-history/attendance-history.component.ts`、`src/app/attendance/attendance-history/attendance-history.component.html`、`src/app/subsidy/subsidy-history/subsidy-history.component.ts` 及 `src/app/subsidy/subsidy-history/subsidy-history.component.html`
 - [X] T051 [US4] 實作預設 dry-run 的三方 reference 比對、stale session、pending cleanup、真正 orphan 與 broken reference 報告於 `tools/request-attachment-orphan-audit.js`
 - [X] T052 [US4] 實作顯式 `--delete-orphans`、`--process-cleanup`、逐筆結果與可重跑保護於 `tools/request-attachment-orphan-audit.js`
-- [X] T053 [US4] 新增可重現的 audit 測試命令與 Admin SDK 工具說明於 `package.json` 及 `specs/005-request-attachments/quickstart.md`
-- [X] T054 [US4] 執行並修正 US4 audit/history/tool 測試，將 dry-run 基線與真正孤兒數記錄於 `specs/005-request-attachments/quickstart.md`
+- [X] T053 [US4] 新增可重現的 audit 測試命令與 Admin SDK 工具說明於 `package.json` 及 `docs/specs/005-request-attachments/quickstart.md`
+- [X] T054 [US4] 執行並修正 US4 audit/history/tool 測試，將 dry-run 基線與真正孤兒數記錄於 `docs/specs/005-request-attachments/quickstart.md`
 
 **Checkpoint**：四個故事皆可獨立運作，任一保留檔案均可追溯至 parent、session 或 queue。
 
@@ -155,10 +155,10 @@
 
 - [X] T055 [P] 執行完整 Firestore/Storage Rules 測試並確認 avatars 規則無回歸，修正結果於 `firestore.rules`、`storage.rules` 及 `src/app/attachments/testing/`
 - [X] T056 [P] 驗證鍵盤操作、focus、螢幕閱讀器標籤、長檔名截斷與行動版 dialog 版面於 `src/app/attachments/attachment-list.component.html`、`src/app/attachments/attachment-preview-dialog.component.html` 及其 SCSS
-- [X] T057 依 `specs/005-request-attachments/contracts/storage-cors-contract.md` 套用 `storage.cors.json` 至 production bucket，從 Hosting origin 驗證 getBlob/CORS，並記錄列表零額外 query、3 MiB 上限、private cache 與治理寫入成本於 `specs/005-request-attachments/quickstart.md`
+- [X] T057 依 `docs/specs/005-request-attachments/contracts/storage-cors-contract.md` 套用 `storage.cors.json` 至 production bucket，從 Hosting origin 驗證 getBlob/CORS，並記錄列表零額外 query、3 MiB 上限、private cache 與治理寫入成本於 `docs/specs/005-request-attachments/quickstart.md`
 - [X] T058 [P] 更新功能交付摘要、權限與附件限制於 `CHANGELOG.md` 及必要的 `README.md`
-- [X] T059 依 `specs/005-request-attachments/quickstart.md` 完成 attendance/subsidy、owner/admin、四種格式、五檔替換與失敗案例手動 smoke test，確認未新增列表附件入口或 subsidy-list 任意狀態編輯入口
-- [X] T060 執行 `npm test -- --watch=false`、`npm run build` 與 orphan audit dry-run，將最終結果及任何已知限制補入 `specs/005-request-attachments/quickstart.md`
+- [X] T059 依 `docs/specs/005-request-attachments/quickstart.md` 完成 attendance/subsidy、owner/admin、四種格式、五檔替換與失敗案例手動 smoke test，確認未新增列表附件入口或 subsidy-list 任意狀態編輯入口
+- [X] T060 執行 `npm test -- --watch=false`、`npm run build` 與 orphan audit dry-run，將最終結果及任何已知限制補入 `docs/specs/005-request-attachments/quickstart.md`
 
 ---
 

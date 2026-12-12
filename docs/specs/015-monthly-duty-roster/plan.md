@@ -249,7 +249,7 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
 
 ## 部署與人工處理
 
-- 本目錄的 `design.html` 僅供本機審閱，範例姓名均為隨機產生。正式 Hosting 發布目錄為 `dist/angular-eip/browser`；Angular 從 `public/` 複製靜態資產，設計稿留在 `specs/`，不隨 Hosting 部署。本機離線時外部 Material Icons 字型可能無法顯示；正式 /Duty 共用 src/index.html 已載入的字型，不另加外部資源。
+- 本目錄的 `design.html` 僅供本機審閱，範例姓名均為隨機產生。正式 Hosting 發布目錄為 `dist/angular-eip/browser`；Angular 從 `public/` 複製靜態資產，設計稿留在 `docs/specs/`，不隨 Hosting 部署。本機離線時外部 Material Icons 字型可能無法顯示；正式 /Duty 共用 src/index.html 已載入的字型，不另加外部資源。
 
 - 第一個實作步驟為來源存取 spike（本文件 PR 合併後、實作 PR 開工前完成）：在 dev 專案部署一支暫時 Function，以 gviz 抓 `2026/12_班表`、以 runtime service account 讀 DM 日曆，確認整月日期列與事件可解析；同一 dev runtime 連續兩次成功且筆數與選定月份來源相符才採用 gviz。任一次 gviz 失敗或數量不符即改測 Sheets API；Calendar 授權失敗則修正分享後重測。兩個來源均通過才開始實作；結果以小 PR 記錄回本文件「風險與備案」，記錄採用的來源讀取方式與實測筆數。
 

@@ -29,7 +29,7 @@ CI 已加入兩組週報相關測試；此處結果為本機執行，不代表�
 - Jira 搜尋索引延遲及非 snapshot 查詢仍是已揭露限制；補跑保留期間，但不保證還原當時的工單內容與狀態。
 - Telegram 結果不明時必須先人工核對，不保證跨外部 API 的 exactly-once delivery。
 
-操作與驗證步驟見 [手動部署文件](manual-deployment.md)。
+操作與驗證步驟見 [手動部署文件](../../runbooks/jsm-weekly-report.md)。
 
 ## 2026-09-06：個人有範圍權杖決策同步
 

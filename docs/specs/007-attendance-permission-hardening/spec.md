@@ -92,4 +92,4 @@ issue #34 進一步確認產品語意：一般 `user` 角色可審核所有人�
 
 - GitHub issue #22
 - GitHub issue #34
-- 關聯：PR #19、PR #21、specs/005-request-attachments/plan.md。
+- 關聯：PR #19、PR #21、docs/specs/005-request-attachments/plan.md。

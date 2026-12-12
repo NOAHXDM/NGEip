@@ -1,12 +1,12 @@
 # 任務清單：Training + AI Tool 共用補助池
 
-**輸入**：`specs/004-training-ai-shared-pool/spec.md`、`specs/004-training-ai-shared-pool/plan.md`
+**輸入**：`docs/specs/004-training-ai-shared-pool/spec.md`、`docs/specs/004-training-ai-shared-pool/plan.md`
 **範圍**：將 Training 與 AI Tool 改為單一 24,000 週年制共用池，並只顯示一張共用卡片。
 
 ## Phase 1：規格與影響盤點
 
-- [x] T001 [P] 以繁體中文建立產品需求與驗收情境於 `specs/004-training-ai-shared-pool/spec.md`
-- [x] T002 [P] 記錄技術設計、Firestore 查詢、成本與測試策略於 `specs/004-training-ai-shared-pool/plan.md`
+- [x] T001 [P] 以繁體中文建立產品需求與驗收情境於 `docs/specs/004-training-ai-shared-pool/spec.md`
+- [x] T002 [P] 記錄技術設計、Firestore 查詢、成本與測試策略於 `docs/specs/004-training-ai-shared-pool/plan.md`
 - [x] T003 確認沿用 `subsidyApplications` 查詢與既有權限，不需修改 `firestore.rules`、`firestore.indexes.json` 或資料模型
 
 ## Phase 2：使用者故事 US1－單一共用額度池（P1）

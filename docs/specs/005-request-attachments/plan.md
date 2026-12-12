@@ -1,7 +1,7 @@
 # 實作計畫：申請附件管理
 
 **分支**：`005-request-attachments` | **日期**：2026-06-19 | **規格**：[spec.md](./spec.md)
-**輸入**：來自 `/specs/005-request-attachments/spec.md` 的功能規格
+**輸入**：來自 `docs/specs/005-request-attachments/spec.md` 的功能規格
 
 **注意**：所有內容 MUST 以繁體中文（zh-TW）撰寫，且技術實作與決策必須記錄於本檔，不得回寫到 spec.md。
 
@@ -39,7 +39,7 @@
 ### 文件（本功能）
 
 ```text
-specs/005-request-attachments/
+docs/specs/005-request-attachments/
 ├── spec.md
 ├── plan.md
 ├── research.md

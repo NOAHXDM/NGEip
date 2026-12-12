@@ -31,7 +31,7 @@
 | `docs/decisions/NNNN-slug/` | 跨功能技術決策 | 套件升級、架構調整等不屬於單一功能的計畫與紀錄 |
 | `docs/validation/` | 驗收紀錄 | 只放 md、json、txt |
 
-> 過渡說明：目前仍有部分文件位於舊位置（`specs/`、`docs/plans/`、README 的功能段落）。各文件的實際位置以 [`docs/README.md`](../README.md) 為準；搬移完成後本說明即移除。
+> 過渡說明：README 的功能說明段落、架構約束與一次性腳本說明仍在 `README.md`，之後會拆到 `docs/features/`、`docs/conventions/` 與 `docs/runbooks/`。各文件的實際位置以 [`docs/README.md`](../README.md) 為準；搬移完成後本說明即移除。
 
 ## 3. 功能規格（`docs/specs/NNN-slug/`）
 

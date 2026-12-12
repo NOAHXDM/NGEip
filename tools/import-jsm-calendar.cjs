@@ -1,4 +1,4 @@
-// 使用方式見 specs/013-jsm-weekly-report/manual-deployment.md；預設只驗證，不寫入。
+// 使用方式見 docs/runbooks/jsm-weekly-report.md；預設只驗證，不寫入。
 const { readFileSync } = require("node:fs");
 const { createHash } = require("node:crypto");
 const { initializeApp } = require("firebase-admin/app");

@@ -1,13 +1,13 @@
 # 任務清單：瀏覽器推播通知
 
-**輸入**：`specs/008-web-push-notifications/spec.md`、`plan.md`
+**輸入**：`docs/specs/008-web-push-notifications/spec.md`、`plan.md`
 **功能分支**：`codex/dmit-2603-web-push`
 
 ## Phase 1：治理與文件
 
 - [x] T001 修訂 `.specify/memory/constitution.md` 至 1.1.0，正式納入 Firebase Cloud Messaging。
 - [x] T002 [P] 同步 `CLAUDE.md` 與 `.specify/templates/plan-template.md` 的允許服務與檢查項目。
-- [x] T003 建立繁中 `specs/008-web-push-notifications/spec.md`、`plan.md`、`tasks.md`。
+- [x] T003 建立繁中 `docs/specs/008-web-push-notifications/spec.md`、`plan.md`、`tasks.md`。
 
 ## Phase 2：共享基礎
 

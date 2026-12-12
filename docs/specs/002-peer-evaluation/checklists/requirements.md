@@ -3,7 +3,7 @@
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-03-17
 **Updated**: 2026-03-17（依職場屬性評鑑規格 v1.2 更新）
-**Feature**: [specs/002-peer-evaluation/spec.md](../spec.md)
+**Feature**: [docs/specs/002-peer-evaluation/spec.md](../spec.md)
 
 ## Content Quality
 

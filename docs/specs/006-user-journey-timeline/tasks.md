@@ -1,6 +1,6 @@
 # 任務清單：使用者歷程時間軸
 
-**輸入**：來自 `/specs/006-user-journey-timeline/` 的 `spec.md`、`plan.md`、`research.md`、`data-model.md`、`contracts/` 與 `quickstart.md`  
+**輸入**：來自 `docs/specs/006-user-journey-timeline/` 的 `spec.md`、`plan.md`、`research.md`、`data-model.md`、`contracts/` 與 `quickstart.md`  
 **範圍**：在兩個職場屬性報告入口顯示非餐費補助與新事件的合併時間軸；所有已登入者可讀事件／附件，前端僅讓 Admin 建立、更新及刪除任意事件。issue #36 mitigation 期間，Rules 對事件建立／更新與附件 session／cleanup 暫時採 signed-in actor ownership，事件刪除仍維持 Admin-only。
 
 **測試要求**：排序、分頁、權限、Firebase 資料存取及附件補償 MUST 先建立失敗測試，再實作至通過。
@@ -12,10 +12,10 @@
 **目的**：建立 feature 結構、共用型別與測試骨架。
 
 - [x] T001 建立 `src/app/journey-timeline/components/`、`src/app/journey-timeline/dialogs/`、`src/app/journey-timeline/models/`、`src/app/journey-timeline/services/` 與 `src/app/journey-timeline/testing/` 目錄結構
-- [x] T002 [P] 依 `specs/006-user-journey-timeline/contracts/angular-interfaces.md` 在 `src/app/journey-timeline/models/journey-timeline.models.ts` 定義 `UserJourneyEvent`、`JourneyTimelineItem`、分頁狀態與 dialog 資料型別
+- [x] T002 [P] 依 `docs/specs/006-user-journey-timeline/contracts/angular-interfaces.md` 在 `src/app/journey-timeline/models/journey-timeline.models.ts` 定義 `UserJourneyEvent`、`JourneyTimelineItem`、分頁狀態與 dialog 資料型別
 - [x] T003 [P] 在 `src/app/journey-timeline/testing/journey-timeline-test-data.ts` 建立事件、補助、附件及跨頁交錯資料工廠
 - [x] T004 [P] 在 `src/app/journey-timeline/testing/emulator-setup.ts` 建立 Auth／Firestore／Storage Emulator 測試初始化與一般使用者、其他使用者、Admin 測試身份
-- [x] T005 盤點 `src/app/evaluation/pages/attribute-report/attribute-report.component.ts` 與 `src/app/evaluation/components/user-attribute-report-embed/user-attribute-report-embed.component.ts` 的 template 條件區塊，記錄時間軸必須位於考核空狀態之外的插入點於 `specs/006-user-journey-timeline/quickstart.md`
+- [x] T005 盤點 `src/app/evaluation/pages/attribute-report/attribute-report.component.ts` 與 `src/app/evaluation/components/user-attribute-report-embed/user-attribute-report-embed.component.ts` 的 template 條件區塊，記錄時間軸必須位於考核空狀態之外的插入點於 `docs/specs/006-user-journey-timeline/quickstart.md`
 
 ---
 
@@ -119,7 +119,7 @@
 - [x] T045 [US3] 在 `src/app/journey-timeline/dialogs/journey-event-dialog.component.ts` 與 `.html` 整合 `AttachmentListComponent`，支援事件附件選取、驗證、預覽、移除與替換
 - [x] T046 [US3] 在 `src/app/journey-timeline/components/user-journey-timeline.component.ts` 與 `.html` 整合 `AttachmentPreviewDialogComponent`，並加入「載入更早歷程」、partial loading、重試與 end-of-list 狀態
 - [ ] T047 [US3] 在 `src/app/services/attachment.service.spec.ts` 補上 journey-event 回歸案例，確認 request attachment 路徑、session 與 cleanup 流程未被破壞
-- [x] T048 [US3] 執行 US3 單元／整合／Storage Rules 測試，並依 `specs/006-user-journey-timeline/quickstart.md` 驗證圖片、PDF、跨頁與失敗補償
+- [x] T048 [US3] 執行 US3 單元／整合／Storage Rules 測試，並依 `docs/specs/006-user-journey-timeline/quickstart.md` 驗證圖片、PDF、跨頁與失敗補償
 
 **Checkpoint**：三個使用者故事均可獨立運作；大量歷程與附件全生命週期皆符合規格。
 
@@ -132,10 +132,10 @@
 - [ ] T049 [P] 在 `src/app/journey-timeline/components/user-journey-timeline.component.spec.ts` 與 `src/app/journey-timeline/dialogs/journey-event-dialog.component.spec.ts` 補上鍵盤操作、焦點返回、ARIA label 及窄螢幕回歸測試
 - [ ] T050 [P] 建立 `tools/journey-event-attachment-orphan-audit.js` 與 `tools/journey-event-attachment-orphan-audit.test.js`，實作事件附件 dry-run 稽核並驗證 event/session/cleanup 三類合法 reference 與真正孤兒判定
 - [ ] T051 [P] 更新 `README.md` 與 `CHANGELOG.md`，以繁體中文記錄時間軸入口、authenticated read／Admin-only CRUD 權限、附件限制、索引部署及稽核指令
-- [x] T052 在 `specs/006-user-journey-timeline/quickstart.md` 記錄實際測試指令、Emulator project、production index/rules 部署順序與 smoke test 結果
-- [ ] T053 以 100 筆混合資料執行至少 20 次冷啟動，驗證第 95 百分位首批呈現不超過 3 秒、只有兩個有界查詢、每來源每批最多 20 documents、無常駐 listener、無餐費查詢，並將量測結果記錄於 `specs/006-user-journey-timeline/quickstart.md`
-- [x] T054 執行 `npm test -- --watch=false --browsers=ChromeHeadless`、`node --test tools/journey-event-attachment-orphan-audit.test.js`、Firestore／Storage Emulator 測試與 `npm run build`，將任何環境限制及最終結果記錄於 `specs/006-user-journey-timeline/quickstart.md`
-- [ ] T055 由未熟悉功能的測試者量測含附件事件建立流程並確認不超過 2 分鐘，再依 `specs/006-user-journey-timeline/spec.md` 逐項核對 FR-001～FR-015 與 SC-001～SC-005，確認 Rules、索引、測試與繁體中文文件同步後才進入合併審查
+- [x] T052 在 `docs/specs/006-user-journey-timeline/quickstart.md` 記錄實際測試指令、Emulator project、production index/rules 部署順序與 smoke test 結果
+- [ ] T053 以 100 筆混合資料執行至少 20 次冷啟動，驗證第 95 百分位首批呈現不超過 3 秒、只有兩個有界查詢、每來源每批最多 20 documents、無常駐 listener、無餐費查詢，並將量測結果記錄於 `docs/specs/006-user-journey-timeline/quickstart.md`
+- [x] T054 執行 `npm test -- --watch=false --browsers=ChromeHeadless`、`node --test tools/journey-event-attachment-orphan-audit.test.js`、Firestore／Storage Emulator 測試與 `npm run build`，將任何環境限制及最終結果記錄於 `docs/specs/006-user-journey-timeline/quickstart.md`
+- [ ] T055 由未熟悉功能的測試者量測含附件事件建立流程並確認不超過 2 分鐘，再依 `docs/specs/006-user-journey-timeline/spec.md` 逐項核對 FR-001～FR-015 與 SC-001～SC-005，確認 Rules、索引、測試與繁體中文文件同步後才進入合併審查
 
 ---
 

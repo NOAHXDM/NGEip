@@ -96,7 +96,7 @@ Firebase Cloud Messaging 則負責經使用者同意後的非敏感瀏覽器推�
 - 非最後工作日正常回傳 HTTP 200 與 `skipped`。一般 Run now 仍受上述時間範圍限制，不能取代 `retry` 補跑。
 - 排程與人工補跑共用 IAM 入口，透過 Firestore 維護期間、防重送與送達不明的人工確認。
 - `JSM_WEEKLY_INVOKER_SERVICE_ACCOUNT` 明確指定呼叫帳號，後續部署會維持該服務層級授權；未設定則預設 private。各部署電腦／CI 均須提供，不能只在 Console 手動加入 Run Invoker。
-- Jira 採個人帳號的有範圍 API 權杖，使用 Basic（帳號 Email + token）；設定、scopes、日曆匯入與補跑操作見 [手動部署文件](specs/013-jsm-weekly-report/manual-deployment.md)。
+- Jira 採個人帳號的有範圍 API 權杖，使用 Basic（帳號 Email + token）；設定、scopes、日曆匯入與補跑操作見 [手動部署文件](docs/runbooks/jsm-weekly-report.md)。
 
 更新既有週報 Function 前，先在 `functions/.env.<PROJECT_ID>` 新增 `JSM_WEEKLY_INVOKER_SERVICE_ACCOUNT=<INVOKER_SA_EMAIL>`，保留既有其他設定。部署後依手動文件核對 IAM：
 
@@ -128,7 +128,7 @@ firebase deploy \
   --only functions:getGoogleDocPlainText
 ```
 
-完整的 Jira request、response 與 hidden header 設定請參考 `specs/011-jsm-google-doc-description/contracts/jira-automation.md`；實際 token 不得寫入 Git、rule description 或 audit log。
+完整的 Jira request、response 與 hidden header 設定請參考 `docs/specs/011-jsm-google-doc-description/contracts/jira-automation.md`；實際 token 不得寫入 Git、rule description 或 audit log。
 
 ### Training + AI Tool 補助額度
 
@@ -160,7 +160,7 @@ firebase deploy \
 
 - 任一已登入使用者可變更所有 attendance 申請的 `status`（`pending`／`approved`／`rejected`），但該操作只能單獨更新狀態，不可混入原因、類型、時間、時數、`userId` 或附件異動。
 - 加班（Overtime）例外：建立或編輯內容時「加班通報」必填，通報人須為系統中存在、不同於申請人的使用者；新增或改派只能選在職者（離職日有值即視為離職，含未來日期；空值仍為在職），歷史離職通報人可保留。
-- 加班核准僅限 Admin 或該筆申請現任且在職的通報人，必須從 pending 單獨核准，Admin 也不可混合內容更新或略過缺通報人的補正；拒絕與退回待審仍開放所有已登入者。規格見 `specs/014-overtime-callout-approval/`。
+- 加班核准僅限 Admin 或該筆申請現任且在職的通報人，必須從 pending 單獨核准，Admin 也不可混合內容更新或略過缺通報人的補正；拒絕與退回待審仍開放所有已登入者。規格見 `docs/specs/014-overtime-callout-approval/`。
 - 缺通報人的歷史加班申請不自動回填：approved／rejected 維持原狀，pending 於內容編輯或下次核准前人工補正；純附件異動不要求補正。
 - Attendance 內容維持較嚴格邊界：申請人本人與該申請的代理人可編輯 pending 申請。代理人不可改派代理人、變更申請人或管理附件。
 - 已核准／已拒絕的申請不提供編輯入口，須先退回待審再編輯。這同時保證特休餘額正確：退回待審會退還原時數，重新核准再依新時數扣除。Rules 層的 admin 權限不受狀態限制，但畫面一律走「退回待審 → 編輯 → 重新核准」。
@@ -328,7 +328,7 @@ PR CI 會執行 TypeScript spec typecheck、Cloud Functions TypeScript build 與
 
 ## 遺留注意事項
 
-- Cloudinary 已全面移植至 Firebase Storage（使用者頭像）並完成清理：移除 widget script、`cloudinary`/`dotenv` 依賴、系統設定的 Cloudinary 欄位與舊清理工具。頭像改存確定性路徑 `avatars/{uid}/avatar.webp`，孤兒檔清理見 `tools/storage-orphan-audit.js`。詳見 `specs/003-cloudinary-to-storage/plan.md`。
+- Cloudinary 已全面移植至 Firebase Storage（使用者頭像）並完成清理：移除 widget script、`cloudinary`/`dotenv` 依賴、系統設定的 Cloudinary 欄位與舊清理工具。頭像改存確定性路徑 `avatars/{uid}/avatar.webp`，孤兒檔清理見 `tools/storage-orphan-audit.js`。詳見 `docs/specs/003-cloudinary-to-storage/plan.md`。
 - `angular.json` 目前仍可見 `skipTests` 的歷史設定；此設定不會凌駕專案憲章，所有新功能仍必須補齊測試。
 
 ## 評量考核系統
@@ -396,7 +396,7 @@ PR CI 會執行 TypeScript spec typecheck、Cloud Functions TypeScript build 與
 
 > **總分** = EXE + INS + ADP + COL + STB + INN（滿分 60 分，及格總分 36 分）
 
-各屬性以 **6 分**為及格基準，依薪資職等（J 初階、M 中階、S 資深）有相應行為標準；職等越高，同分數代表的行為期望越嚴格。詳細分級標準見 `specs/002-peer-evaluation/職場屬性評鑑規格.md`。
+各屬性以 **6 分**為及格基準，依薪資職等（J 初階、M 中階、S 資深）有相應行為標準；職等越高，同分數代表的行為期望越嚴格。詳細分級標準見 `docs/specs/002-peer-evaluation/attribute-rubric.md`。
 
 ### 職業原型
 
@@ -434,4 +434,4 @@ PR CI 會執行 TypeScript spec typecheck、Cloud Functions TypeScript build 與
 新增 `npm run test:evaluation-integration`，以隔離 demo project 執行評鑑 Rules 與 US1–US4；一般 `npm test -- --watch=false` 仍略過這些 emulator 案例。
 附件的兩份 Karma rules spec 保留為契約參考，實際權限矩陣由 `npm run test:attachment-rules` 執行（含 Firestore／Storage、覆寫與清理佇列）。
 Karma 使用預設 sourcemap；若遇到瀏覽器載入逾時，可用 `--source-map=false` 作為診斷對照，不能以此取代原因調查。
-升級驗證紀錄與發布前人工檢查見 [驗證紀錄](docs/plans/2026-11-07-angularfire-21-validation.md)。
+升級驗證紀錄與發布前人工檢查見 [驗證紀錄](docs/decisions/0001-angularfire-21/validation.md)。

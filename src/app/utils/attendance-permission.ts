@@ -11,7 +11,7 @@ import { User } from '../services/user.service';
  * incoming.get('attachments', []) == existing.get('attachments', [])。
  *
  * 任何一側調整都必須同步另一側，否則 UI 會再次開放出 Security Rules 會拒絕的
- * 入口（GitHub issue #38）。完整對照表見 specs/010-attendance-proxy-editing/plan.md。
+ * 入口（GitHub issue #38）。完整對照表見 docs/specs/010-attendance-proxy-editing/plan.md。
  */
 
 type AttendanceSubject = Pick<AttendanceLog, 'userId' | 'status' | 'proxyUserId'>;

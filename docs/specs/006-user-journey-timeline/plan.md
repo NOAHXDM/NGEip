@@ -1,7 +1,7 @@
 # 實作計畫：使用者歷程時間軸
 
 **分支**：`006-user-journey-timeline` | **日期**：2026-06-22 | **規格**：[spec.md](./spec.md)  
-**輸入**：來自 `/specs/006-user-journey-timeline/spec.md` 的功能規格
+**輸入**：來自 `docs/specs/006-user-journey-timeline/spec.md` 的功能規格
 
 ## 摘要
 
@@ -34,7 +34,7 @@
 ## 專案結構
 
 ```text
-specs/006-user-journey-timeline/
+docs/specs/006-user-journey-timeline/
 ├── spec.md
 ├── plan.md
 ├── research.md
