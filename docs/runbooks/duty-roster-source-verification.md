@@ -28,21 +28,21 @@ updated: 2026-12-13
    - 具備存取權的主體：將部署者加入「服務帳戶使用者角色」（`roles/iam.serviceAccountUser`），部署時才能指定此帳號執行函式。
    - 不建立金鑰。
 3. 在「API 和服務 → 程式庫」搜尋並啟用 `Google Calendar API` 與 `Google Sheets API`。API 是以專案為單位啟用，不在服務帳戶的角色清單裡。測試呼叫者的 Cloud Run Invoker 權限在部署後授予，見第 3 節。
-4. DM 日曆擁有者從「設定和共用」將「查看所有活動詳細資料」分享給上述帳號，並從「整合日曆」取得日曆 ID。從現行 DutyRosterService 使用的試算表取得試算表 ID。在 `functions/.env.noahxdm-eip` 填入 `DM_CALENDAR_ID`、`SHEET_ID`。使用執行環境的 ADC，不下載服務帳號金鑰。
-5. 先在來源端記下核對基準與時間。規格查實的 2026/12 基準為 31 個日期、9 位班表成員、每天 3 組 DM、共 93 個事件與 19 個不同暱稱。若來源已異動，先由來源擁有者確認並記錄當次基準。
+4. 試算表維持「知道連結的人可檢視」時，服務帳號不需個別分享即可用 Sheets API 讀取；若已改為非公開，請試算表擁有者以檢視者分享給上述帳號。DM 日曆擁有者從「設定和共用」將「查看所有活動詳細資料」分享給上述帳號，並從「整合日曆」取得日曆 ID。從現行 DutyRosterService 使用的試算表取得試算表 ID。在 `functions/.env.noahxdm-eip` 填入 `DM_CALENDAR_ID`、`SHEET_ID`。使用執行環境的 ADC，不下載服務帳號金鑰。
+5. 先在來源端記下核對基準與時間。2026-12-13 記錄的 2026/12 基準為 31 個日期、9 位班表成員、每天 3 組 DM、共 93 個事件與 19 個不同暱稱。若來源已異動，先由來源擁有者確認並記錄當次基準。
 
 ## 2. 準備暫時的 Function
 
-暫時函式放在不合併的實驗分支，程式放在 `functions/src/duty-roster-spike/`，由 `functions/src/index.ts` 匯出。函式為第二代 HTTPS `onRequest`，設定 `invoker: "private"`、上述服務帳號、150 秒逾時與單一實例，只接受 POST。實驗月份固定為 2026-12，來源 ID 從部署參數讀取。每次呼叫同時執行以下兩項讀取並分別記錄結果，不讀寫 Firestore。
+重跑時從 `main` 開不合併的實驗分支，依本節規格重建暫時函式（2026-12-13 使用的實驗分支未推送，已於驗證後刪除）。程式放在 `functions/src/duty-roster-spike/`，由 `functions/src/index.ts` 匯出。函式為第二代 HTTPS `onRequest`，設定 `invoker: "private"`、上述服務帳號、150 秒逾時與單一實例，只接受 POST。實驗月份固定為 2026-12，來源 ID 從部署參數讀取。每次呼叫同時執行以下兩項讀取並分別記錄結果，不讀寫 Firestore。
 
-請求內容（JSON）可選擇：`{}` 以 gviz 讀試算表；`{"sheetSource":"sheetsApi"}` 改用 Sheets API；`{"skipCalendar":true}` 只測試算表。服務帳號的存取權杖已同時申請 Calendar 與 Sheets 唯讀 scope，因此切換 Sheets API 不需重新部署。
+請求內容（JSON）可選擇：`{}` 以 Sheets API 讀試算表（正式同步器採用的方式）；`{"sheetSource":"gviz"}` 改用 gviz 作耗時對照；`{"skipCalendar":true}` 只測試算表。服務帳號的存取權杖同時申請 Calendar 與 Sheets 唯讀 scope，切換讀取方式不需重新部署。
 
 | 來源 | 實際請求與解析 | 每次回傳的核對數字 |
 | --- | --- | --- |
-| 試算表 | 先以無憑證的 fetch 讀取 `https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq`，以查詢參數指定 `sheet=2026/12_班表`、`tqx=out:json`。檢查 HTTP 與 gviz 回應狀態，驗證回呼外殼後 JSON.parse。從 A 欄辨識月份內的日期、C/D 欄取 On-call、G 欄起取成員與班別，略過彙總列 | 有效日期列數、不同日期數、成員數、重複或缺少日期數。確認日期為 12/1 至 12/31，並抽核一天的兩格 On-call 與班別 |
+| 試算表 | 以 ADC 搭配 `spreadsheets.readonly` 呼叫 Sheets `spreadsheets.values.get`，範圍為整張 `'2026/12_班表'`（工作表名稱以單引號包住），`valueRenderOption=UNFORMATTED_VALUE`、`dateTimeRenderOption=SERIAL_NUMBER`。A 欄日期序號以 1899-12-30 為 0 換算，C/D 欄取 On-call、G 欄起取成員與班別，略過非日期列與彙總列。對照用的 gviz 以無憑證 fetch 讀 `https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq`（`headers=0`、`sheet=2026/12_班表`、`tqx=out:json`），驗證回呼外殼後 JSON.parse，日期取 `Date(y,m-1,d)` | 有效日期列數、不同日期數、成員數、重複或缺少日期數。確認日期為 12/1 至 12/31，並抽核一天的兩格 On-call 與班別 |
 | DM 日曆 | 以 ADC 搭配 `calendar.readonly` 呼叫 Calendar `events.list`。日曆 ID 作為單一路徑區段編碼，時間範圍從 `2026-12-01T00:00:00+08:00` 至 `2027-01-01T00:00:00+08:00`，`singleEvents=true`、`orderBy=startTime`、每頁 250 筆，循 `nextPageToken` 讀完。略過取消事件，再依台北開始日過濾跨月資料。以斜線切出兩位成員，暱稱按同步規則正規化後去重 | 頁數、月內事件數、有效雙人事件數、逐日組數、不同暱稱數、略過原因與筆數 |
 
-每次保留來源方式、耗時、成功或錯誤代碼，依計畫套用外呼逾時與整月時間預算。回應與日誌只記彙總，不輸出事件原文、人名、憑證或原始回應。[讀取與解析規則](../specs/015-monthly-duty-roster/plan.md#後端同步-cloud-function) · [Calendar events.list](https://developers.google.com/workspace/calendar/api/v3/reference/events/list)
+每次保留來源方式、耗時、成功或錯誤代碼，依計畫套用外呼逾時與整月時間預算。回應與日誌只記彙總，不輸出事件原文、人名、憑證或原始回應。[讀取與解析規則](../specs/015-monthly-duty-roster/plan.md#後端同步-cloud-function) · [Sheets values.get](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/get) · [Calendar events.list](https://developers.google.com/workspace/calendar/api/v3/reference/events/list)
 
 ## 3. 部署並獨立呼叫兩次
 
@@ -57,11 +57,11 @@ for run in 1 2; do
   curl -sS -X POST "$DUTY_URL" \
     -H "Authorization: Bearer $(gcloud auth print-identity-token)" \
     -H 'Content-Type: application/json' -d '{}' \
-    -w '\nHTTP %{http_code}\n' | tee "duty-source-gviz-$run.json"
+    -w '\nHTTP %{http_code}\n' | tee "duty-source-$run.json"
 done
 ```
 
-每次回應包含 `runtime.serviceAccountEmail`（應為 `duty-roster-sync@…`）、`sheet` 與 `calendar` 兩段結果；成功時 HTTP 200，任一來源失敗時 HTTP 502 並附 `errorCode`。結果檔只含彙總數字，仍不提交到版本庫。
+每次回應包含 `runtime.serviceAccountEmail`（應為 `duty-roster-sync@…`）、`sheet` 與 `calendar` 兩段結果；成功時 HTTP 200，任一來源失敗時 HTTP 502 並附 `errorCode`。結果檔只含彙總數字，不提交到版本庫，記錄後刪除。需要 gviz 耗時對照時，將請求內容改為 `{"sheetSource":"gviz","skipCalendar":true}` 再呼叫兩次。
 
 測試呼叫者若是專案 Owner 或 Editor，已具呼叫權限；其他身分需先授予 Invoker。`invoker: "private"` 在每次重新部署時會移除手動授權，重新部署後要重新授予：
 
@@ -73,7 +73,7 @@ gcloud functions add-invoker-policy-binding verifyDutyRosterSources --region=asi
 
 ## 4. 判讀與收尾
 
-以 2026/12 基準逐欄核對（來源已異動時改用第 1 節第 5 步記下的基準）：
+以 2026-12-13 記錄的 2026/12 基準逐欄核對（來源已異動時改用第 1 節第 5 步記下的基準）：
 
 | 欄位 | 通過條件 |
 | --- | --- |
@@ -87,12 +87,10 @@ gcloud functions add-invoker-policy-binding verifyDutyRosterSources --region=asi
 | `calendar.daysWithEvents`、`calendar.pairsPerDayHistogram` | 31 天，直方圖為 `{"3":31}` |
 | `calendar.distinctNicknameCount` | 19；`invalidNicknameKeyCount` 為 0 |
 
-本機已以公開 gviz 驗過試算表解析器：2026-12-13 讀到 31 個日期、9 位成員、62 格 On-call。這只代表解析正確，不取代正式環境的兩次呼叫。
-
 ### 判讀後的處理
 
-- **讀取方式**：2026-12-13 起正式同步器以 Sheets API 讀試算表（不到 1 秒，gviz 需 10–12 秒）。重跑時以 `{"sheetSource":"sheetsApi"}` 為主；任一方式皆須同一部署版本連續兩次成功、筆數與來源一致。DM 日曆也必須通過事件、逐日組數與暱稱核對。
-- **Sheets API 前置**：啟用 Google Sheets API。試算表維持「知道連結的人可檢視」時，服務帳號不需個別分享即可讀取；若已改為非公開，請試算表擁有者以檢視者分享給同一服務帳號。函式以 `spreadsheets.readonly` 呼叫 `spreadsheets.values.get` 讀整張 `'2026/12_班表'`，日期以序號值換算，核對與 gviz 相同的欄位與日期基準。呼叫時將上節請求內容改為 `{"sheetSource":"sheetsApi"}`（結果檔改名為 `duty-source-sheets-api-$run.json`），不必重新部署。[Sheets values.get](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/get)
+- **通過條件**：Sheets API 與 Calendar API 皆須同一部署版本連續兩次成功、筆數與來源一致。gviz 只作耗時對照，結果不影響判定。
+- **Sheets API 授權失敗**：回應 403 時，先確認專案已啟用 Sheets API，再確認試算表是否仍為連結可檢視；已改為非公開時，請擁有者以檢視者分享給服務帳號後重測。
 - **仍有差異**：逐一定位來源、日期、標題格式或授權問題，修正後重測。兩個來源皆通過才進入正式同步器實作。
 - **留存結果**：在 `main` 開小 PR，更新[計畫的來源驗證結果](../specs/015-monthly-duty-roster/plan.md#來源驗證結果)：日期、基準 commit、專案與部署版本、指令、兩次各來源筆數／耗時、錯誤與最終選用方式。2026-12-13 的結果已記錄；重跑時以新結果覆寫並保留未驗證項目。
-- **移除暫時入口**：留存結果後，以 `firebase functions:delete verifyDutyRosterSources --region asia-east1 --project "$DUTY_PROJECT"` 刪除本次暫時函式，核對 CLI 提示的專案與函式名稱，以 `gcloud functions list --regions=asia-east1 --project="$DUTY_PROJECT"` 確認已不存在，再刪除實驗分支（本地與遠端）。正式同步器沿用已驗證的服務帳號、日曆分享與參數。
+- **移除暫時入口**：留存結果後，以 `firebase functions:delete verifyDutyRosterSources --region asia-east1 --project "$DUTY_PROJECT"` 刪除本次暫時函式，核對 CLI 提示的專案與函式名稱，以 `gcloud functions list --regions=asia-east1 --project="$DUTY_PROJECT"` 確認已不存在，再刪除實驗分支（本地與遠端）與結果檔。正式同步器沿用已驗證的服務帳號、日曆分享與參數。

@@ -83,7 +83,7 @@ updated: 2026-12-13
     - 排程取鎖遇到 `SYNC_IN_PROGRESS`（例如管理員正在手動同步）：視為成功、不丟錯、不重試，只寫 log，由正在跑的那次同步負責結果。兩個 trigger 都只呼叫 `runMonthlySync`，不各寫一份邏輯。
 - 憑證（比照 011 `google-doc-reader.ts` 的 ADC 做法，不建立也不保存 service account 金鑰）：兩個 Function 以 `serviceAccount` 指定專用 runtime service account `duty-roster-sync@<project>.iam.gserviceaccount.com`，`new GoogleAuth({ scopes: [calendar.readonly, spreadsheets.readonly] })` 取得 token。專案啟用 Calendar API 與 Sheets API。本功能不需要 Secret Manager。
   - 試算表授權：2026-12-13 驗證時試算表為「知道連結的人可檢視」，runtime service account 未經個別分享即可用 Sheets API 讀取。本功能不放寬也不收緊該設定；若日後改為非公開，需由試算表擁有者以檢視者分享給 runtime service account，否則同步回報來源授權錯誤。建議擁有者方便時先個別分享，讓同步不依賴連結分享。
-  - runtime service account 最小 IAM：`roles/datastore.user`（Firestore 讀寫）、`roles/logging.logWriter`；Calendar 透過日曆分享授權，不需 IAM 角色。部署者需對該帳號有 `roles/iam.serviceAccountUser`；排程觸發的 `run.invoker` 由 Firebase 部署自動設定。
+  - runtime service account 最小 IAM：`roles/datastore.user`（Firestore 讀寫）、`roles/logging.logWriter`；Calendar 與試算表分別透過日曆分享及試算表分享（或連結分享）授權，不需 IAM 角色。部署者需對該帳號有 `roles/iam.serviceAccountUser`；排程觸發的 `run.invoker` 由 Firebase 部署自動設定。
 - 讀取來源（每個外呼都帶 `AbortSignal.timeout`，避免來源卡住吃滿函式逾時；任一外呼逾時即整月不寫、記 `errorCode` 並釋放鎖）：
   - 逾時預算：Sheets `values.get` 單次 15 秒；Calendar `events.list` 每頁 15 秒、最多 10 頁；每月從進入流程起（含取鎖、users 與假日讀取）共用 90 秒截止時間，每次外呼（含翻頁）取單次上限與剩餘時間的較小值。逾時或第 10 頁仍有下一頁時放棄整月，記錄失敗並釋放自己的鎖。每月保留 30 秒給交易、錯誤紀錄與回應，交易重試納入剩餘預算；程序遭硬逾時時由租約回收。
   - 試算表：以 `spreadsheets.values.get` 讀整張 `'{年}/{月}_班表'`（工作表名稱以單引號包住並跳脫單引號），`valueRenderOption=UNFORMATTED_VALUE`、`dateTimeRenderOption=SERIAL_NUMBER`；A 欄日期為序號，以 1899-12-30 為 0 換算 `YYYY-MM-DD`，非數字或不在該月的列略過。工作表不存在（400 範圍無法解析）視為來源未就緒，排程記 `SKIPPED_NOT_READY`。
@@ -112,7 +112,7 @@ updated: 2026-12-13
 
 | 順序 | 交付內容 | 後端驗收 |
 | --- | --- | --- |
-| 1 | 在正式專案部署暫時的來源驗證 Function，驗證後刪除；操作見下方部署章節 | 兩個外部來源均可由實際執行帳號讀取，記錄採用方案與筆數 |
+| 1 | 來源驗證（2026-12-13 完成，見「來源驗證結果」）與試算表授權確認。由 015 後端實作負責人向試算表擁有者確認是否個別分享給 runtime service account，於實作 PR 開工前完成 | 兩個外部來源均可由實際執行帳號讀取，記錄採用方案與筆數；試算表授權依據（個別分享或連結分享）已記入「來源驗證結果」 |
 | 2 | 暱稱管理 callable 與資料遷移。本人／管理員編輯基本資料，管理員處理離職、復職與刪除；盤點既有暱稱並建立唯一保留文件 | 驗證身分、角色、目標 UID、欄位白名單與正規化鍵。以交易同步更新 users 與 claims；並行認領只成功一次，復職衝突整筆回復 |
 | 3 | 試算表與 Calendar 讀取器、整月解析、人員對應與假日資料 | 來源依驗證結果選用；涵蓋翻頁、逾時、跨午夜、略過事件、同名與離職。同名試算表人員保留姓名並提示，日曆未對應清單只收暱稱 |
 | 4 | Firestore 同步儲存與共用服務 | 月鎖、租約換手、一次交易提交日文件與成功狀態、失敗保留舊資料、重跑冪等；快照欄位符合白名單 |
@@ -205,11 +205,11 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
 
 依[值班來源驗證操作手冊](../../runbooks/duty-roster-source-verification.md)於 2026-12-13（Asia/Taipei）執行，結論：**試算表採用 Sheets API，DM 日曆採用 Calendar API，兩者皆由 `duty-roster-sync` 執行帳號讀取成功。** gviz 也通過，但 Sheets API 耗時不到 1 秒（gviz 10–12 秒），且為官方支援的 API，因此不採用 gviz。
 
-- 基準 commit：`513ea21`；暫時函式來自未合併的實驗分支 `spike/015-duty-roster-source-verification`。
+- 基準 commit：`513ea21`（main）。暫時函式只存在於本機實驗分支，未推送且已於驗證後刪除；函式規格見操作手冊第 2 節。
 - 專案與部署版本：`noahxdm-eip`、asia-east1，revision `verifydutyrostersources-00001-tet`；執行帳號 `duty-roster-sync@noahxdm-eip.iam.gserviceaccount.com`。
 - 指令：手冊第 3 節的 `curl` 迴圈，同一部署版本先以 `{}`（gviz＋日曆）、再以 `{"sheetSource":"sheetsApi","skipCalendar":true}` 各連續呼叫兩次，四次皆回 HTTP 200。Sheets API 執行時試算表未個別分享給服務帳號，靠連結分享授權。
 
-| 項目 | 第 1 次 | 第 2 次 | 基準 |
+| 項目 | 第 1 次 | 第 2 次 | 基準（2026-12-13 來源狀態） |
 | --- | --- | --- | --- |
 | 試算表耗時：Sheets API | 714 ms | 575 ms | 單次上限 15 秒 |
 | 試算表耗時：gviz（未採用） | 12,435 ms | 10,443 ms | — |
@@ -302,10 +302,10 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
 
 - 阻擋條件：無（上線前置條件已於 v4.8.0 完成）。
 - 實作 PR 的前提：來源驗證結果已記錄（2026-12-13 完成，見「來源驗證結果」）。
-- 前置：建立 runtime service account `duty-roster-sync`（IAM 見「後端：同步 Cloud Function」）、啟用 Calendar API、Sheets API（與 Cloud Scheduler API，`onSchedule` 部署時需要），日曆擁有者把 DM 日曆分享給該帳號。不建立金鑰、不用 Secret Manager。
+- 前置：建立 runtime service account `duty-roster-sync`，僅授予最小權限 `roles/datastore.user`、`roles/logging.logWriter`（驗證時只授予後者，正式同步器部署前補上前者）；部署者需對該帳號有 `roles/iam.serviceAccountUser`。Admin SDK 不受 Rules 約束，callable 須在伺服器端驗證登入、管理員角色與月份參數（見「後端：同步 Cloud Function」）。啟用 Calendar API、Sheets API（與 Cloud Scheduler API，`onSchedule` 部署時需要），日曆擁有者把 DM 日曆分享給該帳號。不建立金鑰、不用 Secret Manager。
 - 遷移入口：/MyProfile 與 /Users 的同仁編輯共用 UserProfileComponent。基本資料目前經 UserService.updateUser，離職／復職經進階表單的 updateUserAdvanced；將涉及暱稱所有權的變更接上對應 callable。現有前端未找到刪除同仁帳號的入口；資料層的刪除限制與管理員交易路徑納入 emulator 測試。
 - 第一階段先上線暱稱。部署暱稱 callable，核對既有暱稱並建立 claims，套用 users／claims Rules，發布已遷移的基本與進階資料畫面，確認離復職、競爭寫入與釋放測試通過後開放填寫。若需回滾，停用新的認領入口，保留 claims、Rules 與 callable，以相容版管理畫面辦理離復職。
 - 第二階段的月班表依賴第一階段已驗證的在職暱稱。部署班表集合 Rules、同步 callable 與排程，先手動同步當月，再發布 /Duty 與新版首頁面板。若需回滾此階段，還原班表前端與原首頁面板，必要時停用排程；第一階段的暱稱與管理流程繼續運作。
 - 上線前人工處理：補齊 12 月 19 個暱稱的對應（本人自填或管理員代填）；同步後核對未對應清單為空。
-- 上線前確認試算表授權：向擁有者確認是否已將試算表以檢視者個別分享給 runtime service account。已分享時，依值班來源驗證操作手冊以 Sheets API 重跑一次並更新「來源驗證結果」的未驗證項目；未分享時，在部署檢查清單記錄同步仍依賴「知道連結的人可檢視」。
+- 試算表授權確認（後端交付清單第 1 項）：向擁有者確認是否已將試算表以檢視者個別分享給 runtime service account。已分享時，依值班來源驗證操作手冊重跑一次並更新「來源驗證結果」的未驗證項目；未分享時，在「來源驗證結果」與部署檢查清單記錄同步仍依賴「知道連結的人可檢視」。
 - 不自動回填歷史：舊月資料只在管理員同步該月後才出現；不同步的月份維持「尚未同步」。
