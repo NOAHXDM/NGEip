@@ -35,7 +35,7 @@ updated: 2026-12-13
 
 重跑時從 `main` 開不合併的實驗分支，依本節規格重建暫時函式（2026-12-13 使用的實驗分支未推送，已於驗證後刪除）。程式放在 `functions/src/duty-roster-spike/`，由 `functions/src/index.ts` 匯出。函式為第二代 HTTPS `onRequest`，設定 `invoker: "private"`、上述服務帳號、150 秒逾時與單一實例，只接受 POST。實驗月份固定為 2026-12，來源 ID 從部署參數讀取。每次呼叫同時執行以下兩項讀取並分別記錄結果，不讀寫 Firestore。
 
-請求內容（JSON）可選擇：`{}` 以 Sheets API 讀試算表（正式同步器採用的方式）；`{"sheetSource":"gviz"}` 改用 gviz 作耗時對照；`{"skipCalendar":true}` 只測試算表。服務帳號的存取權杖同時申請 Calendar 與 Sheets 唯讀 scope，切換讀取方式不需重新部署。
+請求內容（JSON）可選擇：`{}` 或 `{"sheetSource":"sheetsApi"}` 以 Sheets API 讀試算表（正式同步器採用的方式）；`{"sheetSource":"gviz"}` 改用 gviz 作耗時對照；`{"skipCalendar":true}` 只測試算表。服務帳號的存取權杖同時申請 Calendar 與 Sheets 唯讀 scope，切換讀取方式不需重新部署。
 
 | 來源 | 實際請求與解析 | 每次回傳的核對數字 |
 | --- | --- | --- |
@@ -93,4 +93,4 @@ gcloud functions add-invoker-policy-binding verifyDutyRosterSources --region=asi
 - **Sheets API 授權失敗**：回應 403 時，先確認專案已啟用 Sheets API，再確認試算表是否仍為連結可檢視；已改為非公開時，請擁有者以檢視者分享給服務帳號後重測。
 - **仍有差異**：逐一定位來源、日期、標題格式或授權問題，修正後重測。兩個來源皆通過才進入正式同步器實作。
 - **留存結果**：在 `main` 開小 PR，更新[計畫的來源驗證結果](../specs/015-monthly-duty-roster/plan.md#來源驗證結果)：日期、基準 commit、專案與部署版本、指令、兩次各來源筆數／耗時、錯誤與最終選用方式。2026-12-13 的結果已記錄；重跑時以新結果覆寫並保留未驗證項目。
-- **移除暫時入口**：留存結果後，以 `firebase functions:delete verifyDutyRosterSources --region asia-east1 --project "$DUTY_PROJECT"` 刪除本次暫時函式，核對 CLI 提示的專案與函式名稱，以 `gcloud functions list --regions=asia-east1 --project="$DUTY_PROJECT"` 確認已不存在，再刪除實驗分支（本地與遠端）與結果檔。正式同步器沿用已驗證的服務帳號、日曆分享與參數。
+- **移除暫時入口**：留存結果後，以 `firebase functions:delete verifyDutyRosterSources --region asia-east1 --project "$DUTY_PROJECT"` 刪除本次暫時函式，核對 CLI 提示的專案與函式名稱，以 `gcloud functions list --regions=asia-east1 --project="$DUTY_PROJECT"` 確認已不存在，再刪除實驗分支（本地與遠端）與結果檔。測試者的 Invoker 手動綁定隨函式刪除一併消失。部署者對服務帳號的 `roles/iam.serviceAccountUser` 與服務帳號本身保留，正式同步器部署時仍需要。正式同步器沿用已驗證的服務帳號、日曆分享與參數。

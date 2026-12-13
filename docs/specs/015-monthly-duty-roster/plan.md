@@ -86,7 +86,7 @@ updated: 2026-12-13
   - runtime service account 最小 IAM：`roles/datastore.user`（Firestore 讀寫）、`roles/logging.logWriter`；Calendar 與試算表分別透過日曆分享及試算表分享（或連結分享）授權，不需 IAM 角色。部署者需對該帳號有 `roles/iam.serviceAccountUser`；排程觸發的 `run.invoker` 由 Firebase 部署自動設定。
 - 讀取來源（每個外呼都帶 `AbortSignal.timeout`，避免來源卡住吃滿函式逾時；任一外呼逾時即整月不寫、記 `errorCode` 並釋放鎖）：
   - 逾時預算：Sheets `values.get` 單次 15 秒；Calendar `events.list` 每頁 15 秒、最多 10 頁；每月從進入流程起（含取鎖、users 與假日讀取）共用 90 秒截止時間，每次外呼（含翻頁）取單次上限與剩餘時間的較小值。逾時或第 10 頁仍有下一頁時放棄整月，記錄失敗並釋放自己的鎖。每月保留 30 秒給交易、錯誤紀錄與回應，交易重試納入剩餘預算；程序遭硬逾時時由租約回收。
-  - 試算表：以 `spreadsheets.values.get` 讀整張 `'{年}/{月}_班表'`（工作表名稱以單引號包住並跳脫單引號），`valueRenderOption=UNFORMATTED_VALUE`、`dateTimeRenderOption=SERIAL_NUMBER`；A 欄日期為序號，以 1899-12-30 為 0 換算 `YYYY-MM-DD`，非數字或不在該月的列略過。工作表不存在（400 範圍無法解析）視為來源未就緒，排程記 `SKIPPED_NOT_READY`。
+  - 試算表：以 `spreadsheets.values.get` 讀整張 `'{年}/{月}_班表'`（工作表名稱以單引號包住並跳脫單引號），`valueRenderOption=UNFORMATTED_VALUE`、`dateTimeRenderOption=SERIAL_NUMBER`；A 欄日期為序號，以 1899-12-30 為 0 換算 `YYYY-MM-DD`，非數字或不在該月的列略過。讀值前先以 `spreadsheets.get`（`fields=sheets.properties.title`）確認工作表是否存在：不存在才視為來源未就緒，排程記 `SKIPPED_NOT_READY`；`values.get` 的任何 400 一律視為來源錯誤，不吞成未就緒。
   - 日曆：Calendar API `events.list`，`calendarId` 為 DM 日曆，`timeMin`／`timeMax` 為該月 Asia/Taipei 的起訖，`singleEvents: true`（展開重複事件）。`maxResults: 250` 並依 `nextPageToken` 翻頁（不可只取第一頁）；`orderBy: "startTime"`。授權用上述 runtime service account，須先把日曆分享給該帳號（「查看所有活動詳細資料」權限）。
 - 解析（純函式，可單元測試）：
   - 試算表：沿用現有邏輯擴成整月——標頭列取人名、日期列取早／中／休／假／例會與 C、D 欄 On-call；日期列以外的彙總列（A 欄無日期者）略過。
@@ -207,16 +207,18 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
 
 - 基準 commit：`513ea21`（main）。暫時函式只存在於本機實驗分支，未推送且已於驗證後刪除；函式規格見操作手冊第 2 節。
 - 專案與部署版本：`noahxdm-eip`、asia-east1，revision `verifydutyrostersources-00001-tet`；執行帳號 `duty-roster-sync@noahxdm-eip.iam.gserviceaccount.com`。
-- 指令：手冊第 3 節的 `curl` 迴圈，同一部署版本先以 `{}`（gviz＋日曆）、再以 `{"sheetSource":"sheetsApi","skipCalendar":true}` 各連續呼叫兩次，四次皆回 HTTP 200。Sheets API 執行時試算表未個別分享給服務帳號，靠連結分享授權。
+- 指令：手冊第 3 節的 `curl` 迴圈，同一部署版本執行兩組、每組連續兩次，四次皆回 HTTP 200。第一組讀 gviz＋日曆，第二組讀 Sheets API 並略過日曆。當時暫時函式的請求內容預設為 gviz，與手冊現行規格（預設 Sheets API）相反；依現行規格重跑時，第一組對應 `{"sheetSource":"gviz"}`，第二組對應 `{"skipCalendar":true}`。Sheets API 執行時試算表未個別分享給服務帳號，靠連結分享授權。
+
+表中「第 1 次／第 2 次」指同一組內的兩次呼叫。日曆各列來自第一組；試算表耗時依讀法分列（gviz 為第一組、Sheets API 為第二組）；其餘試算表列在兩組數字相同。
 
 | 項目 | 第 1 次 | 第 2 次 | 基準（2026-12-13 來源狀態） |
 | --- | --- | --- | --- |
 | 試算表耗時：Sheets API | 714 ms | 575 ms | 單次上限 15 秒 |
 | 試算表耗時：gviz（未採用） | 12,435 ms | 10,443 ms | — |
-| 日期列／不同日期／缺漏／重複（兩種讀法相同） | 31／31／0／0 | 31／31／0／0 | 31 天 |
-| 班表成員 | 9 | 9 | 9 |
-| On-call 已填格數 | 62 | 62 | 31 天 × 2 |
-| 12/1 抽核（兩種讀法相同） | On-call 2 格；早 6、中 2、休 1 | 同左 | 與本機 gviz 讀取一致 |
+| 日期列／不同日期／缺漏／重複（Sheets API、gviz 相同） | 31／31／0／0 | 31／31／0／0 | 31 天 |
+| 班表成員（Sheets API、gviz 相同） | 9 | 9 | 9 |
+| On-call 已填格數（Sheets API、gviz 相同） | 62 | 62 | 31 天 × 2 |
+| 12/1 抽核（Sheets API、gviz 相同） | On-call 2 格；早 6、中 2、休 1 | 同左 | 與本機 gviz 讀取一致 |
 | DM 日曆（Calendar API）耗時 | 1,609 ms | 454 ms | 每頁 15 秒 |
 | 頁數／月內事件／有效雙人事件 | 1／93／93 | 1／93／93 | 93 |
 | 取消、標題異常、缺開始時間、無效暱稱 | 皆 0 | 皆 0 | 0 |
@@ -246,7 +248,7 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
   - `personLabel`（有暱稱→暱稱＋姓名 badge、沒填暱稱→只有姓名、試算表對不到→試算表姓名、DM 未對應→原暱稱；`nova`／`Nova` 顯示同一個 `userNickname`；`aria-label` 文字）
   - 今日值班面板改讀 Firestore（有資料／無資料／管理員同步按鈕／非管理員提示）
 - Function 單元測試（純函式）：
-  - sheet.ts 只解析 `values.get` 的 `values` 陣列：測試序號日期換算（含月初、月底與跨年）、缺少 `oncall` 標頭、非數字日期列與彙總列略過、重複日期，以及 403／404／429／400（工作表不存在）的錯誤對應，來源錯誤時整月不寫（AC-40）。
+  - sheet.ts 只解析 `values.get` 的 `values` 陣列：測試序號日期換算（含月初、月底與跨年）、缺少 `oncall` 標頭、非數字日期列與彙總列略過、重複日期，工作表清單不含該月時回報未就緒、清單含該月但 `values.get` 回 400 時回報來源錯誤，以及 403／404／429 的錯誤對應，來源錯誤時整月不寫（AC-40）。
   - 試算表整月解析（含彙總列略過、休／假／例會代碼）
   - 日曆標題解析（兩人／非兩人／空白）
   - 暱稱正規化（`nova`／`Nova`）
@@ -290,15 +292,14 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
   - 管理員從 `/Users` 替已有暱稱的同仁復職，若暱稱已由另一位在職者使用，畫面提示衝突；重新讀取後確認原離職日與另一位同仁的暱稱歸屬都保留。
 - 整合測試：Angular＋Firestore Emulator——頁面讀取已同步月資料、未同步月空狀態、非管理員看不到同步按鈕；Rules 矩陣見上。
 - 驗證指令（沿用專案慣例）：`tsc` 雙 config、單元測試全量、Rules 測試、production build；Function 另跑 `npm run functions:test` 與 `functions:build`。
-- 整月提交驗收：第二階段部署後、發布 /⁠Duty 前，在正式專案以首次手動同步（31 天全部為新增）執行，記錄交易請求大小與從交易開始到提交完成的耗時（含重試），核對請求大小符合 Firestore 限制、交易在單月剩餘預算內完成，並驗證 31 份日班表、成功狀態及刪鎖一起生效。
+- 整月提交驗收：第二階段部署後、發布 /Duty 前，在正式專案以首次手動同步（31 天全部為新增）執行，記錄交易請求大小與從交易開始到提交完成的耗時（含重試），核對請求大小符合 Firestore 限制、交易在單月剩餘預算內完成，並驗證 31 份日班表、成功狀態及刪鎖一起生效。
 - 上線前人工驗證：以 2026/12 實跑一次同步，比對試算表 31 天與日曆 93 事件筆數、19 個暱稱的對應結果；截圖證據不進版本庫（沿用 v10 驗證做法）。
 
 ## 部署與人工處理
 
 - 本目錄的 `design.html` 僅供本機審閱，範例姓名均為隨機產生。正式 Hosting 發布目錄為 `dist/angular-eip/browser`；Angular 從 `public/` 複製靜態資產，設計稿留在 `docs/specs/`，不隨 Hosting 部署。本機離線時外部 Material Icons 字型可能無法顯示；正式 /Duty 共用 src/index.html 已載入的字型，不另加外部資源。
 
-- 實作 PR 開工前，依[值班來源驗證操作手冊](../../runbooks/duty-roster-source-verification.md)在正式專案 `noahxdm-eip` 執行來源驗證，將結果以小 PR 記入「風險與備案」。
-
+- 實作 PR 開工前，依[值班來源驗證操作手冊](../../runbooks/duty-roster-source-verification.md)在正式專案 `noahxdm-eip` 執行來源驗證，將結果記入「來源驗證結果」。
 
 - 阻擋條件：無（上線前置條件已於 v4.8.0 完成）。
 - 實作 PR 的前提：來源驗證結果已記錄（2026-12-13 完成，見「來源驗證結果」）。
@@ -307,5 +308,6 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
 - 第一階段先上線暱稱。部署暱稱 callable，核對既有暱稱並建立 claims，套用 users／claims Rules，發布已遷移的基本與進階資料畫面，確認離復職、競爭寫入與釋放測試通過後開放填寫。若需回滾，停用新的認領入口，保留 claims、Rules 與 callable，以相容版管理畫面辦理離復職。
 - 第二階段的月班表依賴第一階段已驗證的在職暱稱。部署班表集合 Rules、同步 callable 與排程，先手動同步當月，再發布 /Duty 與新版首頁面板。若需回滾此階段，還原班表前端與原首頁面板，必要時停用排程；第一階段的暱稱與管理流程繼續運作。
 - 上線前人工處理：補齊 12 月 19 個暱稱的對應（本人自填或管理員代填）；同步後核對未對應清單為空。
+- 上線後觀察期：第二階段上線後第一個月底（最後一天 00:05 的預同步與隔日 00:05 的當月同步），由 015 後端實作負責人查看排程執行紀錄與 `dutySyncState`，核對兩月耗時與是否發生重試。預同步失敗或未完成時，管理員於當天以 `/Duty` 手動同步下月；連續失敗則暫停排程並依「風險與備案」排查來源。
 - 試算表授權確認（後端交付清單第 1 項）：向擁有者確認是否已將試算表以檢視者個別分享給 runtime service account。已分享時，依值班來源驗證操作手冊重跑一次並更新「來源驗證結果」的未驗證項目；未分享時，在「來源驗證結果」與部署檢查清單記錄同步仍依賴「知道連結的人可檢視」。
 - 不自動回填歷史：舊月資料只在管理員同步該月後才出現；不同步的月份維持「尚未同步」。
