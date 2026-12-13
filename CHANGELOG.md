@@ -7,8 +7,11 @@
 
 ## [Unreleased]
 
+## [4.9.1] - 2026-12-13
+
 ### 修正
 
+- 手機 `/Duty` 當日詳情的「回到日期清單」原本顯示為瀏覽器預設灰底方角按鈕，改為設計語言的透明底膠囊文字按鈕（主色字、字重 500、高 48px，hover 顯示 tonal 底，鍵盤聚焦顯示主色外框）；移除只在 banner 內生效的 `text-btn` class。
 - 值班與暱稱 callable 儲存暱稱回 500（「The default Firebase app does not exist」）：firebase-functions 驗證登入時會先建立命名內部 App，原本以 `getApps().length` 判斷而跳過預設 App。新增共用 `adminFirestore()` 以預設 App 名稱判斷，值班與 JSM 週報共用（PR #65；值班函式已於 2026-12-13 部署）。
 
 ### 測試

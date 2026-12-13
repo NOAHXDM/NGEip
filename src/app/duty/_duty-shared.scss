@@ -99,12 +99,29 @@ app-duty-monthly {
   .m-row {
     scroll-margin-top: 16px;
   }
-  .back-to-list {
+  // 詳情底部次要操作：透明底膠囊文字按鈕（DESIGN.md：膠囊、48px）
+  // 以 button. 提高 specificity，避免被元件樣式的 `button { font: inherit }` 蓋掉字重。
+  button.back-to-list {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 8px;
     margin-top: 16px;
     min-height: 48px;
+    padding: 0 20px 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--app-primary);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    &:hover {
+      background: var(--app-tonal);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--app-primary);
+      outline-offset: 2px;
+    }
   }
   .detail-head {
     display: flex;
