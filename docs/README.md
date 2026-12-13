@@ -75,6 +75,7 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 
 | 文件 | 用途 |
 | --- | --- |
+| [值班來源驗證操作手冊](runbooks/duty-roster-source-verification.md) | 015 在正式專案以暫時 Function 核對試算表與 DM 日曆，決定來源讀取方式 |
 | [JSM 週報手動部署與操作](runbooks/jsm-weekly-report.md) | Secret 設定、政府行事曆匯入、人工補跑 |
 | [Jira Google Docs 描述同步部署](runbooks/jsm-google-doc-description.md) | 只部署 `getGoogleDocPlainText` |
 | [附件孤兒稽核與 cleanup 重試](runbooks/attachment-orphan-audit.md) | 申請附件與歷程附件的稽核 worker |
