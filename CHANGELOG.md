@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+## [4.9.0] - 2026-12-13
+
 ### 新增
 
 - 每月值班／On-call（015）：Cloud Function `syncMonthlyDuty`（管理員手動）與 `syncMonthlyDutyDaily`（每日 00:05 Asia/Taipei，月底預同步下月）以專用執行帳號 ADC 讀取值班試算表（Sheets API）與 DM 日曆（Calendar API），整月單一交易寫入 `dutyRosterDays`／`dutySyncState`；月級租約鎖避免並行，來源失敗或空結果不覆蓋既有資料。
@@ -18,6 +20,12 @@
 
 - 首頁今日值班面板改讀同步後的 Firestore 資料並顯示其他職能 On-call，移除前端 gviz JSONP 讀取（`DutyRosterService`）。
 - 基本資料與進階資料改經 callable（`updateUserProfile`、`updateUserAdvancedProfile`）儲存；Rules 禁止用戶端直接變更暱稱、持有暱稱者的離職日與刪除持有暱稱的使用者。部署順序見 `docs/runbooks/duty-roster.md`。
+
+### 修正
+
+- 值班函式改用完整執行帳號 email（`duty-roster-sync@<project>.iam.gserviceaccount.com`）：Firebase CLI 會把 `serviceAccount` 原樣放進 Cloud Scheduler job 的 OIDC 設定，簡寫使 `syncMonthlyDutyDaily` 排程建立失敗（HTTP 400）；取不到專案 ID 時改為部署分析階段即拋錯，不再退回簡寫。
+- `/Duty` 同步中切換月份時，同步結果、失敗提示與「重試」只出現在原月份，重試只同步原月份；他月同步完成不再讓目前月份已關閉的警告重新出現。
+- 手機 `/Duty` 點選日期後自動捲到當日詳情並移動焦點（尊重減少動態效果偏好），詳情底部新增「回到日期清單」。
 
 ## [4.8.0] - 2026-12-11
 
