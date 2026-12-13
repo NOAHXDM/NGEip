@@ -7,6 +7,15 @@
 
 ## [Unreleased]
 
+### 修正
+
+- 值班與暱稱 callable 儲存暱稱回 500（「The default Firebase app does not exist」）：firebase-functions 驗證登入時會先建立命名內部 App，原本以 `getApps().length` 判斷而跳過預設 App。新增共用 `adminFirestore()` 以預設 App 名稱判斷，值班與 JSM 週報共用（PR #65；值班函式已於 2026-12-13 部署）。
+
+### 測試
+
+- `npm run test:duty-roster` 新增 callable 端到端整合測試（`tools/duty-callable-integration-tests.cjs`）：經 onCall 包裝、以 Auth Emulator ID token 驗證登入，涵蓋暱稱儲存、非管理員同步、未登入與 CORS；在修正前的寫法下會失敗。
+- `adminFirestore()` 的單元測試移至獨立檔 `functions/test/admin-app.test.cjs`，不受其他測試先建立預設 App 影響。
+
 ## [4.9.0] - 2026-12-13
 
 ### 新增
