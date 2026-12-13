@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { afterNextRender, Component, computed, ElementRef, inject, Injector, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -55,6 +55,8 @@ export const WEEK_HEADERS = ['週一', '週二', '週三', '週四', '週五', '
 export class DutyMonthlyComponent implements OnInit {
   private readonly dutyService = inject(DutyMonthlyService);
   private readonly userService = inject(UserService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   readonly weekHeaders = WEEK_HEADERS;
   readonly unmappedGroup = UNMAPPED_GROUP;
@@ -167,6 +169,30 @@ export class DutyMonthlyComponent implements OnInit {
 
   selectDate(cell: CalendarCell): void {
     if (cell.inMonth) this.selectedDate.set(cell.date);
+  }
+
+  /** 手機逐日清單：詳情在整月清單之後，選取後捲到詳情並移動焦點。 */
+  selectListDate(cell: CalendarCell): void {
+    if (!cell.inMonth) return;
+    this.selectedDate.set(cell.date);
+    this.afterRender(() => this.reveal(this.host.nativeElement.querySelector<HTMLElement>('section.detail')));
+  }
+
+  /** 手機詳情的「回到日期清單」：回到目前選取的日期列。 */
+  backToList(): void {
+    const date = this.selectedDate();
+    this.reveal(this.host.nativeElement.querySelector<HTMLElement>(`.m-list .m-row[data-date="${date}"]`));
+  }
+
+  private afterRender(fn: () => void): void {
+    afterNextRender(fn, { injector: this.injector });
+  }
+
+  private reveal(el: HTMLElement | null): void {
+    if (!el) return;
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    el.focus({ preventScroll: true });
   }
 
   async sync(): Promise<void> {

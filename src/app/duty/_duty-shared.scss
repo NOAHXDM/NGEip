@@ -87,6 +87,24 @@ app-duty-monthly {
     margin-top: 24px;
     padding-top: 16px;
     border-top: 1px solid var(--app-divider);
+    scroll-margin-top: 16px;
+    &:focus {
+      outline: none;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--app-primary);
+      outline-offset: 4px;
+    }
+  }
+  .m-row {
+    scroll-margin-top: 16px;
+  }
+  .back-to-list {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 16px;
+    min-height: 48px;
   }
   .detail-head {
     display: flex;

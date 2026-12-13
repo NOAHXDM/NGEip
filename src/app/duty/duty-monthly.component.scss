@@ -258,7 +258,8 @@ button {
   .m-list.mobile-only {
     display: block;
   }
-  .sync-icon.mobile-only {
+  .sync-icon.mobile-only,
+  .back-to-list.mobile-only {
     display: inline-flex;
   }
   .workspace {

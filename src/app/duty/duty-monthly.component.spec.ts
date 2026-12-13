@@ -294,4 +294,24 @@ describe('DutyMonthlyComponent /Duty', () => {
     expect(rows[10].getAttribute('aria-current')).toBe('date');
     expect(rows[24].classList).toContain('dayoff');
   });
+
+  it('手機點選日期：捲到當日詳情並移動焦點；「回到日期清單」回到該列', async () => {
+    const { el, fixture } = await render();
+    const scrolled: Element[] = [];
+    spyOn(Element.prototype, 'scrollIntoView').and.callFake(function (this: Element) {
+      scrolled.push(this);
+    });
+    const row = el.querySelectorAll<HTMLButtonElement>('.m-list .m-row')[0];
+    row.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const detail = el.querySelector<HTMLElement>('section.detail')!;
+    expect(detail.getAttribute('aria-label')).toContain('12/1');
+    expect(scrolled).toEqual([detail]);
+    expect(document.activeElement).toBe(detail);
+
+    el.querySelector<HTMLButtonElement>('.detail .back-to-list')!.click();
+    expect(scrolled[1]).toBe(row);
+    expect(document.activeElement).toBe(row);
+  });
 });

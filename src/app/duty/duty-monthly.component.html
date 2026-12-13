@@ -231,7 +231,8 @@
               [attr.aria-pressed]="cell.date === selectedDate()"
               [attr.aria-current]="cell.date === today() ? 'date' : null"
               [attr.aria-label]="cellAriaLabel(cell)"
-              (click)="selectDate(cell)"
+              [attr.data-date]="cell.date"
+              (click)="selectListDate(cell)"
             >
               <span class="body">
                 <span class="date"
@@ -255,7 +256,7 @@
         </div>
 
         @if (detail(); as d) {
-          <section class="detail" aria-live="polite" [attr.aria-label]="shortDateLabel(d.date) + '當日詳情'">
+          <section class="detail" tabindex="-1" aria-live="polite" [attr.aria-label]="shortDateLabel(d.date) + '當日詳情'">
             <div class="detail-head">
               <span class="header-icon" aria-hidden="true"><mat-icon>event</mat-icon></span>
               <h2>{{ shortDateLabel(d.date) }}<span class="desktop-only"> 當日詳情</span></h2>
@@ -319,6 +320,9 @@
                 </p>
               }
             }
+            <button class="text-btn back-to-list mobile-only" type="button" (click)="backToList()">
+              <mat-icon aria-hidden="true">arrow_upward</mat-icon>回到日期清單
+            </button>
           </section>
         }
       }
