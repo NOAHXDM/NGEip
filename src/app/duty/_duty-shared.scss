@@ -59,27 +59,66 @@ app-duty-monthly {
     }
   }
 
-  // ── 人員顯示：暱稱為主、極小 badge 顯示姓名 ──
+  --app-group-bar: color-mix(in srgb, var(--app-primary) 45%, transparent);
+  --app-group-bar-muted: color-mix(in srgb, var(--app-secondary) 45%, transparent);
+
+  // ── 月曆格內分組 ──
+  // 每個職能／未對應各自成一區塊：左側色條＋區塊間距，一眼分出分組；
+  // Infrastructure 與其他職能同樣式（實線色條），未對應為虛線色條＋淡字。
+  .grp {
+    display: block;
+    padding: 1px 0 1px 8px;
+    border-left: 3px solid var(--app-group-bar);
+    .gl {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--app-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+    // 已對應人員一人一行，避免「暱稱＋姓名」並排時被讀成兩個人
+    .names {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+  }
+  // 未對應只有暱稱：以頓號串接、淡字，與已對應的職能區塊明顯不同
+  .grp.unmapped {
+    border-left-style: dashed;
+    border-left-color: var(--app-group-bar-muted);
+    .names {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 0;
+      color: var(--app-secondary);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .pn {
+      column-gap: 0;
+    }
+    .pn:not(:last-child)::after {
+      content: "、";
+    }
+  }
+
+  // ── 人員顯示：暱稱為主、姓名為同一人的淡色附註（不加框，避免看起來像另一個人） ──
   .pn {
     display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    white-space: nowrap;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: 4px;
+    min-width: 0;
   }
   .name-badge {
-    display: inline-block;
-    padding: 0 6px;
-    border: 1px solid var(--app-divider);
-    border-radius: 8px;
-    background: var(--app-background);
     color: var(--app-secondary);
-    font-size: 10px;
-    font-weight: 500;
-    line-height: 16px;
-  }
-  .grp.oncall .name-badge,
-  .m-row .name-badge {
-    background: var(--app-surface);
+    font-size: 12px;
+    font-weight: 400;
+    white-space: nowrap;
   }
 
   // ── 當日詳情：沿用 ops-duty-panel 班別與人員 chip ──
@@ -285,20 +324,50 @@ app-duty-monthly {
       font-size: 15px;
       font-weight: 700;
     }
+    // 每個分組一個區塊：左側色條＋分組標籤在上、人員在下
     .g {
+      display: block;
+      margin-top: 6px;
+      padding-left: 8px;
+      border-left: 3px solid var(--app-group-bar);
       font-size: 14px;
       line-height: 1.5;
       .gl {
-        margin-right: 4px;
+        display: block;
         color: var(--app-secondary);
         font-size: 12px;
+        font-weight: 600;
       }
-      .pn + .pn {
-        margin-left: 8px;
+      .names {
+        display: flex;
+        flex-wrap: wrap;
+      }
+      .pn {
+        column-gap: 0;
+      }
+      // 行內排列時姓名加括號、人員間以頓號分隔：「Tom（蔡宗翰）、Fen（劉淑芬）」
+      .name-badge::before {
+        content: "（";
+      }
+      .name-badge::after {
+        content: "）";
+      }
+      .pn:not(:last-child)::after {
+        content: "、";
+        color: var(--app-secondary);
+      }
+      // 有姓名時頓號接在右括號後（同一段文字才能讓「）、」標點擠壓，不出現空隙）
+      .pn:not(:last-child):has(.name-badge)::after {
+        content: none;
+      }
+      .pn:not(:last-child) .name-badge::after {
+        content: "）、";
       }
     }
     .g.unmapped {
+      border-left: 3px dashed var(--app-group-bar-muted);
       color: var(--app-secondary);
+      font-size: 13px;
     }
     .chev {
       align-self: center;
@@ -358,21 +427,20 @@ app-ops-duty-panel {
     opacity: 0.6;
     cursor: progress;
   }
-  // 人員顯示：暱稱為主、極小 badge 顯示姓名（不另佔一行）
+  // 人員顯示（同 /Duty）：姓名為同一人的淡色附註、不加框；摘要列為行內，姓名加括號
   .name-badge {
-    display: inline-block;
-    margin-left: 4px;
-    padding: 0 6px;
-    border: 1px solid var(--app-divider);
-    border-radius: 8px;
-    background: var(--app-background);
     color: var(--app-secondary);
-    font-size: 10px;
-    font-weight: 500;
-    line-height: 16px;
+    font-size: 12px;
+    font-weight: 400;
     white-space: nowrap;
   }
-  .summary-oncall .name-badge {
-    background: var(--app-surface);
+  .summary-name .name-badge {
+    font-size: 13px;
+    &::before {
+      content: "（";
+    }
+    &::after {
+      content: "）";
+    }
   }
 }

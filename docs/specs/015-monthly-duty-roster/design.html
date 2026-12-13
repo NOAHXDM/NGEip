@@ -72,7 +72,7 @@
   .cal-head { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; padding: 12px 0; border-radius: 12px; background: var(--app-background); }
   .cal-head span { text-align: center; color: var(--app-text); font-size: 14px; font-weight: 500; }
   .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
-  .cell { border: 1px solid var(--app-divider); border-radius: 16px; min-height: 132px; padding: 10px 12px; background: var(--app-surface); text-align: left; color: var(--app-text); display: flex; flex-direction: column; gap: 6px; }
+  .cell { border: 1px solid var(--app-divider); border-radius: 16px; min-height: 132px; padding: 10px 12px; background: var(--app-surface); text-align: left; color: var(--app-text); display: flex; flex-direction: column; gap: 10px; }
   .cell:hover { border-color: var(--app-primary); }
   .cell.dayoff { background: var(--app-dayoff-bg); border-color: #ffd5cf; }
   .cell.today { background: var(--app-tonal); border-color: var(--app-primary); }
@@ -82,13 +82,15 @@
   .cell .d { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 6px; }
   .off { color: var(--app-error); }
   .today-tag { background: var(--app-primary); color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 8px; font-weight: 600; }
-  .grp .gl { font-size: 12px; color: var(--app-secondary); font-weight: 500; }
-  .grp .names { font-size: 14px; line-height: 1.45; }
-  .grp.oncall { background: var(--app-background); border: 1px solid var(--app-divider); border-radius: 12px; padding: 6px 8px; }
-  .grp.oncall .gl { color: var(--app-primary); }
-  .grp.oncall .names { font-weight: 600; }
-  .dayoff .grp.oncall { background: rgba(255,255,255,.7); }
-  .grp.unmapped .names { color: var(--app-secondary); }
+  /* 每個分組（含 Infrastructure）一個區塊＝左側 3px 實線色條；未對應為虛線色條＋淡字、以頓號串接 */
+  :root { --app-group-bar: color-mix(in srgb, var(--app-primary) 45%, transparent); --app-group-bar-muted: color-mix(in srgb, var(--app-secondary) 45%, transparent); }
+  .grp { display: block; padding: 1px 0 1px 8px; border-left: 3px solid var(--app-group-bar); }
+  .grp .gl { display: block; margin-bottom: 2px; font-size: 12px; color: var(--app-secondary); font-weight: 600; overflow-wrap: anywhere; }
+  .grp .names { display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.4; }
+  .grp.unmapped { border-left-style: dashed; border-left-color: var(--app-group-bar-muted); }
+  .grp.unmapped .names { flex-direction: row; flex-wrap: wrap; gap: 0; color: var(--app-secondary); font-size: 13px; line-height: 1.5; }
+  .grp.unmapped .pn { column-gap: 0; }
+  .grp.unmapped .pn:not(:last-child)::after { content: "、"; }
 
   /* ── 當日詳情：沿用 ops-duty-panel 的班別／人員 chip ── */
   .detail { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--app-divider); }
@@ -112,12 +114,9 @@
   .person-action { font-size: 18px !important; }
   .person.nick { border-style: dashed; color: var(--app-secondary); }
   .person.nick .avatar { background: var(--app-background); color: var(--app-secondary); }
-  /* 人員顯示：暱稱為主、極小 badge 顯示姓名 */
-  .pn { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-  .name-badge { display: inline-block; font-size: 10px; line-height: 16px; padding: 0 6px; border-radius: 8px; background: var(--app-background); border: 1px solid var(--app-divider); color: var(--app-secondary); font-weight: 500; }
-  .grp.oncall .name-badge, .m-row .name-badge { background: var(--app-surface); }
-  .grp .names.people-inline { display: flex; flex-wrap: wrap; gap: 2px 10px; }
-  .m-row .g .pn + .pn { margin-left: 8px; }
+  /* 人員顯示：暱稱為主、姓名為同一人的淡色附註，不加框（避免看起來像另一個人） */
+  .pn { display: inline-flex; align-items: baseline; flex-wrap: wrap; column-gap: 4px; min-width: 0; }
+  .name-badge { color: var(--app-secondary); font-size: 12px; font-weight: 400; white-space: nowrap; }
   .role-tag { font-size: 12px; color: var(--app-secondary); font-weight: 400; }
   .detail-hint { color: var(--app-secondary); font-size: 14px; margin-top: 8px; }
 
@@ -172,9 +171,17 @@
   .m-row + .m-row.dayoff, .m-row + .m-row.today, .m-row.dayoff + .m-row, .m-row.today + .m-row { border-top-color: transparent; }
   .m-row .body { flex: 1; min-width: 0; display: grid; gap: 2px; }
   .m-row .date { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
-  .m-row .g { font-size: 14px; line-height: 1.5; }
-  .m-row .g .gl { font-size: 12px; color: var(--app-secondary); margin-right: 4px; }
-  .m-row .g.unmapped { color: var(--app-secondary); }
+  /* 手機：分組同為左側色條區塊；行內排列時姓名加全形括號、人員以頓號分隔 */
+  .m-row .g { display: block; margin-top: 6px; padding-left: 8px; border-left: 3px solid var(--app-group-bar); font-size: 14px; line-height: 1.5; }
+  .m-row .g .gl { display: block; font-size: 12px; color: var(--app-secondary); font-weight: 600; }
+  .m-row .g .names { display: flex; flex-wrap: wrap; }
+  .m-row .g .pn { column-gap: 0; }
+  .m-row .g .name-badge::before { content: "（"; }
+  .m-row .g .name-badge::after { content: "）"; }
+  .m-row .g .pn:not(:last-child)::after { content: "、"; color: var(--app-secondary); }
+  .m-row .g .pn:not(:last-child):has(.name-badge)::after { content: none; }
+  .m-row .g .pn:not(:last-child) .name-badge::after { content: "）、"; }
+  .m-row .g.unmapped { border-left: 3px dashed var(--app-group-bar-muted); color: var(--app-secondary); font-size: 13px; }
   .m-row .chev { color: var(--app-secondary); align-self: center; }
   .m-detail { margin-top: 16px; background: var(--app-surface); border-radius: 24px; padding: 16px; }
   .m-legend { font-size: 12px; color: var(--app-secondary); margin-top: 12px; text-align: center; }
@@ -193,11 +200,25 @@
   .summary-chevron { width: 40px; height: 40px; border-radius: 50%; background: var(--app-background); color: var(--app-primary); display: grid; place-items: center; }
   .summary-status { padding-left: 52px; color: var(--app-secondary); font-size: 14px; }
   .summary-actions { padding-left: 52px; }
+  .summary-shifts { display: grid; gap: 4px; width: 100%; }
+  .summary-row { display: grid; grid-template: "icon label" "icon names" / 32px minmax(0, 1fr); column-gap: 12px; padding: 8px; border-radius: 16px; }
+  .summary-icon { grid-area: icon; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--app-tonal); color: var(--app-primary); }
+  .summary-icon .material-icons { font-size: 18px; }
+  .summary-label { grid-area: label; color: var(--app-secondary); font-size: 12px; font-weight: 500; }
+  .summary-count::before { content: "·"; margin: 0 6px; }
+  .summary-names { grid-area: names; display: flex; flex-wrap: wrap; min-width: 0; font-size: 15px; }
+  .summary-name { white-space: nowrap; font-weight: 500; }
+  .summary-name .name-badge { font-size: 13px; }
+  .summary-name .name-badge::before { content: "（"; }
+  .summary-name .name-badge::after { content: "）"; }
+  .summary-oncall { background: var(--app-background); }
+  .summary-oncall .summary-icon { background: var(--app-primary); color: var(--app-surface); }
+  .summary-oncall .summary-label { color: var(--app-primary); }
 </style>
 </head>
 <body>
 <div class="doc">
-  <p class="sub" style="margin:0">設計稿 v4（2026-12-11）：依正式環境 <code>layout.component</code>、<code>ops-duty-panel</code>、<code>attendance-list</code> 的實際 SCSS 重繪，圖示用 Material Icons（與 <code>mat-icon</code> 相同字型）。資料依 2026 年 12 月班表結構（試算表 31 天、DM 日曆 93 事件），範例姓名均為隨機產生，Infrastructure 暱稱亦為示意資料，今天假設為 12/11（週五）。v5：人員以暱稱為主、極小 badge 顯示姓名（陳建宏示意沒填暱稱，只顯示姓名）；篩選選項「未對應暱稱」改為「未對應」；職能篩選改為可複選（「全部職能」與其他選項互斥）。12/11 可用「Backend Developer」和「未對應」檢查 Kevin/33 的分組與搭班標題。設計稿僅供本機審閱，不部署至 Firebase Hosting。檢查寬度：桌機 1440、手機 390。</p>
+  <p class="sub" style="margin:0">設計稿 v4（2026-12-11）：依正式環境 <code>layout.component</code>、<code>ops-duty-panel</code>、<code>attendance-list</code> 的實際 SCSS 重繪，圖示用 Material Icons（與 <code>mat-icon</code> 相同字型）。資料依 2026 年 12 月班表結構（試算表 31 天、DM 日曆 93 事件），範例姓名均為隨機產生，Infrastructure 暱稱亦為示意資料，今天假設為 12/11（週五）。v5：人員以暱稱為主、姓名為次要色附註（陳建宏示意沒填暱稱，只顯示姓名）；篩選選項「未對應暱稱」改為「未對應」；職能篩選改為可複選（「全部職能」與其他選項互斥）。12/11 可用「Backend Developer」和「未對應」檢查 Kevin/33 的分組與搭班標題。設計稿僅供本機審閱，不部署至 Firebase Hosting。檢查寬度：桌機 1440、手機 390。</p>
 
   <h2>桌機版（1440）— /Duty</h2>
   <p class="sub">單欄頁面（不帶首頁右側欄）。頁首右側的「同步本月」是本頁唯一的 filled 按鈕，僅管理員可見，位置與首頁「新增申請」相同。</p>
@@ -244,7 +265,7 @@
   </div>
 
   <h2>首頁「今日值班」面板（桌機側欄 360px）</h2>
-  <p class="sub">版式、收合、Telegram chip 與正式環境完全相同，只改資料來源、頁尾與 chip 文字（暱稱＋姓名 badge）。頁尾左側改「Firestore · 上次同步時間」，右側「開啟班表↗」改為「查看月班表 ›」連到 /Duty。無資料時的「同步」用 tonal 按鈕（同正式環境的「重新載入」），首頁的 filled 仍只有「新增申請」。</p>
+  <p class="sub">版式、收合、Telegram chip 與正式環境完全相同，只改資料來源、頁尾與 chip 文字（暱稱＋次要色姓名）。頁尾左側改「Firestore · 上次同步時間」，右側「開啟班表↗」改為「查看月班表 ›」連到 /Duty。無資料時的「同步」用 tonal 按鈕（同正式環境的「重新載入」），首頁的 filled 仍只有「新增申請」。</p>
   <div class="panel-row">
     <div class="col">
       <aside class="ops-duty-panel" aria-label="今日維運值班面板">
@@ -309,7 +330,7 @@
   </div>
 
   <h2>手機版（390）</h2>
-  <p class="sub">左：/Duty（767px 以下月曆改逐日清單，放假日整列淡紅底；同步收成頁首旁的 ↻ 圖示鈕）。右：首頁今日值班面板（手機為摘要卡，同正式環境）在尚未同步時的樣子。</p>
+  <p class="sub">左：/Duty（767px 以下月曆改逐日清單，放假日整列淡紅底；同步收成頁首旁的 ↻ 圖示鈕）。右：首頁今日值班面板（手機為摘要卡，同正式環境）在尚未同步與已同步時的樣子。</p>
   <div class="panel-row" style="justify-content:center">
     <div class="phone">
       <header class="m-header"><img src="../../public/icons8-lightweight-48.png" width="40" height="40" alt=""><span class="avatar">周</span></header>
@@ -351,6 +372,17 @@
           </div>
         </aside>
         <p class="m-legend">非管理員：只有提示文字。管理員展開後看到 tonal「同步本月」按鈕。</p>
+        <aside class="m-panel" style="margin-top:16px">
+          <div class="duty-summary">
+            <span class="summary-head">
+              <span class="header-icon" aria-hidden="true"><span class="material-icons">support_agent</span></span>
+              <span class="summary-title"><strong>今日值班</strong><span class="date-chip">12/11（週五）</span></span>
+              <span class="summary-chevron" aria-hidden="true"><span class="material-icons">expand_more</span></span>
+            </span>
+            <span class="summary-shifts"><span class="summary-row"><span class="summary-icon"><span class="material-icons">wb_sunny</span></span><span class="summary-label">早班<span class="summary-count">4 人</span></span><span class="summary-names"><span class="summary-name">Tina<span class="name-badge">林雅婷</span>、</span><span class="summary-name">陳建宏、</span><span class="summary-name">Yuki<span class="name-badge">黃怡君</span>、</span><span class="summary-name">Jay<span class="name-badge">吳家豪</span></span></span></span><span class="summary-row"><span class="summary-icon"><span class="material-icons">wb_twilight</span></span><span class="summary-label">中班<span class="summary-count">3 人</span></span><span class="summary-names"><span class="summary-name">Ming<span class="name-badge">王小明</span>、</span><span class="summary-name">Tom<span class="name-badge">蔡宗翰</span>、</span><span class="summary-name">阿豪<span class="name-badge">張志豪</span></span></span></span><span class="summary-row summary-oncall"><span class="summary-icon"><span class="material-icons">phone_in_talk</span></span><span class="summary-label">On-call<span class="summary-count">2 人</span></span><span class="summary-names"><span class="summary-name">阿豪<span class="name-badge">張志豪</span>、</span><span class="summary-name">Tina<span class="name-badge">林雅婷</span></span></span></span></span>
+          </div>
+        </aside>
+        <p class="m-legend">已同步：摘要列行內排列，姓名為次要色並加全形括號、人員以頓號分隔。</p>
       </main>
       <nav class="bottom-nav" aria-label="手機主要導覽">
         <a href="#" onclick="return false" class="active"><span class="material-icons">calendar_month</span>出勤</a>
@@ -369,7 +401,8 @@
       <li>職能篩選可複選（桌機與手機相同）：選單為勾選清單，勾選後不關閉；「全部職能」與其他選項互斥（勾全部會清掉其他，勾任一職能會取消全部，全部取消時回到全部）。多個職能取聯集顯示。觸發器文字：全部→「職能 · 全部」、一項→職能名稱、兩項以上→「職能 · N 項」；摘要列列出完整清單。</li>
       <li>放假日（政府行政機關辦公日曆表為放假，含週末與國定假日；補班除外）：日期數字紅字（<code>--app-error</code>）＋整格淡紅底 <code>#ffedea</code>（沿用 <code>.app-status.rejected</code> 底色），不加名稱；手機清單整列淡紅底；當日詳情標題旁加「放假日」小標籤。今天若為放假日，以今天的 tonal 底為準、日期仍為紅字。該年行事曆缺失時一律不上色。</li>
       <li>當日詳情與手機詳情都沿用 ops-duty-panel 的班別圖示（wb_sunny／wb_twilight／phone_in_talk）、人員 chip（頭像字＋主色文字＋send 圖示連 Telegram）、On-call 淡底區塊；未對應暱稱為虛線 chip、次要色、無 send 圖示。</li>
-      <li>人員顯示（/Duty 與首頁今日值班面板一致）：已對應且有暱稱 → 暱稱為主要文字，旁邊 10px 淡底 badge 顯示姓名；沒填暱稱 → 只顯示姓名；未對應 → 原暱稱、無 badge。頭像字取主要文字第一個字；讀屏念「暱稱（姓名）」。</li>
+      <li>分組：月曆格與手機清單每個職能（含 Infrastructure）各為一個左側 3px 實線色條區塊，標籤在上、人員在下；未對應為虛線色條＋次要色、人員以頓號串接。</li>
+      <li>人員顯示（/Duty 與首頁今日值班面板一致）：已對應且有暱稱 → 暱稱為主要文字，後接 12px 次要色姓名（無框無底；桌機月曆一人一行，手機清單與面板摘要等行內排列時加全形括號）；沒填暱稱 → 只顯示姓名；未對應 → 原暱稱、無 badge。頭像字取主要文字第一個字；讀屏念「暱稱（姓名）」。</li>
       <li>今日格 <code>aria-current="date"</code>、選取格 <code>aria-pressed</code>、放假日寫進 aria-label；同步結果 <code>aria-live</code>，失敗 <code>role="alert"</code>。</li>
     </ul>
   </div>
@@ -457,7 +490,7 @@ function dmLabel(member) {
 function dmSummary(day, mobile) {
   return [...visibleGroups(day)].map(([role, members]) => {
     const style = role === "未對應" ? " unmapped" : "";
-    return `<span class="${mobile ? "g" : "grp"}${style}"><span class="gl">${esc(role)}</span><span class="names people-inline">${members.map(dmLabel).join("")}</span></span>`;
+    return `<span class="${mobile ? "g" : "grp"}${style}"><span class="gl">${esc(role)}</span><span class="names">${members.map(dmLabel).join("")}</span></span>`;
   }).join("");
 }
 function wdOf(d){ return WD[(new Date(2026,11,d).getDay()+6)%7]; }
@@ -469,7 +502,7 @@ function cellHTML(day, inMonth){
     return `<div class="cell other${off?" dayoff":""}" aria-hidden="true"><div class="d${off?" off":""}">${label}</div></div>`;
   }
   const d = INFRA[day], isToday = day === TODAY;
-  const infra = showInfra() ? `<div class="grp oncall"><div class="gl">Infrastructure</div><div class="names people-inline">${d.o.map(pn).join("")}</div></div>` : "";
+  const infra = showInfra() ? `<div class="grp"><div class="gl">Infrastructure</div><div class="names">${d.o.map(pn).join("")}</div></div>` : "";
   const unm = dmSummary(day, false);
   const label = `12 月 ${day} 日${wdOf(day)}${isOff(day) ? "，放假日" : ""}`;
   return `<button type="button" class="cell${isOff(day)?" dayoff":""}${isToday?" today":""}${day===selected?" sel":""}" aria-label="${label}" aria-pressed="${day===selected}"${isToday?' aria-current="date"':""} onclick="selectDay(${day})"><div class="d${isOff(day)?" off":""}">${day}${isToday?'<span class="today-tag">今天</span>':""}</div>${infra}${unm}</button>`;
@@ -481,7 +514,7 @@ function renderMonth(){
   h += cellHTML(1, false) + cellHTML(2, false) + cellHTML(3, false) + "</div>";
   document.getElementById("monthView").innerHTML = h;
 }
-// personLabel：有暱稱 → 暱稱＋姓名 badge；沒填暱稱 → 只有姓名
+// personLabel：有暱稱 → 暱稱＋次要色姓名；沒填暱稱 → 只有姓名
 function personLabel(n){ const nick = NICK[n]; return nick ? {primary:nick, badge:n} : {primary:n}; }
 function pn(n){ const p = personLabel(n); return `<span class="pn"><span>${esc(p.primary)}</span>${p.badge?`<span class="name-badge">${esc(p.badge)}</span>`:""}</span>`; }
 function ariaName(n){ const p = personLabel(n); return p.badge ? `${p.primary}（${p.badge}）` : p.primary; }
@@ -569,7 +602,7 @@ function renderPhone(){
   for(let d=9; d<=13; d++){
     const isToday = d === TODAY;
     h += `<button type="button" class="m-row${isOff(d)?" dayoff":""}${isToday?" today":""}${d===selected?" sel":""}" aria-pressed="${d===selected}"${isToday?' aria-current="date"':""} aria-label="12 月 ${d} 日${wdOf(d)}${isOff(d)?"，放假日":""}" onclick="selectDay(${d})"><span class="body"><span class="date"><span class="${isOff(d)?"off":""}">12/${d}（${wdOf(d)}）</span>${isToday?'<span class="today-tag">今天</span>':""}</span>`
-      + (showInfra() ? `<span class="g"><span class="gl">Infrastructure</span><b>${INFRA[d].o.map(pn).join("")}</b></span>` : "")
+      + (showInfra() ? `<span class="g"><span class="gl">Infrastructure</span><span class="names">${INFRA[d].o.map(pn).join("")}</span></span>` : "")
       + dmSummary(d, true)
       + `</span>${mi("chevron_right").replace('class="material-icons"','class="material-icons chev"')}</button>`;
   }

@@ -240,10 +240,6 @@ export class DutyMonthlyComponent implements OnInit {
     return day ? filterGroups(groupByJobTitle(day), this.selected()) : [];
   }
 
-  isInfraGroup(group: DutyGroup): boolean {
-    return group.key !== UNMAPPED_GROUP && group.people.some((p) => p.source === 'infra');
-  }
-
   cellAriaLabel(cell: CalendarCell): string {
     const day = this.dayOf(cell.date);
     const parts = [`${Number(cell.date.slice(5, 7))} 月 ${cell.day} 日${weekdayLabel(cell.date)}`];
