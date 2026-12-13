@@ -5,7 +5,7 @@ import { defineString } from "firebase-functions/params";
 import { CallableRequest, HttpsError, onCall } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 
-import { DutyError, requireDuty } from "./model";
+import { DutyError, isAdminRecord, requireDuty } from "./model";
 import { assertSyncableMonth } from "./month";
 import { NicknameStore, parseAdvancedInput, parseProfileInput } from "./profile";
 import { runMonthlySync, runScheduledSync, SyncDependencies } from "./service";
@@ -57,18 +57,22 @@ function syncDependencies(): SyncDependencies {
   };
 }
 
-/** 只回傳錯誤代碼與固定訊息，不外洩例外原文。 */
-export function toHttpsError(error: unknown): HttpsError {
+/** 只回傳錯誤代碼與固定訊息，不外洩例外原文；非預期例外只記錄在伺服器端 log。 */
+export function toHttpsError(error: unknown, log: Pick<typeof logger, "error"> = logger): HttpsError {
   if (error instanceof HttpsError) return error;
   if (error instanceof DutyError) return new HttpsError(error.code, error.message, { reason: error.reason });
+  log.error("值班 callable 非預期錯誤", {
+    component: "duty-roster",
+    error: error instanceof Error ? { name: error.name, message: error.message, stack: error.stack } : String(error),
+  });
   return new HttpsError("internal", "處理失敗", { reason: "INTERNAL" });
 }
 
 async function requireAdmin(uid: string | undefined) {
   requireDuty(uid, "unauthenticated", "UNAUTHENTICATED", "登入已過期，請重新登入");
-  // 與前端 isAdmin$ 及 Rules isAdmin() 同一授權來源；本人不可改自己的 role（Rules 保證）。
+  // 本人不可改自己的 role（Rules 保證）。
   const user = await db().doc(`users/${uid}`).get();
-  requireDuty(user.get("role") === "admin", "permission-denied", "PERMISSION_DENIED", "只有管理員可以同步");
+  requireDuty(isAdminRecord(user), "permission-denied", "PERMISSION_DENIED", "只有管理員可以同步");
 }
 
 type Request = Pick<CallableRequest<unknown>, "auth" | "data">;
@@ -138,10 +142,20 @@ export function createDeleteUserHandler(getStore = () => new NicknameStore(db())
   };
 }
 
+/**
+ * 只允許本專案 Firebase Hosting 預設網域呼叫（專案目前沒有自訂網域）；Emulator 另允許本機開發來源。
+ * 新增自訂網域時須一併加入此清單。
+ */
+export function dutyCallableOrigins(projectId: string, emulator = process.env.FUNCTIONS_EMULATOR === "true"): Array<string | RegExp> {
+  const origins: Array<string | RegExp> = [`https://${projectId}.web.app`, `https://${projectId}.firebaseapp.com`];
+  if (emulator) origins.push(/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/);
+  return origins;
+}
+
 const callableOptions = {
   region: "asia-east1",
   serviceAccount: DUTY_RUNTIME_SERVICE_ACCOUNT,
-  cors: true,
+  cors: dutyCallableOrigins(deploymentProjectId()!),
   maxInstances: 5,
 };
 

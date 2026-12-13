@@ -1,6 +1,6 @@
 import { DocumentReference, FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
 
-import { DutyError, requireDuty } from "./model";
+import { DutyError, isAdminRecord, requireDuty } from "./model";
 import { checkNicknameInput, isActiveUser, nicknameKey, storedNickname } from "./nickname";
 
 const TELEGRAM_PATTERN = /^[A-Za-z0-9_]{5,32}$/;
@@ -116,7 +116,7 @@ export class NicknameStore {
   private async requireCaller(tx: Transaction, callerUid: string | undefined, targetUid: string, adminOnly: boolean) {
     requireDuty(callerUid, "unauthenticated", "UNAUTHENTICATED", "登入已過期，請重新登入");
     const caller = await tx.get(this.user(callerUid));
-    const isAdmin = caller.get("role") === "admin";
+    const isAdmin = isAdminRecord(caller);
     requireDuty(isAdmin || (!adminOnly && callerUid === targetUid), "permission-denied", "PERMISSION_DENIED", "沒有權限修改此同仁資料");
   }
 

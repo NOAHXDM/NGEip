@@ -18,7 +18,8 @@ related:
 1. runtime service account `duty-roster-sync@<projectId>.iam.gserviceaccount.com`：`noahxdm-eip` 已於來源驗證時建立，當時只授予 `roles/logging.logWriter`，正式部署前需補上 `roles/datastore.user`（同步與暱稱 callable 都要讀寫 Firestore）。部署者需對該帳號有 `roles/iam.serviceAccountUser`。不建立金鑰、不使用 Secret Manager。
 2. 啟用 Calendar API、Sheets API 與 Cloud Scheduler API。每日排程不需另外的服務帳號：`syncMonthlyDutyDaily` 與手動同步共用同一個 runtime service account，Firebase 部署時會建立 Cloud Scheduler job（`firebase-schedule-syncMonthlyDutyDaily-asia-east1`）並自動設定呼叫權限；部署者需有建立 Scheduler job 的權限（例如 `roles/cloudscheduler.admin`，專案 Owner／Editor 已包含）。
 3. DM 日曆擁有者把日曆分享給該帳號（「查看所有活動詳細資料」）。試算表目前靠「知道連結的人可檢視」授權，建議擁有者另以檢視者個別分享給該帳號。
-4. 在 `functions/.env.<projectId>`（gitignored，不可提交）設定 `SHEET_ID` 與 `DM_CALENDAR_ID`。
+4. 值班與暱稱 callable 只接受本專案 Hosting 預設網域（`<projectId>.web.app`、`<projectId>.firebaseapp.com`）的瀏覽器呼叫；日後新增自訂網域時，須先把網域加入 `functions/src/duty-roster/http.ts` 的 `dutyCallableOrigins` 並重新部署函式。
+5. 在 `functions/.env.<projectId>`（gitignored，不可提交）設定 `SHEET_ID` 與 `DM_CALENDAR_ID`。
 
 ## 第一階段：暱稱
 

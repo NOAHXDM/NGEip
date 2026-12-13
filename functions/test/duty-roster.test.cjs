@@ -396,6 +396,24 @@ test("callable：未登入、非管理員、月份錯誤；回傳只含四個鍵
   await assert.rejects(boom({ auth: { uid: "admin" }, data: { month: "2026-12" } }), e => e.code === "internal" && !e.message.includes("secret"));
 });
 
+test("CORS 只允許本專案 Hosting 網域，Emulator 另允許本機；非預期錯誤記 log 但不回傳原文", () => {
+  const prod = http.dutyCallableOrigins("noahxdm-eip", false);
+  assert.deepEqual(prod, ["https://noahxdm-eip.web.app", "https://noahxdm-eip.firebaseapp.com"]);
+  const local = http.dutyCallableOrigins("demo-x", true);
+  const allowed = origin => local.some(o => (typeof o === "string" ? o === origin : o.test(origin)));
+  assert.ok(allowed("http://localhost:4200") && allowed("http://127.0.0.1:5000"));
+  assert.ok(!allowed("https://evil.example") && !allowed("http://localhost.evil.example"));
+
+  const logged = [];
+  const err = http.toHttpsError(new Error("secret-token-in-message"), { error: (msg, data) => logged.push({ msg, data }) });
+  assert.equal(err.code, "internal");
+  assert.ok(!err.message.includes("secret"));
+  assert.equal(logged.length, 1);
+  assert.match(logged[0].data.error.message, /secret-token-in-message/);
+  const known = http.toHttpsError(new DutyError("permission-denied", "PERMISSION_DENIED", "x"), { error: () => assert.fail("不應記錄預期錯誤") });
+  assert.equal(known.details.reason, "PERMISSION_DENIED");
+});
+
 test("部署設定：asia-east1、callable 150 秒、排程 00:05 台北、重試 2 次退避 420 秒、專用執行帳號", () => {
   const sync = http.syncMonthlyDuty.__endpoint;
   assert.deepEqual(sync.region, ["asia-east1"]);

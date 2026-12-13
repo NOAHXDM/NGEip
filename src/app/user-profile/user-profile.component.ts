@@ -198,6 +198,8 @@ export class UserProfileComponent {
    */
   private readonly usersState$: Observable<EndorsedState>; // ready 時 users 為完整同仁清單
   readonly remainingLeaveHours = signal(0);
+  /** 編輯對象已離職：暱稱不佔用唯一保留，復職時才重新檢查。 */
+  readonly targetResigned = signal(false);
   readonly leaveTransactionHistory$: Observable<MatTableDataSource<any>>;
   readonly subsidyLimitStatus$: Observable<UserSubsidyLimitStatus | null>;
   displayedColumns: string[] = ['date', 'hours', 'reason', 'actionBy'];
@@ -296,6 +298,7 @@ export class UserProfileComponent {
         if (advancedSnapshot) this.advancedSnapshot = advancedSnapshot;
         // Update remainingLeaveHours
         this.remainingLeaveHours.set(editUser.remainingLeaveHours);
+        this.targetResigned.set(!!editUser.exitDate);
         // Set uid for remainingLeaveHoursForm
         this.remainingLeaveHoursForm.get('uid')?.setValue(editUser.uid);
         // Set actionBy for leave transaction

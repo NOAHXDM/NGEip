@@ -15,6 +15,14 @@ export class DutyError extends Error {
   }
 }
 
+/**
+ * 呼叫者是否為管理員：與前端 isAdmin$ 及 Rules isAdmin() 同一授權來源（users/{uid}.role）。
+ * 同步與暱稱 callable 共用，調整角色判斷時只改這裡。
+ */
+export function isAdminRecord(user: { get(field: string): unknown } | undefined | null): boolean {
+  return user?.get("role") === "admin";
+}
+
 export function requireDuty(
   condition: unknown,
   code: FunctionsErrorCode,
