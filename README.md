@@ -35,7 +35,7 @@ Firebase Cloud Messaging 則負責經使用者同意後的非敏感瀏覽器推�
 | [申請附件](docs/features/request-attachments.md) | Attendance 與 subsidy 多檔附件、畫面內預覽、異動稽核與孤兒檔治理 |
 | [使用者歷程時間軸](docs/features/user-journey-timeline.md) | 合併補助申請與 Admin 事件，依業務日期分頁呈現 |
 | [評量考核系統](docs/features/peer-evaluation.md) | 匿名互評、隨機快選指派、Z-score 校正、屬性雷達圖與職業原型 |
-| [Ops Duty 今日維運值班面板](docs/features/ops-duty.md) | 登入後快速查看早班、中班與 On-call 人員 |
+| [每月值班／On-call](docs/features/ops-duty.md) | 首頁今日值班面板與 `/Duty` 月班表（試算表與 DM 日曆每日同步） |
 | [個人資料](docs/features/user-profile.md) | 個人資料頁籤、Telegram 聯絡資訊、遠距工作資格與推薦關係 |
 | [瀏覽器推播通知](docs/features/web-push-notifications.md) | 使用者自行允許或停用，含 iOS／Android 加入主畫面教學 |
 | [Jira Google Docs 描述同步](docs/features/jsm-google-doc-description.md) | Cloud Function 將留言指定文件的純文字寫入工單描述 |

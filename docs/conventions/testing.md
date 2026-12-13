@@ -31,6 +31,7 @@ PR 與 `main` push 會依序執行（見 [`.github/workflows/ci.yml`](../../.git
 7. 附件孤兒稽核與附件 Rules（`npm run test:attachment-audit`、`npm run test:attachment-rules`）
 8. 使用者註冊 Rules（`npm run test:users-rules`）、出勤 Rules（`npm run test:attendance-rules`）
 9. 評量考核整合測試（`npm run test:evaluation-integration`）
+10. 每月值班同步、暱稱與 Rules（`npm run test:duty-roster`）
 
 若本機 Firebase CLI 遇到 Hosting web framework 設定，需使用支援 `FIREBASE_CLI_EXPERIMENTS=webframeworks` 的 Firebase CLI 版本。
 

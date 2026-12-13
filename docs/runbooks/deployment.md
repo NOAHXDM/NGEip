@@ -26,4 +26,4 @@ related:
 npm run deploy     # 建置並部署至 Firebase（使用 firebase.prod.json）
 ```
 
-個別 Function 的部署步驟見各功能 runbook：[JSM 週報](jsm-weekly-report.md)、[Jira Google Docs 描述同步](jsm-google-doc-description.md)。
+個別 Function 的部署步驟見各功能 runbook：[每月值班](duty-roster.md)、[JSM 週報](jsm-weekly-report.md)、[Jira Google Docs 描述同步](jsm-google-doc-description.md)。

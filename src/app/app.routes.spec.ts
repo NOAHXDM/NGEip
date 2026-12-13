@@ -1,5 +1,6 @@
 import { routes } from './app.routes';
 import { adminGuard } from './guards/admin.guard';
+import { DutyMonthlyComponent } from './duty/duty-monthly.component';
 import { HomeComponent } from './home/home.component';
 import { LayoutComponent } from './layout/layout.component';
 import { SystemConfigComponent } from './system-config/system-config.component';
@@ -12,6 +13,7 @@ describe('主版面路由', () => {
   for (const [path, component] of [
     ['', HomeComponent],
     ['MyProfile', UserProfileComponent],
+    ['Duty', DutyMonthlyComponent],
     ['SystemConfig', SystemConfigComponent],
     ['Users', UserListComponent],
   ] as const) {
@@ -21,6 +23,13 @@ describe('主版面路由', () => {
       expect(await route?.loadComponent?.()).toBe(component);
     });
   }
+
+  it('/Duty 在需登入的 Layout 之下，所有已登入者可看（AC-46、AC-47）', () => {
+    const layout = routes.find((route) => route.component === LayoutComponent);
+    const route = children?.find((child) => child.path === 'Duty');
+    expect(layout?.canActivate?.length).toBeGreaterThan(0);
+    expect(route?.canActivate).toBeUndefined();
+  });
 
   it('/SystemConfig 使用管理員權限檢查', () => {
     const route = children?.find((child) => child.path === 'SystemConfig');

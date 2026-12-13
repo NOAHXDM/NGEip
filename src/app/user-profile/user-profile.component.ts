@@ -62,6 +62,7 @@ import {
   User,
   UserService,
 } from '../services/user.service';
+import { findNicknameHolder, NICKNAME_HINT, nicknameFormatValidator } from '../services/nickname';
 import { UserNamePipe } from '../pipes/user-name.pipe';
 import { FirestoreTimestampPipe } from '../pipes/firestore-timestamp.pipe';
 import { TimezoneService } from '../services/timezone.service';
@@ -84,7 +85,7 @@ import {
   recommenderOptions,
 } from './profile-view';
 
-const PROFILE_KEYS = ['name', 'phone', 'birthday', 'telegramUsername', 'remoteWorkEligibility', 'remoteWorkRecommender'] as const;
+const PROFILE_KEYS = ['name', 'phone', 'birthday', 'telegramUsername', 'nickname', 'remoteWorkEligibility', 'remoteWorkRecommender'] as const;
 const ADVANCED_KEYS = ['jobTitle', 'jobRank', 'role', 'startDate', 'exitDate'] as const;
 
 @Component({
@@ -147,6 +148,7 @@ export class UserProfileComponent {
     telegramUsername: new FormControl('', [
       Validators.pattern(TELEGRAM_USERNAME_PATTERN),
     ]),
+    nickname: new FormControl('', [nicknameFormatValidator()]),
     uid: new FormControl('', [Validators.required]),
     photoUrl: new FormControl(''),
   });
@@ -214,6 +216,9 @@ export class UserProfileComponent {
   readonly limitDisplayName = limitDisplayName;
   readonly ineligibleReasonLabel = ineligibleReasonLabel;
   readonly limitRuleNote = limitRuleNote;
+  readonly nicknameHint = NICKNAME_HINT;
+  /** 最近一次同仁清單，供暱稱重複的存檔前檢查（伺服器另作最終判定）。 */
+  private latestUsers: User[] = [];
   readonly notificationStateLabel: Record<NotificationViewState, string> = {
     default: '尚未啟用',
     enabled: '已啟用',
@@ -259,6 +264,7 @@ export class UserProfileComponent {
     this.userList$ = readyUsers$.pipe(
       map((users) => {
         this.title = this.myProfileMode ? 'My Profile' : 'User Profile';
+        this.latestUsers = users;
         const currentUser = users[0];
         const editUser: any = this.myProfileMode
           ? { ...currentUser }
@@ -438,8 +444,21 @@ export class UserProfileComponent {
   normalFieldsUpdate() {
     if (this.savingProfile()) return;
     const raw = this.profileForm.getRawValue();
+    const nicknameControl = this.profileForm.get('nickname')!;
+    const holder = findNicknameHolder(this.latestUsers, raw.nickname, raw.uid);
+    if (holder) {
+      nicknameControl.setErrors({ nicknameTaken: holder.name || '其他同仁' });
+      nicknameControl.markAsTouched();
+      this.openSnackBar(`暱稱已由 ${holder.name || '其他同仁'} 使用，請換一個`);
+      return;
+    }
+    if (nicknameControl.invalid) {
+      nicknameControl.markAsTouched();
+      return;
+    }
     const data: any = { ...raw };
     data.telegramUsername = normalizeTelegramUsername(data.telegramUsername);
+    data.nickname = (data.nickname ?? '').trim();
     if (data.birthday) {
       data.birthday = this.timezoneService.convertTimestampByClientTimezone(
         startOfDay(data.birthday)
@@ -453,14 +472,28 @@ export class UserProfileComponent {
       .subscribe({
         next: () => {
           this.savingProfile.set(false);
-          this.profileSnapshot = { ...raw };
+          const saved = { ...raw, nickname: data.nickname };
+          this.profileForm.get('nickname')?.setValue(data.nickname);
+          this.profileSnapshot = saved;
           this.profileForm.markAsPristine();
           this.openSnackBar('個人資料已儲存');
         },
-        // 失敗時保留輸入，讓使用者可直接重試
-        error: () => {
+        // 失敗時保留輸入，讓使用者可直接重試；暱稱重複／格式錯誤標在欄位上
+        error: (error) => {
           this.savingProfile.set(false);
-          this.openSnackBar('儲存失敗，請稍後再試');
+          const reason = profileErrorReason(error);
+          if (reason === 'NICKNAME_TAKEN') {
+            const who = /由 (.+?) 使用/.exec(String(error?.message ?? ''))?.[1] ?? '其他同仁';
+            nicknameControl.setErrors({ nicknameTaken: who });
+            nicknameControl.markAsTouched();
+            this.openSnackBar(`暱稱已由 ${who} 使用，請換一個`);
+          } else if (reason === 'INVALID_NICKNAME') {
+            nicknameControl.setErrors({ nicknameFormat: true });
+            nicknameControl.markAsTouched();
+            this.openSnackBar('暱稱格式不正確');
+          } else {
+            this.openSnackBar('儲存失敗，請稍後再試');
+          }
         },
       });
   }
@@ -491,9 +524,14 @@ export class UserProfileComponent {
           this.advancedForm.markAsPristine();
           this.openSnackBar('進階資料已儲存');
         },
-        error: () => {
+        error: (error) => {
           this.savingAdvanced.set(false);
-          this.openSnackBar('儲存失敗，請稍後再試');
+          if (profileErrorReason(error) === 'REHIRE_NICKNAME_TAKEN') {
+            const who = /由 (.+?) 使用/.exec(String(error?.message ?? ''))?.[1] ?? '其他同仁';
+            this.openSnackBar(`無法復職：此同仁的暱稱已由 ${who} 使用，請先修改或清空暱稱`);
+          } else {
+            this.openSnackBar('儲存失敗，請稍後再試');
+          }
         },
       });
   }
@@ -658,4 +696,10 @@ export class UserProfileComponent {
     this.openSnackBar('已停用此裝置的推播通知');
   }
 
+}
+
+/** callable 錯誤的 `details.reason`（例如 NICKNAME_TAKEN）。 */
+export function profileErrorReason(error: unknown): string | undefined {
+  const reason = (error as { details?: { reason?: unknown } } | null)?.details?.reason;
+  return typeof reason === 'string' ? reason : undefined;
 }

@@ -7,6 +7,18 @@
 
 ## [Unreleased]
 
+### 新增
+
+- 每月值班／On-call（015）：Cloud Function `syncMonthlyDuty`（管理員手動）與 `syncMonthlyDutyDaily`（每日 00:05 Asia/Taipei，月底預同步下月）以專用執行帳號 ADC 讀取值班試算表（Sheets API）與 DM 日曆（Calendar API），整月單一交易寫入 `dutyRosterDays`／`dutySyncState`；月級租約鎖避免並行，來源失敗或空結果不覆蓋既有資料。
+- `/Duty` 月視圖：桌面月曆／手機逐日清單、職能複選篩選、當日詳情、未對應名單、同步狀態與管理員同步；放假日依政府行事曆標示。
+- 個人資料「暱稱」欄位：在職同仁間唯一（`dutyNicknameClaims` 保留），離職釋放、復職重新保留；盤點工具 `tools/duty-nickname-reconcile.cjs`。
+- `npm run test:duty-roster`：同步、暱稱與 Rules 的 Firestore Emulator 整合測試，納入 CI。
+
+### 變更
+
+- 首頁今日值班面板改讀同步後的 Firestore 資料並顯示其他職能 On-call，移除前端 gviz JSONP 讀取（`DutyRosterService`）。
+- 基本資料與進階資料改經 callable（`updateUserProfile`、`updateUserAdvancedProfile`）儲存；Rules 禁止用戶端直接變更暱稱、持有暱稱者的離職日與刪除持有暱稱的使用者。部署順序見 `docs/runbooks/duty-roster.md`。
+
 ## [4.8.0] - 2026-12-11
 
 ### 新增
