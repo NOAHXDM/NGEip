@@ -178,9 +178,9 @@ export function dayDetail(day: DutyDay, selected: ReadonlySet<string>): DayDetai
     row('early', '早班', 'wb_sunny', day.infraEarly.map((name) => ({ name }))),
     row('middle', '中班', 'wb_twilight', day.infraMiddle.map((name) => ({ name }))),
     row('onCall', 'On-call', 'phone_in_talk', day.infraOnCall.map((name) => ({ name }))),
-    row('off', '休／假／例會', 'event_busy', off),
+    row('off', '休／假', 'event_busy', off),
   ];
-  // 休／假／例會沒有人時不列；有篩選時只留有命中的班別。
+  // 休／假沒有人時不列；有篩選時只留有命中的班別。
   infraRows = infraRows.filter((r) => (r.key === 'off' || selected.size ? r.people.length > 0 : true));
 
   const members = day.other.flatMap((event) => event.resolved.map((m) => calendarPerson(m, event))).filter(match);

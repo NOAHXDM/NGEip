@@ -99,7 +99,7 @@
   .detail-head h3 { font-size: 20px; font-weight: 600; flex: 1; }
   .dayoff-chip { padding: 2px 10px; border-radius: 12px; background: var(--app-dayoff-bg); color: var(--app-error); font-size: 12px; font-weight: 500; }
   .shift { padding: 12px 0; }
-  .shift + .shift:not(.shift-oncall) { border-top: 1px solid var(--app-divider); }
+  .shift + .shift:not(.shift-oncall):not(.shift-oncall + .shift) { border-top: 1px solid var(--app-divider); }
   .shift-oncall { margin-top: 12px; padding: 12px; border: 1px solid var(--app-divider); border-radius: 16px; background: var(--app-background); }
   .shift-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--app-secondary); font-size: 12px; }
   .shift-heading .material-icons { font-size: 18px; }
@@ -529,7 +529,7 @@ function detailBody(day){
   let h = "";
   if(showInfra()){
     h += shiftRow("wb_sunny","早班", d.e) + shiftRow("wb_twilight","中班", d.m) + shiftRow("phone_in_talk","On-call", d.o, true);
-    if(d.x.length) h += shiftRow("event_busy","休／假／例會", d.x, false, offChip);
+    if(d.x.length) h += shiftRow("event_busy","休／假", d.x, false, offChip);
   }
   const titles = new Set();
   for (const [role, members] of visibleGroups(day)) {

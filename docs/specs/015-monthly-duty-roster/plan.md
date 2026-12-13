@@ -30,7 +30,7 @@ updated: 2026-12-13
   - 篩選規則（純函式 `filterGroups(groups, selected)`，多選取聯集）：選項為當月出現過的 distinct `jobTitle`，加上「未設定職能」（當月有才出現）與「未對應」（即「未對應」群組，選項文字與群組標籤相同）；DM 不是選項。月曆格、桌機詳情、手機清單與詳情共用這兩個函式。
   - 人員顯示（純函式 `personLabel(person)`，回傳 `{ primary, badge? }`，月曆格、詳情、手機清單與首頁面板共用）：有 `uid` 且有 `nickname` → `primary` 為暱稱、`badge` 為 `name`；有 `uid` 無暱稱 → 只有 `name`；試算表對不到 → 只有試算表姓名；DM 未對應 → 原暱稱、無 badge。DM 已對應者以 `userNickname`（同仁目前暱稱的快照）為準，避免同一人在不同天因日曆大小寫不同而顯示不一（`nova`／`Nova`）。badge 為 10–11px、`--app-secondary` 文字、淡底圓角，不另佔一行；頭像字取 `primary` 第一個字；chip `aria-label` 為「以 Telegram 聯繫 {primary}（{badge}）」。
   - 月曆格子元件（桌面）／逐日清單（手機，`<768px` 改清單呈現，沿用 DESIGN.md 的手機資料卡做法）。
-  - 當日詳情：Infrastructure 早／中／On-call＋休／假／例會，DM 顯示 3 組原標題名單，對應後依每人的 `jobTitle` 分組，未對應者列在未對應群組。詳情先按成員篩選、以命中人次計數，再依 sourceEventId 列出命中事件的原標題各一次；有 htmlLink 時標題可開啟事件。手機詳情與桌機同內容。
+  - 當日詳情：Infrastructure 早／中／On-call＋休／假（例會不對應同仁），DM 顯示 3 組原標題名單，對應後依每人的 `jobTitle` 分組，未對應者列在未對應群組。詳情先按成員篩選、以命中人次計數，再依 sourceEventId 列出命中事件的原標題各一次；有 htmlLink 時標題可開啟事件。手機詳情與桌機同內容。
   - 狀態機：`loading`／`notSynced`／`syncing`／`syncFailed`（保留舊資料）／`partial`（`warnings[]` 或 `holidayCalendarAvailable: false`）／`readError`；各狀態的文案、版式與無障礙要求見 spec「月視圖頁面」與 `design.html`。
 - Callable 接線（目前前端沒有任何 Functions 呼叫）：`app.config.ts` 加 `provideFunctions(() => getFunctions(getApp(), 'asia-east1'))`，本地環境比照 Firestore emulator 設定 `connectFunctionsEmulator`；`DutyMonthlyService.sync(month)` 以 `httpsCallable(..., { timeout: 165_000 })` 呼叫 `syncMonthlyDuty`，錯誤碼（`permission-denied`、`failed-precondition` 同步進行中、`unavailable` 來源失敗）映射成中文訊息，比照 #55 的 `hasOwn` 查表寫法；未列出的錯誤碼顯示泛用訊息並帶錯誤碼。Function 以 `HttpsError(code, message, { reason })` 回傳。前端收到的 `FunctionsError.code` 帶 `functions/` 前綴（如 `functions/permission-denied`），`reason` 從 `error.details.reason` 取；對照前先去掉前綴，依 `reason` 優先、`code` 其次（下表 code 為去前綴後的值；單元測試以帶前綴的錯誤物件驗證）：
 
@@ -130,7 +130,7 @@ dutyRosterDays/{YYYY-MM-DD}
   infraMiddle: string[]
   infraOnCall: string[]        // 試算表姓名（C、D 欄）
   infraPeople: { name: string; uid?: string; jobTitle?: string; nickname?: string }[]  // 試算表姓名對 users 的快照，供篩選／分組／暱稱顯示
-  infraDayDetail?: { name: string; code: string }[]  // 含休／假／例會的完整當日名單（當日詳情用）
+  infraDayDetail?: { name: string; code: string }[]  // 含休／假的完整當日名單（當日詳情用）
   other: {
     source: string             // 日曆來源名稱，如 "DM"，僅供溯源，不作篩選
     title: string              // 事件標題原文，如 "Kevin/33"

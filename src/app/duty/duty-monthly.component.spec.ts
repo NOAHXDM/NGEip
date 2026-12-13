@@ -82,12 +82,12 @@ describe('DutyMonthlyComponent /Duty', () => {
     }
   });
 
-  it('點一天展開當日詳情：完整名單含休／假／例會，Kevin/33 原標題可開啟', async () => {
+  it('點一天展開當日詳情：完整名單含休／假，Kevin/33 原標題可開啟', async () => {
     const { el, fixture } = await render();
     const detail = el.querySelector('.detail')!;
     expect(detail.textContent).toContain('12/11（週五）');
     expect(Array.from(detail.querySelectorAll('.shift-heading h3')).map((h) => h.textContent)).toEqual([
-      '早班', '中班', 'On-call', '休／假／例會', 'Backend Developer', 'Database Administrator', '未設定職能', '未對應',
+      '早班', '中班', 'On-call', '休／假', 'Backend Developer', 'Database Administrator', '未設定職能', '未對應',
     ]);
     const link = detail.querySelector<HTMLAnchorElement>('a.event-link')!;
     expect(link.textContent).toBe('Kevin/33');

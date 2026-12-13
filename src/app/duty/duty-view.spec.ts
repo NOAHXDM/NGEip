@@ -97,7 +97,7 @@ describe('duty-view 分組與篩選', () => {
 describe('duty-view 當日詳情 Kevin/33', () => {
   const kevinOnly = () => dutyDay({ other: [dutyDay().other[0]] });
 
-  it('全部：Infrastructure 完整名單（含休／假／例會），Kevin/33 各組 1 人，原標題一次', () => {
+  it('全部：Infrastructure 完整名單（含休／假），Kevin/33 各組 1 人，原標題一次', () => {
     const detail = dayDetail(kevinOnly(), new Set());
     expect(detail.infraRows.map((r) => r.key)).toEqual(['early', 'middle', 'onCall', 'off']);
     expect(detail.infraRows[3].people.map((p) => [p.person.label.primary, p.code])).toEqual([['吳家豪', '休']]);

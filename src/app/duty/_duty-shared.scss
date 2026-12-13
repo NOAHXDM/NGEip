@@ -194,7 +194,8 @@ app-duty-monthly {
   .shift {
     padding: 12px 0;
   }
-  .shift + .shift:not(.shift-oncall) {
+  // On-call 自帶外框，前後一列都不畫分隔線，避免與外框疊在一起
+  .shift + .shift:not(.shift-oncall):not(.shift-oncall + .shift) {
     border-top: 1px solid var(--app-divider);
   }
   .shift-oncall {
