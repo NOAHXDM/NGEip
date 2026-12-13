@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createServer } = require("node:http");
-const { getApps, initializeApp, deleteApp } = require("firebase-admin/app");
+const { getApps, deleteApp } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 
 // 015 callable 端到端整合測試：經過 firebase-functions 的 onCall 包裝（CORS、請求格式、
@@ -18,9 +18,24 @@ if (process.env.GCLOUD_PROJECT !== projectId) throw new Error(`GCLOUD_PROJECT �
 
 const http = require("../functions/lib/duty-roster/http.js");
 
-// 以命名 App 準備資料，不建立預設 App。
-const seedApp = initializeApp({ projectId }, "seed");
-const seedDb = getFirestore(seedApp);
+// 透過 Emulator REST API 寫入，避免準備資料時先建立任何 Admin App。
+async function seedUser(uid, name, email) {
+  const response = await fetch(
+    `http://${firestoreHost}/v1/projects/${projectId}/databases/(default)/documents/users/${uid}`,
+    {
+      method: "PATCH",
+      headers: { Authorization: "Bearer owner", "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fields: {
+          name: { stringValue: name },
+          role: { stringValue: "user" },
+          email: { stringValue: email },
+        },
+      }),
+    },
+  );
+  assert.equal(response.status, 200, await response.text());
+}
 
 let server;
 let baseUrl;
@@ -71,7 +86,6 @@ async function call(name, data, { idToken, origin } = {}) {
 }
 
 test.before(async () => {
-  assert.ok(!getApps().some(app => app.name === "[DEFAULT]"), "測試前不得已有預設 App");
   server = serve({
     updateUserProfile: http.updateUserProfile,
     syncMonthlyDuty: http.syncMonthlyDuty,
@@ -87,8 +101,9 @@ test.after(async () => {
 
 test("真實 callable 流程：登入者經 SDK 驗證後可儲存暱稱，users 與暱稱保留一致", async () => {
   const { uid, idToken } = await signUp("louis@example.com");
-  await seedDb.doc(`users/${uid}`).set({ name: "劉晏軒", role: "user", email: "louis@example.com" });
+  await seedUser(uid, "劉晏軒", "louis@example.com");
 
+  assert.deepEqual(getApps(), [], "首次呼叫前不得已有任何 Firebase App");
   const result = await call("updateUserProfile", { uid, name: "劉晏軒", nickname: "Louis" }, {
     idToken,
     origin: `https://${projectId}.web.app`,
@@ -96,14 +111,16 @@ test("真實 callable 流程：登入者經 SDK 驗證後可儲存暱稱，users
 
   assert.equal(result.status, 200, JSON.stringify(result.body));
   assert.equal(result.headers.get("access-control-allow-origin"), `https://${projectId}.web.app`);
+  assert.ok(getApps().some(app => app.name === "__FIREBASE_FUNCTIONS_SDK__"), "SDK 驗證登入時建立命名 App");
   assert.ok(getApps().some(app => app.name === "[DEFAULT]"), "handler 取 Firestore 時建立預設 App");
-  assert.equal((await seedDb.doc(`users/${uid}`).get()).get("nickname"), "Louis");
-  assert.equal((await seedDb.doc("dutyNicknameClaims/louis").get()).get("uid"), uid);
+  const db = getFirestore();
+  assert.equal((await db.doc(`users/${uid}`).get()).get("nickname"), "Louis");
+  assert.equal((await db.doc("dutyNicknameClaims/louis").get()).get("uid"), uid);
 });
 
 test("真實 callable 流程：非管理員同步回 permission-denied（requireAdmin 經同一路徑讀 Firestore）", async () => {
   const { uid, idToken } = await signUp("member@example.com");
-  await seedDb.doc(`users/${uid}`).set({ name: "一般同仁", role: "user", email: "member@example.com" });
+  await seedUser(uid, "一般同仁", "member@example.com");
 
   const result = await call("syncMonthlyDuty", { month: "2026-12" }, { idToken });
 
@@ -119,11 +136,13 @@ test("真實 callable 流程：未登入回 unauthenticated；ID token 無效回
 
   const forged = await call("updateUserProfile", { uid: "x", name: "x" }, { idToken: "not-a-token" });
   assert.equal(forged.status, 401, JSON.stringify(forged.body));
+  assert.equal(forged.body.error.status, "UNAUTHENTICATED");
+  assert.equal(forged.body.error.details, undefined, "SDK 應在進入 handler 前拒絕無效 Token");
 });
 
 test("真實 callable 流程：非本專案網域的瀏覽器來源不會取得 CORS 允許", async () => {
   const { uid, idToken } = await signUp("cors@example.com");
-  await seedDb.doc(`users/${uid}`).set({ name: "跨站測試", role: "user", email: "cors@example.com" });
+  await seedUser(uid, "跨站測試", "cors@example.com");
 
   const result = await call("updateUserProfile", { uid, name: "跨站測試" }, { idToken, origin: "https://evil.example" });
   assert.equal(result.headers.get("access-control-allow-origin"), null);
