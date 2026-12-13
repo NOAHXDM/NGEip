@@ -111,6 +111,23 @@
       }
     </mat-form-field>
 
+    <mat-form-field appearance="outline">
+      <mat-label>暱稱</mat-label>
+      <input type="text" matInput formControlName="nickname" autocomplete="off" maxlength="40" placeholder="例如 Kevin、星星、33" />
+      @if (profileForm.get("nickname")?.hasError("nicknameFormat")) {
+        <mat-error>暱稱{{ nicknameHint }}</mat-error>
+      } @else if (profileForm.get("nickname")?.hasError("nicknameTaken")) {
+        <mat-error>暱稱已由 {{ profileForm.get("nickname")?.getError("nicknameTaken") }} 使用</mat-error>
+      } @else if (targetResigned()) {
+        <mat-hint class="resigned-nickname-hint">已離職：暱稱不佔用、不會對應值班；復職時會重新檢查是否與在職同仁重複</mat-hint>
+      } @else {
+        <mat-hint>選填；與值班日曆上的寫法相同，每月值班會以暱稱對應到您</mat-hint>
+      }
+      @if (changed.includes("nickname") && profileForm.get("nickname")?.valid) {
+        <mat-hint align="end" class="changed-hint">已修改</mat-hint>
+      }
+    </mat-form-field>
+
     <h3 class="group-title">遠距工作</h3>
     <mat-form-field appearance="outline">
       <mat-label>遠距工作資格</mat-label>

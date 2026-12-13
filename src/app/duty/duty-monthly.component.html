@@ -1,0 +1,366 @@
+<header class="app-page-heading">
+  <div>
+    <h1>每月值班</h1>
+    <p>每月 Infrastructure 值班與各職能 on-call</p>
+  </div>
+  @if (isAdmin()) {
+    <button
+      mat-flat-button
+      class="sync-button desktop-only"
+      type="button"
+      [disabled]="syncing()"
+      (click)="sync()"
+    >
+      <mat-icon>sync</mat-icon>{{ syncing() ? "同步中…" : "同步本月" }}
+    </button>
+    <button
+      mat-icon-button
+      class="sync-icon mobile-only"
+      type="button"
+      [disabled]="syncing()"
+      [attr.aria-label]="syncing() ? '同步中' : '同步本月'"
+      (click)="sync()"
+    >
+      <mat-icon>sync</mat-icon>
+    </button>
+  }
+</header>
+
+<section class="workspace" aria-label="每月值班工作區">
+  <div class="filter-bar">
+    <div class="month-nav">
+      <button mat-icon-button class="icon-btn" type="button" aria-label="上個月" (click)="shiftMonth(-1)">
+        <mat-icon>chevron_left</mat-icon>
+      </button>
+      <span class="month-label">{{ monthTitle() }}</span>
+      <button mat-icon-button class="icon-btn" type="button" aria-label="下個月" (click)="shiftMonth(1)">
+        <mat-icon>chevron_right</mat-icon>
+      </button>
+      <button mat-button class="tonal-btn today-button" type="button" (click)="goToday()">
+        <mat-icon>today</mat-icon>今日
+      </button>
+    </div>
+    <button
+      mat-button
+      class="role-trigger"
+      type="button"
+      [class.applied]="selected().size > 0"
+      [matMenuTriggerFor]="roleMenu"
+      aria-haspopup="menu"
+    >
+      {{ triggerLabel() }}<mat-icon iconPositionEnd>expand_more</mat-icon>
+    </button>
+  </div>
+  <!-- 複選：選單項目點擊不關閉選單（stopPropagation），點選單外或 Esc 關閉 -->
+  <mat-menu #roleMenu="matMenu" class="duty-role-menu" xPosition="before">
+    <button
+      mat-menu-item
+      type="button"
+      class="fm-item fm-all"
+      role="menuitemcheckbox"
+      [attr.aria-checked]="isChecked('all')"
+      (click)="$event.stopPropagation(); toggle('all')"
+    >
+      <mat-icon>{{ isChecked("all") ? "check_box" : "check_box_outline_blank" }}</mat-icon>全部職能
+    </button>
+    @for (option of options(); track option) {
+      <button
+        mat-menu-item
+        type="button"
+        class="fm-item"
+        role="menuitemcheckbox"
+        [attr.aria-checked]="isChecked(option)"
+        (click)="$event.stopPropagation(); toggle(option)"
+      >
+        <mat-icon>{{ isChecked(option) ? "check_box" : "check_box_outline_blank" }}</mat-icon>{{ option }}
+      </button>
+    }
+    <p class="fm-hint">可複選；勾「全部職能」會清除其他選項</p>
+  </mat-menu>
+
+  <div class="filter-summary" role="status" aria-live="polite">
+    <span>{{ summaryLabel() }}</span>
+    <span class="end">
+      @if (lastSyncedLabel(); as synced) {
+        <span>{{ synced }}</span>
+      }
+      @if (unmapped().length) {
+        <details class="unmapped-details">
+          <summary>未對應 {{ unmapped().length }} 個</summary>
+          <span class="unmapped-list">{{ unmapped().join("、") }}</span>
+        </details>
+      }
+      @if (state()?.sourceSheet; as sheet) {
+        <a class="text-link" [href]="sheet" target="_blank" rel="noopener noreferrer" aria-label="開啟班表試算表（新視窗）"
+          >班表試算表<mat-icon>open_in_new</mat-icon></a
+        >
+      }
+    </span>
+  </div>
+
+  <!-- 同步結果與狀態：成功／部分成功由 aria-live 讀出，失敗為 alert -->
+  <div class="sync-live" aria-live="polite">
+    @if (syncing()) {
+      <div class="banner info">
+        <mat-icon aria-hidden="true">sync</mat-icon><span class="msg">正在同步 {{ syncingLabel() }}…</span>
+      </div>
+    }
+    @if (syncFeedback(); as feedback) {
+      @if (feedback.kind === "success") {
+        <div class="banner info">
+          <mat-icon aria-hidden="true">check_circle</mat-icon><span class="msg">{{ feedback.message }}</span>
+          <button class="text-btn" type="button" (click)="dismissFeedback()">知道了</button>
+        </div>
+      }
+    }
+    @if (loadState() === "ready" && synced() && warnings().length && !partialDismissed()) {
+      <div class="banner warn">
+        <mat-icon aria-hidden="true">warning_amber</mat-icon>
+        <span class="msg">
+          同步完成，部分資料需留意：
+          <ul class="warning-list">
+            @for (warning of warnings(); track $index) {
+              <li>{{ warning }}</li>
+            }
+          </ul>
+        </span>
+        <button class="text-btn" type="button" (click)="partialDismissed.set(true)">知道了</button>
+      </div>
+    }
+  </div>
+  @if (syncFeedback(); as feedback) {
+    @if (feedback.kind === "error") {
+    <div class="banner err" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <span class="msg">{{ feedback.message }}</span>
+      @if (isAdmin()) {
+        <button class="text-btn" type="button" [disabled]="syncing()" (click)="sync()">重試</button>
+      }
+    </div>
+    }
+  }
+  @if (syncFeedback()?.kind !== "error" && loadState() === "ready" && lastAttemptFailed()) {
+    <div class="banner err" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <span class="msg">{{ failureMessage() }}</span>
+      @if (isAdmin()) {
+        <button class="text-btn" type="button" [disabled]="syncing()" (click)="sync()">重試</button>
+      }
+    </div>
+  }
+
+  @switch (loadState()) {
+    @case ("loading") {
+      <div class="skeleton-grid" role="status" aria-label="正在載入班表">
+        @for (cell of cells(); track cell.date) {
+          <span class="skeleton" aria-hidden="true"></span>
+        }
+      </div>
+    }
+    @case ("readError") {
+      <div class="banner err" role="alert">
+        <mat-icon aria-hidden="true">cloud_off</mat-icon>
+        <span class="msg">無法讀取班表資料，請稍後再試。</span>
+        <button class="text-btn" type="button" (click)="load()">重新載入</button>
+      </div>
+    }
+    @default {
+      @if (!synced()) {
+        <div class="app-empty">
+          <strong>{{ monthTitle() }}尚未同步</strong>
+          {{ emptyHint() }}
+        </div>
+      } @else {
+        @if (noFilterResults()) {
+          <p class="no-filter-results" role="status">所選職能本月沒有 on-call 人員。</p>
+        }
+        <!-- 桌機：7 欄月曆 -->
+        <div class="calendar desktop-only">
+          <div class="cal-head" aria-hidden="true">
+            @for (w of weekHeaders; track w) {
+              <span>{{ w }}</span>
+            }
+          </div>
+          <div class="grid">
+            @for (cell of cells(); track cell.date) {
+              @if (cell.inMonth) {
+                <button
+                  type="button"
+                  class="cell"
+                  [class.dayoff]="dayOf(cell.date)?.isDayOff === true"
+                  [class.today]="cell.date === today()"
+                  [class.sel]="cell.date === selectedDate()"
+                  [attr.aria-pressed]="cell.date === selectedDate()"
+                  [attr.aria-current]="cell.date === today() ? 'date' : null"
+                  [attr.aria-label]="cellAriaLabel(cell)"
+                  (click)="selectDate(cell)"
+                >
+                  <span class="d" [class.off]="dayOf(cell.date)?.isDayOff === true"
+                    >{{ cell.day }}
+                    @if (cell.date === today()) {
+                      <span class="today-tag">今天</span>
+                    }
+                  </span>
+                  @for (group of cellGroups(cell.date); track group.key) {
+                    <span class="grp" [class.oncall]="isInfraGroup(group)" [class.unmapped]="group.key === unmappedGroup">
+                      <span class="gl">{{ group.key }}</span>
+                      <span class="names">
+                        @for (person of group.people; track $index) {
+                          <ng-container *ngTemplateOutlet="personName; context: { $implicit: person }" />
+                        }
+                      </span>
+                    </span>
+                  }
+                </button>
+              } @else {
+                <span class="cell other" aria-hidden="true"><span class="d">{{ cell.day }}</span></span>
+              }
+            }
+          </div>
+        </div>
+
+        <!-- 手機：逐日清單 -->
+        <div class="m-list mobile-only">
+          @for (cell of listDays(); track cell.date) {
+            <button
+              type="button"
+              class="m-row"
+              [class.dayoff]="dayOf(cell.date)?.isDayOff === true"
+              [class.today]="cell.date === today()"
+              [class.sel]="cell.date === selectedDate()"
+              [attr.aria-pressed]="cell.date === selectedDate()"
+              [attr.aria-current]="cell.date === today() ? 'date' : null"
+              [attr.aria-label]="cellAriaLabel(cell)"
+              [attr.data-date]="cell.date"
+              (click)="selectListDate(cell)"
+            >
+              <span class="body">
+                <span class="date"
+                  ><span [class.off]="dayOf(cell.date)?.isDayOff === true">{{ shortDateLabel(cell.date) }}</span>
+                  @if (cell.date === today()) {
+                    <span class="today-tag">今天</span>
+                  }
+                </span>
+                @for (group of cellGroups(cell.date); track group.key) {
+                  <span class="g" [class.unmapped]="group.key === unmappedGroup"
+                    ><span class="gl">{{ group.key }}</span>
+                    @for (person of group.people; track $index) {
+                      <ng-container *ngTemplateOutlet="personName; context: { $implicit: person }" />
+                    }
+                  </span>
+                }
+              </span>
+              <mat-icon class="chev" aria-hidden="true">chevron_right</mat-icon>
+            </button>
+          }
+        </div>
+
+        @if (detail(); as d) {
+          <section class="detail" tabindex="-1" aria-live="polite" [attr.aria-label]="shortDateLabel(d.date) + '當日詳情'">
+            <div class="detail-head">
+              <span class="header-icon" aria-hidden="true"><mat-icon>event</mat-icon></span>
+              <h2>{{ shortDateLabel(d.date) }}<span class="desktop-only"> 當日詳情</span></h2>
+              @if (d.isDayOff) {
+                <span class="dayoff-chip">放假日</span>
+              }
+            </div>
+            @if (!d.view || d.view.empty) {
+              <p class="detail-hint">{{ selected().size ? "此職能這天沒有 on-call 人員" : "這天沒有班表資料" }}</p>
+            } @else {
+              <ul class="shift-list">
+                @for (row of d.view.infraRows; track row.key) {
+                  <li class="shift" [class.shift-oncall]="row.key === 'onCall'">
+                    <div class="shift-heading">
+                      <mat-icon aria-hidden="true">{{ row.icon }}</mat-icon>
+                      <h3>{{ row.label }}</h3>
+                      <span class="shift-count">{{ row.people.length }} 人</span>
+                    </div>
+                    @if (row.people.length) {
+                      <ul class="people" [attr.aria-label]="row.label + '人員'">
+                        @for (entry of row.people; track $index) {
+                          <li>
+                            <ng-container *ngTemplateOutlet="personChip; context: { $implicit: entry.person, code: entry.code }" />
+                          </li>
+                        }
+                      </ul>
+                    } @else {
+                      <p class="shift-empty">今日無人排班</p>
+                    }
+                  </li>
+                }
+                @for (group of d.view.groups; track group.key) {
+                  <li class="shift">
+                    <div class="shift-heading">
+                      <mat-icon aria-hidden="true">people</mat-icon>
+                      <h3>{{ group.key }}</h3>
+                      <span class="shift-count">{{ group.people.length }} 人</span>
+                    </div>
+                    <ul class="people" [attr.aria-label]="group.key + ' on-call 人員'">
+                      @for (person of group.people; track $index) {
+                        <li><ng-container *ngTemplateOutlet="personChip; context: { $implicit: person }" /></li>
+                      }
+                    </ul>
+                  </li>
+                }
+              </ul>
+              @if (d.view.events.length) {
+                <p class="detail-hint">
+                  原始搭班
+                  @for (event of d.view.events; track event.id; let last = $last) {
+                    @if (event.htmlLink) {
+                      <a class="event-link" [href]="event.htmlLink" target="_blank" rel="noopener noreferrer"
+                        [attr.aria-label]="event.title + '（開啟日曆事件，新視窗）'">{{ event.title }}</a>
+                    } @else {
+                      <span>{{ event.title }}</span>
+                    }
+                    @if (!last) {
+                      <span aria-hidden="true"> · </span>
+                    }
+                  }
+                </p>
+              }
+            }
+            <button class="text-btn back-to-list mobile-only" type="button" (click)="backToList()">
+              <mat-icon aria-hidden="true">arrow_upward</mat-icon>回到日期清單
+            </button>
+          </section>
+        }
+      }
+    }
+  }
+</section>
+
+<ng-template #personName let-person>
+  <span class="pn"
+    >{{ person.label.primary }}
+    @if (person.label.badge) {
+      <span class="name-badge">{{ person.label.badge }}</span>
+    }
+  </span>
+</ng-template>
+
+<ng-template #personChip let-person let-code="code">
+  @if (telegramUrl(person); as url) {
+    <a
+      class="person person-link"
+      [href]="url"
+      target="_blank"
+      rel="noopener noreferrer"
+      [attr.aria-label]="'以 Telegram 聯繫 ' + personAria(person) + (code ? '，' + code : '')"
+      ><span class="avatar" aria-hidden="true">{{ avatarChar(person.label) }}</span
+      ><ng-container *ngTemplateOutlet="personName; context: { $implicit: person }" />
+      @if (code) {
+        <span class="role-tag">{{ code }}</span>
+      }
+      <mat-icon class="person-action" aria-hidden="true">send</mat-icon></a
+    >
+  } @else {
+    <span class="person" [class.nick]="person.unmapped" [attr.aria-label]="personAria(person) + (code ? '，' + code : '')"
+      ><span class="avatar" aria-hidden="true">{{ avatarChar(person.label) }}</span
+      ><ng-container *ngTemplateOutlet="personName; context: { $implicit: person }" />
+      @if (code) {
+        <span class="role-tag">{{ code }}</span>
+      }
+    </span>
+  }
+</ng-template>

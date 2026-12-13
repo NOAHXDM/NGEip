@@ -8,7 +8,7 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 
 import { routes } from './app.routes';
-import { initializeApp, provideFirebaseApp } from '@angular/fire/app';
+import { getApp, initializeApp, provideFirebaseApp } from '@angular/fire/app';
 import { getAuth, provideAuth, connectAuthEmulator } from '@angular/fire/auth';
 import {
   getFirestore,
@@ -20,6 +20,11 @@ import {
   provideStorage,
   connectStorageEmulator,
 } from '@angular/fire/storage';
+import {
+  connectFunctionsEmulator,
+  getFunctions,
+  provideFunctions,
+} from '@angular/fire/functions';
 import {
   getMessaging,
   Messaging,
@@ -70,6 +75,14 @@ export const appConfig: ApplicationConfig = {
           return storage;
         })
       : provideStorage(() => getStorage()),
+    // Callable 與 Functions 同區（asia-east1）；本機比照 Firestore emulator 連線。
+    provideFunctions(() => {
+      const functions = getFunctions(getApp(), 'asia-east1');
+      if (environment.useEmulators) {
+        connectFunctionsEmulator(functions, 'localhost', 5001);
+      }
+      return functions;
+    }),
     provideMessaging(() => {
       // 非所有瀏覽器/情境都支援 Messaging（例如舊版 Safari、非安全來源），
       // getMessaging() 可能直接 throw；擋在這裡避免拖垮整個 Firebase provider 鏈。

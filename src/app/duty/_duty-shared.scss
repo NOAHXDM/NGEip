@@ -1,0 +1,361 @@
+// 015 每月值班（/Duty）共用樣式：人員 chip、班別列、狀態 banner 與手機逐日清單。
+// 以元件標籤限定範圍載入於全域樣式（styles.scss），避免單一元件樣式超過 anyComponentStyle 預算。
+app-duty-monthly {
+  // ── 狀態 banner（沿用 attendance-list .list-notice） ──
+  .banner {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 16px;
+    padding: 8px 8px 8px 16px;
+    border-radius: 16px;
+    font-size: 14px;
+  }
+  .banner mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+  .banner .msg {
+    flex: 1;
+    min-width: 200px;
+  }
+  .banner.err {
+    background: #ffdad6;
+    color: var(--app-error);
+  }
+  .banner.warn {
+    background: var(--app-pending-bg);
+    color: var(--app-pending);
+  }
+  .banner.info {
+    background: var(--app-tonal);
+    color: var(--app-primary);
+  }
+  .banner .text-btn {
+    min-height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 20px;
+    background: transparent;
+    color: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .warning-list {
+    margin-top: 4px;
+    padding-left: 20px;
+    list-style: disc;
+  }
+  .app-empty {
+    background: var(--app-background);
+    border-radius: 24px;
+    strong {
+      display: block;
+      color: var(--app-text);
+      font-size: 18px;
+      margin-bottom: 4px;
+    }
+  }
+
+  // ── 人員顯示：暱稱為主、極小 badge 顯示姓名 ──
+  .pn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .name-badge {
+    display: inline-block;
+    padding: 0 6px;
+    border: 1px solid var(--app-divider);
+    border-radius: 8px;
+    background: var(--app-background);
+    color: var(--app-secondary);
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 16px;
+  }
+  .grp.oncall .name-badge,
+  .m-row .name-badge {
+    background: var(--app-surface);
+  }
+
+  // ── 當日詳情：沿用 ops-duty-panel 班別與人員 chip ──
+  .detail {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--app-divider);
+    scroll-margin-top: 16px;
+    &:focus {
+      outline: none;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--app-primary);
+      outline-offset: 4px;
+    }
+  }
+  .m-row {
+    scroll-margin-top: 16px;
+  }
+  .back-to-list {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 16px;
+    min-height: 48px;
+  }
+  .detail-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+    h2 {
+      flex: 1;
+      font-size: 20px;
+      font-weight: 600;
+    }
+  }
+  .header-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--app-tonal);
+    color: var(--app-primary);
+  }
+  .dayoff-chip {
+    padding: 2px 10px;
+    border-radius: 12px;
+    background: var(--app-dayoff-bg);
+    color: var(--app-error);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .shift {
+    padding: 12px 0;
+  }
+  .shift + .shift:not(.shift-oncall) {
+    border-top: 1px solid var(--app-divider);
+  }
+  .shift-oncall {
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px solid var(--app-divider);
+    border-radius: 16px;
+    background: var(--app-background);
+  }
+  .shift-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    color: var(--app-secondary);
+    font-size: 12px;
+    mat-icon {
+      width: 18px;
+      height: 18px;
+      font-size: 18px;
+    }
+    h3 {
+      flex: 1;
+      color: var(--app-text);
+      font-size: 14px;
+      font-weight: 500;
+    }
+  }
+  .shift-oncall .shift-heading mat-icon {
+    color: var(--app-primary);
+  }
+  .shift-empty,
+  .detail-hint {
+    color: var(--app-secondary);
+    font-size: 14px;
+  }
+  .detail-hint {
+    margin-top: 8px;
+  }
+  .people {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .person {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 4px 12px 4px 4px;
+    border: 1px solid var(--app-divider);
+    border-radius: 20px;
+    background: var(--app-surface);
+    color: var(--app-text);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .avatar {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--app-tonal);
+    color: var(--app-primary);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .person-link {
+    color: var(--app-primary);
+    &:hover {
+      background: var(--app-tonal);
+      border-color: var(--app-tonal);
+    }
+  }
+  .person-action {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+  .person.nick {
+    border-style: dashed;
+    color: var(--app-secondary);
+    .avatar {
+      background: var(--app-background);
+      color: var(--app-secondary);
+    }
+  }
+  .role-tag {
+    color: var(--app-secondary);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  // ── 手機逐日清單 ──
+  .m-list {
+    padding: 4px 0;
+  }
+  .m-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    padding: 14px 8px;
+    border: 0;
+    border-top: 1px solid var(--app-divider);
+    border-radius: 0;
+    background: none;
+    color: var(--app-text);
+    text-align: left;
+    cursor: pointer;
+    &:first-child {
+      border-top: 0;
+    }
+    .body {
+      display: grid;
+      flex: 1;
+      gap: 2px;
+      min-width: 0;
+    }
+    .date {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .g {
+      font-size: 14px;
+      line-height: 1.5;
+      .gl {
+        margin-right: 4px;
+        color: var(--app-secondary);
+        font-size: 12px;
+      }
+      .pn + .pn {
+        margin-left: 8px;
+      }
+    }
+    .g.unmapped {
+      color: var(--app-secondary);
+    }
+    .chev {
+      align-self: center;
+      color: var(--app-secondary);
+    }
+  }
+  .m-row.dayoff,
+  .m-row.today,
+  .m-row.sel {
+    border-radius: 16px;
+    border-top-color: transparent;
+  }
+  .m-row.dayoff {
+    background: var(--app-dayoff-bg);
+  }
+  .m-row.today {
+    background: var(--app-tonal);
+  }
+  .m-row.sel {
+    box-shadow: inset 0 0 0 2px var(--app-primary);
+  }
+  .m-row + .m-row.dayoff,
+  .m-row + .m-row.today,
+  .m-row.dayoff + .m-row,
+  .m-row.today + .m-row {
+    border-top-color: transparent;
+  }
+}
+
+// 首頁今日值班面板（015 改讀同步資料）新增的狀態與人員顯示。
+app-ops-duty-panel {
+  .panel-message {
+    padding: 16px 8px 8px;
+    color: var(--app-secondary);
+    font-size: 14px;
+    text-align: center;
+    strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--app-text);
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .retry-button {
+      margin-top: 12px;
+    }
+  }
+  .panel-notice {
+    margin-top: 8px;
+  }
+  .panel-hint {
+    margin: 8px 0;
+    color: var(--app-secondary);
+    font-size: 14px;
+  }
+  .retry-button[disabled] {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  // 人員顯示：暱稱為主、極小 badge 顯示姓名（不另佔一行）
+  .name-badge {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 6px;
+    border: 1px solid var(--app-divider);
+    border-radius: 8px;
+    background: var(--app-background);
+    color: var(--app-secondary);
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+  .summary-oncall .name-badge {
+    background: var(--app-surface);
+  }
+}

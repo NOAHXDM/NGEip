@@ -1,13 +1,11 @@
 /**
- * UserService 單元測試（聚焦離職流程 updateUserAdvanced）
+ * UserService 單元測試（基本資料與進階資料改經 callable 儲存）
  *
- * 重點覆蓋 PR#13 移植 Storage 後新增的「離職孤兒檔第二道防線」邏輯：
- *  1. 無 exitDate：僅更新一般欄位，不清 photoUrl、不刪 Storage 頭像。
- *  2. 有 exitDate：更新時一併清空 photoUrl，並於更新成功後呼叫 deleteAvatar。
- *  3. 有 exitDate 且 deleteAvatar 失敗：整條流程仍視為成功完成（清理失敗不阻斷離職）。
+ * 015 起基本資料（含暱稱）走 updateUserProfile、進階資料（含離復職）走 updateUserAdvancedProfile，
+ * 由伺服器在同一交易維護暱稱唯一性。離職時伺服器清除頭像參照，前端於成功後刪除 Storage 頭像
+ * （孤兒檔第二道防線；清理失敗不阻斷離職）。
  *
- * Firestore 模組函式透過 service._fn 介面攔截（與 evaluation 服務同策略，
- * 規避 ES module non-configurable 限制）。StorageService 以 DI 注入 spy。
+ * Firebase 模組函式透過 service._fn 介面攔截（與 evaluation 服務同策略）。
  */
 
 import { TestBed } from '@angular/core/testing';
@@ -15,30 +13,30 @@ import { firstValueFrom, of, throwError } from 'rxjs';
 
 import { Auth } from '@angular/fire/auth';
 import { Firestore } from '@angular/fire/firestore';
+import { Functions } from '@angular/fire/functions';
 
-import { normalizeRegistrationEmail, telegramProfileUrl, User, UserService } from './user.service';
+import { normalizeRegistrationEmail, telegramProfileUrl, toMillis, User, UserService } from './user.service';
 import { StorageService } from './storage.service';
 import { TimezoneService } from './timezone.service';
 
 const MOCK_UID = 'user-001';
-const MOCK_DOC_REF = { path: `users/${MOCK_UID}` } as const;
+const ts = (millis: number) => ({ toMillis: () => millis });
 
-describe('UserService（離職流程 updateUserAdvanced）', () => {
+describe('UserService（callable 儲存）', () => {
   let service: UserService;
   let storageServiceSpy: jasmine.SpyObj<StorageService>;
-  let docSpy: jasmine.Spy;
-  let updateDocSpy: jasmine.Spy;
+  let httpsCallableSpy: jasmine.Spy;
+  let callableSpy: jasmine.Spy;
 
   beforeEach(() => {
-    storageServiceSpy = jasmine.createSpyObj<StorageService>('StorageService', [
-      'deleteAvatar',
-    ]);
+    storageServiceSpy = jasmine.createSpyObj<StorageService>('StorageService', ['deleteAvatar']);
     storageServiceSpy.deleteAvatar.and.returnValue(of(void 0));
 
     TestBed.configureTestingModule({
       providers: [
         UserService,
         { provide: Firestore, useValue: jasmine.createSpyObj('Firestore', ['_dummy']) },
+        { provide: Functions, useValue: { region: 'asia-east1' } },
         { provide: Auth, useValue: { onAuthStateChanged: () => () => {} } },
         { provide: StorageService, useValue: storageServiceSpy },
         {
@@ -52,94 +50,73 @@ describe('UserService（離職流程 updateUserAdvanced）', () => {
     });
 
     service = TestBed.inject(UserService);
-
-    // 攔截 Firestore 函式（instance 屬性，可直接替換）
-    docSpy = service._fn.doc = jasmine
-      .createSpy('doc')
-      .and.returnValue(MOCK_DOC_REF as any) as any;
-    updateDocSpy = service._fn.updateDoc = jasmine
-      .createSpy('updateDoc')
-      .and.returnValue(Promise.resolve()) as any;
+    callableSpy = jasmine.createSpy('callable').and.resolveTo({ data: { avatarCleared: false, nickname: '' } });
+    httpsCallableSpy = service._fn.httpsCallable = jasmine.createSpy('httpsCallable').and.returnValue(callableSpy) as any;
+    service._fn.updateDoc = jasmine.createSpy('updateDoc').and.throwError('不應直接寫 users') as any;
   });
 
-  it('無 exitDate：僅更新欄位，不清 photoUrl、不刪 Storage 頭像', async () => {
-    const user = {
-      uid: MOCK_UID,
-      jobRank: 'R1',
-      jobTitle: 'Engineer',
-      role: 'user',
-      startDate: 'start-ts' as any,
-      exitDate: undefined,
-    } as unknown as User;
-
-    await firstValueFrom(service.updateUserAdvanced(user));
-
-    expect(docSpy).toHaveBeenCalledWith(jasmine.anything(), 'users', MOCK_UID);
-    expect(updateDocSpy).toHaveBeenCalledTimes(1);
-    const writtenData = updateDocSpy.calls.mostRecent().args[1] as Record<string, unknown>;
-    expect('photoUrl' in writtenData).toBeFalse();
-    expect(storageServiceSpy.deleteAvatar).not.toHaveBeenCalled();
-  });
-
-  it('一般資料更新會儲存正規化後且不含 @ 的 Telegram 使用者名稱', async () => {
+  it('基本資料：經 updateUserProfile，Telegram 去 @、暱稱 trim、生日轉毫秒，不直接寫 Firestore', async () => {
     const user = {
       uid: MOCK_UID,
       name: '測試使用者',
       phone: '0912345678',
+      birthday: ts(1_000),
       remoteWorkEligibility: 'N/A',
-      remoteWorkRecommender: [],
+      remoteWorkRecommender: ['u2'],
       telegramUsername: '@ops_user',
+      nickname: '  Nova ',
     } as unknown as User;
 
     await firstValueFrom(service.updateUser(user));
 
-    const writtenData = updateDocSpy.calls.mostRecent().args[1] as Record<string, unknown>;
-    expect(writtenData['telegramUsername']).toBe('ops_user');
+    expect(httpsCallableSpy).toHaveBeenCalledWith(jasmine.anything(), 'updateUserProfile');
+    expect(callableSpy).toHaveBeenCalledOnceWith({
+      uid: MOCK_UID,
+      name: '測試使用者',
+      phone: '0912345678',
+      birthday: 1_000,
+      telegramUsername: 'ops_user',
+      remoteWorkEligibility: 'N/A',
+      remoteWorkRecommender: ['u2'],
+      nickname: 'Nova',
+    });
   });
 
-  it('有 exitDate：更新時清空 photoUrl，並於成功後刪除 Storage 頭像', async () => {
-    const user = {
-      uid: MOCK_UID,
-      jobRank: 'R1',
-      jobTitle: 'Engineer',
-      role: 'user',
-      startDate: 'start-ts' as any,
-      exitDate: 'exit-ts' as any,
-    } as unknown as User;
-
+  it('進階資料（在職）：經 updateUserAdvancedProfile，不刪 Storage 頭像', async () => {
+    const user = { uid: MOCK_UID, jobRank: 'R1', jobTitle: 'Engineer', role: 'user', startDate: ts(5), exitDate: '' } as unknown as User;
     await firstValueFrom(service.updateUserAdvanced(user));
+    expect(httpsCallableSpy).toHaveBeenCalledWith(jasmine.anything(), 'updateUserAdvancedProfile');
+    expect(callableSpy).toHaveBeenCalledOnceWith({ uid: MOCK_UID, jobRank: 'R1', jobTitle: 'Engineer', role: 'user', startDate: 5, exitDate: null });
+    expect(storageServiceSpy.deleteAvatar).not.toHaveBeenCalled();
+  });
 
-    expect(docSpy).toHaveBeenCalledWith(jasmine.anything(), 'users', MOCK_UID);
-    expect(updateDocSpy).toHaveBeenCalledTimes(1);
-    const writtenData = updateDocSpy.calls.mostRecent().args[1] as Record<string, unknown>;
-    expect(writtenData['photoUrl']).toBe('');
+  it('離職：伺服器回報已清除頭像參照後，刪除 Storage 頭像', async () => {
+    callableSpy.and.resolveTo({ data: { avatarCleared: true } });
+    const user = { uid: MOCK_UID, role: 'user', exitDate: ts(9) } as unknown as User;
+    await firstValueFrom(service.updateUserAdvanced(user));
+    expect(callableSpy.calls.mostRecent().args[0].exitDate).toBe(9);
     expect(storageServiceSpy.deleteAvatar).toHaveBeenCalledOnceWith(MOCK_UID);
   });
 
-  it('有 exitDate 且 deleteAvatar 失敗：整條流程仍成功完成（不阻斷離職）', async () => {
-    storageServiceSpy.deleteAvatar.and.returnValue(
-      throwError(() => ({ code: 'storage/unauthorized' }))
-    );
+  it('離職且 deleteAvatar 失敗：整條流程仍成功完成（不阻斷離職）', async () => {
+    callableSpy.and.resolveTo({ data: { avatarCleared: true } });
+    storageServiceSpy.deleteAvatar.and.returnValue(throwError(() => ({ code: 'storage/unauthorized' })));
+    const user = { uid: MOCK_UID, role: 'user', exitDate: ts(9) } as unknown as User;
+    await expectAsync(firstValueFrom(service.updateUserAdvanced(user))).toBeResolved();
+  });
 
-    const user = {
-      uid: MOCK_UID,
-      jobRank: 'R1',
-      jobTitle: 'Engineer',
-      role: 'user',
-      startDate: 'start-ts' as any,
-      exitDate: 'exit-ts' as any,
-    } as unknown as User;
+  it('callable 失敗（例如復職暱稱衝突）時錯誤往上拋，不刪頭像', async () => {
+    callableSpy.and.rejectWith({ code: 'functions/already-exists', details: { reason: 'REHIRE_NICKNAME_TAKEN' } });
+    const user = { uid: MOCK_UID, role: 'user', exitDate: '' } as unknown as User;
+    await expectAsync(firstValueFrom(service.updateUserAdvanced(user))).toBeRejected();
+    expect(storageServiceSpy.deleteAvatar).not.toHaveBeenCalled();
+  });
 
-    await expectAsync(
-      firstValueFrom(service.updateUserAdvanced(user))
-    ).toBeResolved();
-
-    // Firestore 仍已寫入（photoUrl 清空），離職本身視為成功
-    expect(docSpy).toHaveBeenCalledWith(jasmine.anything(), 'users', MOCK_UID);
-    expect(updateDocSpy).toHaveBeenCalledTimes(1);
-    const writtenData = updateDocSpy.calls.mostRecent().args[1] as Record<string, unknown>;
-    expect(writtenData['photoUrl']).toBe('');
-    expect(storageServiceSpy.deleteAvatar).toHaveBeenCalledOnceWith(MOCK_UID);
+  it('toMillis：Timestamp、Date 與空值', () => {
+    expect(toMillis(ts(3))).toBe(3);
+    expect(toMillis(new Date(4))).toBe(4);
+    expect(toMillis('')).toBeNull();
+    expect(toMillis(null)).toBeNull();
   });
 });
 

@@ -23,6 +23,11 @@ export const routes: Routes = [
           import('./user-profile/user-profile.component').then((c) => c.UserProfileComponent),
       },
       {
+        path: 'Duty',
+        loadComponent: () =>
+          import('./duty/duty-monthly.component').then((c) => c.DutyMonthlyComponent),
+      },
+      {
         path: 'SystemConfig',
         loadComponent: () =>
           import('./system-config/system-config.component').then((c) => c.SystemConfigComponent),

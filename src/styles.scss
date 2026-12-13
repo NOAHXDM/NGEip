@@ -2,6 +2,7 @@
 @use "@angular/material" as mat;
 @use "bootstrap/scss/bootstrap";
 @use "./app/user-profile/user-profile-sections";
+@use "./app/duty/duty-shared";
 
 // Customize the entire app. Change :root to your selector if you want to scope the styles.
 :root {
@@ -64,6 +65,8 @@ body {
   --app-approved-bg: #d8f2e1;
   --app-pending: #725300;
   --app-pending-bg: #fff0cf;
+  /* 每月值班放假日底色（沿用 .app-status.rejected 的淡紅底）；是否放假只看同步後的 isDayOff。 */
+  --app-dayoff-bg: #ffedea;
   --mat-sys-primary: var(--app-primary);
   --mat-sys-primary-container: var(--app-tonal);
   --mat-sys-on-surface: var(--app-text);
@@ -201,12 +204,28 @@ button {
 }
 .app-status.rejected {
   color: var(--app-error);
-  background: #ffedea;
+  background: var(--app-dayoff-bg);
 }
 .app-empty {
   padding: 40px 24px;
   text-align: center;
   color: var(--app-secondary);
+}
+// /Duty 職能篩選選單：勾選清單（mat-menu 為 overlay，需放全域）
+.duty-role-menu {
+  min-width: 260px !important;
+  .fm-all {
+    border-bottom: 1px solid var(--app-divider);
+  }
+  .fm-item .mat-icon {
+    color: var(--app-primary);
+  }
+  .fm-hint {
+    margin: 0;
+    padding: 8px 16px 4px;
+    color: var(--app-secondary);
+    font-size: 12px;
+  }
 }
 @media (max-width: 767px) {
   .app-page-heading h1 {

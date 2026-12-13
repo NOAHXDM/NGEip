@@ -2,7 +2,7 @@
 title: 文件總索引
 type: index
 status: active
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 
 # 文件總索引
@@ -65,7 +65,7 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 | [申請附件](features/request-attachments.md) | 005 |
 | [使用者歷程時間軸](features/user-journey-timeline.md) | 006 |
 | [評量考核系統](features/peer-evaluation.md) | 002 |
-| [Ops Duty 今日維運值班面板](features/ops-duty.md) | 015（後續擴充） |
+| [每月值班／On-call 與今日值班面板](features/ops-duty.md) | 015 |
 | [個人資料](features/user-profile.md) | — |
 | [瀏覽器推播通知](features/web-push-notifications.md) | 008 |
 | [Jira Google Docs 描述同步](features/jsm-google-doc-description.md) | 011 |
@@ -75,6 +75,7 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 
 | 文件 | 用途 |
 | --- | --- |
+| [每月值班部署與操作](runbooks/duty-roster.md) | 015 服務帳號、分階段部署、暱稱盤點、首次同步與排程核對 |
 | [值班來源驗證操作手冊](runbooks/duty-roster-source-verification.md) | 015 在正式專案以暫時 Function 核對試算表與 DM 日曆，決定來源讀取方式 |
 | [JSM 週報手動部署與操作](runbooks/jsm-weekly-report.md) | Secret 設定、政府行事曆匯入、人工補跑 |
 | [Jira Google Docs 描述同步部署](runbooks/jsm-google-doc-description.md) | 只部署 `getGoogleDocPlainText` |

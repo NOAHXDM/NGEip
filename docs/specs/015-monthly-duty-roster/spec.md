@@ -3,13 +3,13 @@ title: "每月值班／On-call（Infrastructure＋其他職能）"
 type: spec
 id: "015"
 status: active
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 
 # 每月值班／On-call（Infrastructure＋其他職能）
 
 **建立日期**：2026-12-10
-**狀態**：需求已確認，待實作驗收。
+**狀態**：已於 v4.9.0（2026-12-13）部署至正式專案；待同仁暱稱補齊並重新同步後完成上線驗收。
 
 ## 背景與適用範圍
 
