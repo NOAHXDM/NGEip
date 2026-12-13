@@ -2,7 +2,7 @@
 title: 測試要求
 type: convention
 status: active
-updated: 2026-12-12
+updated: 2026-12-13
 related:
   - karma.conf.js
   - karma.evaluation-integration.conf.cjs
@@ -31,7 +31,7 @@ PR 與 `main` push 會依序執行（見 [`.github/workflows/ci.yml`](../../.git
 7. 附件孤兒稽核與附件 Rules（`npm run test:attachment-audit`、`npm run test:attachment-rules`）
 8. 使用者註冊 Rules（`npm run test:users-rules`）、出勤 Rules（`npm run test:attendance-rules`）
 9. 評量考核整合測試（`npm run test:evaluation-integration`）
-10. 每月值班同步、暱稱與 Rules（`npm run test:duty-roster`）
+10. 每月值班同步、暱稱與 Rules，以及經 onCall 包裝與 Auth Emulator 驗證登入的 callable 端到端測試（`npm run test:duty-roster`）
 
 若本機 Firebase CLI 遇到 Hosting web framework 設定，需使用支援 `FIREBASE_CLI_EXPERIMENTS=webframeworks` 的 Firebase CLI 版本。
 
@@ -39,4 +39,5 @@ PR 與 `main` push 會依序執行（見 [`.github/workflows/ci.yml`](../../.git
 
 `npm run test:evaluation-integration` 以隔離 demo project 執行評鑑 Rules 與 US1–US4；一般 `npm test -- --watch=false` 仍略過這些 emulator 案例。
 附件的兩份 Karma rules spec 保留為契約參考，實際權限矩陣由 `npm run test:attachment-rules` 執行（含 Firestore／Storage、覆寫與清理佇列）。
+Cloud Functions callable 不可只以「直接呼叫 handler」的測試驗證：firebase-functions 驗證登入時會先建立命名內部 App，直呼 handler 會漏掉這類初始化問題（見 PR #65）。callable 至少需有一個經 onCall 包裝、以 Auth Emulator 真實 ID token 呼叫，且在獨立 process 執行的整合測試，例如 `tools/duty-callable-integration-tests.cjs`。
 Karma 使用預設 sourcemap；若遇到瀏覽器載入逾時，可用 `--source-map=false` 作為診斷對照，不能以此取代原因調查。

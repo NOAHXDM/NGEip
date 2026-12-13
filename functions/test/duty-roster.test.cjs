@@ -442,16 +442,3 @@ test("部署設定：asia-east1、callable 150 秒、排程 00:05 台北、重�
     assert.equal(fn.__endpoint.serviceAccountEmail, http.DUTY_RUNTIME_SERVICE_ACCOUNT);
   }
 });
-
-test("adminFirestore：firebase-functions 已建立命名內部 App 時仍會建立預設 App（修正 callable 500）", () => {
-  const { getApps, initializeApp } = require("firebase-admin/app");
-  const { adminFirestore } = require("../lib/admin-app.js");
-  if (!getApps().some(app => app.name === "__FIREBASE_FUNCTIONS_SDK__")) {
-    initializeApp({ projectId: process.env.GCLOUD_PROJECT }, "__FIREBASE_FUNCTIONS_SDK__");
-  }
-  assert.ok(!getApps().some(app => app.name === "[DEFAULT]"));
-  const db = adminFirestore();
-  assert.ok(db);
-  assert.ok(getApps().some(app => app.name === "[DEFAULT]"));
-  assert.equal(adminFirestore(), db);
-});
