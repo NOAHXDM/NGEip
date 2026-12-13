@@ -15,8 +15,16 @@ import { FirestoreDutyStore } from "./store";
 const sheetId = defineString("SHEET_ID", { description: "值班試算表 ID（與首頁今日值班同一本）" });
 const calendarId = defineString("DM_CALENDAR_ID", { description: "DM on-call 日曆 ID（需分享給 duty-roster-sync 執行帳號）" });
 
-/** 專用 runtime service account；`name@` 由 Firebase CLI 補上專案網域。 */
-export const DUTY_RUNTIME_SERVICE_ACCOUNT = "duty-roster-sync@";
+/**
+ * 專用 runtime service account 的完整 email。
+ * 不可用 `duty-roster-sync@` 簡寫：Firebase CLI 會把 serviceAccount 原樣放進 Cloud Scheduler job 的
+ * OIDC 設定，簡寫會讓建立排程失敗（HTTP 400 invalid argument）。Firebase CLI 載入原始碼時與執行期
+ * 都會提供 GCLOUD_PROJECT；沒有時（例如單元測試）才退回簡寫。
+ */
+export function dutyRuntimeServiceAccount(projectId = process.env.GCLOUD_PROJECT): string {
+  return projectId ? `duty-roster-sync@${projectId}.iam.gserviceaccount.com` : "duty-roster-sync@";
+}
+export const DUTY_RUNTIME_SERVICE_ACCOUNT = dutyRuntimeServiceAccount();
 
 function db() {
   if (!getApps().length) initializeApp();

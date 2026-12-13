@@ -398,7 +398,7 @@ test("部署設定：asia-east1、callable 150 秒、排程 00:05 台北、重�
   const sync = http.syncMonthlyDuty.__endpoint;
   assert.deepEqual(sync.region, ["asia-east1"]);
   assert.equal(sync.timeoutSeconds, 150);
-  assert.equal(sync.serviceAccountEmail, "duty-roster-sync@");
+  assert.equal(sync.serviceAccountEmail, http.DUTY_RUNTIME_SERVICE_ACCOUNT);
   assert.ok(sync.callableTrigger);
   const daily = http.syncMonthlyDutyDaily.__endpoint;
   assert.equal(daily.scheduleTrigger.schedule, "5 0 * * *");
@@ -406,8 +406,12 @@ test("部署設定：asia-east1、callable 150 秒、排程 00:05 台北、重�
   assert.equal(daily.scheduleTrigger.retryConfig.retryCount, 2);
   assert.equal(daily.scheduleTrigger.retryConfig.minBackoffSeconds, 420);
   assert.equal(daily.timeoutSeconds, 300);
+  assert.equal(daily.serviceAccountEmail, http.DUTY_RUNTIME_SERVICE_ACCOUNT);
+  // 排程 job 的 OIDC 帳號直接取用此值，部署時必須是完整 email。
+  assert.equal(http.dutyRuntimeServiceAccount("noahxdm-eip"), "duty-roster-sync@noahxdm-eip.iam.gserviceaccount.com");
+  assert.equal(http.dutyRuntimeServiceAccount(""), "duty-roster-sync@");
   for (const fn of [http.updateUserProfile, http.updateUserAdvancedProfile, http.deleteUserProfile]) {
     assert.ok(fn.__endpoint.callableTrigger);
-    assert.equal(fn.__endpoint.serviceAccountEmail, "duty-roster-sync@");
+    assert.equal(fn.__endpoint.serviceAccountEmail, http.DUTY_RUNTIME_SERVICE_ACCOUNT);
   }
 });
