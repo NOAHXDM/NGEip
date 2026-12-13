@@ -59,6 +59,7 @@ firebase deploy --config firebase.prod.json --only functions:syncMonthlyDuty,fun
 | `SOURCE_EMPTY` | 找不到當月工作表（名稱須為 `YYYY/M_班表`）、試算表無日期或日曆無事件 | 補齊來源後重跑；既有資料不會被覆蓋。排程預同步下月時視為「尚未建立」略過 |
 | `CALENDAR_TOO_MANY_PAGES` | 單月日曆事件超過 10 頁 | 檢查日曆是否有異常大量事件 |
 | `*_TIMEOUT`／`*_UNAVAILABLE` | 來源逾時或暫時錯誤 | 稍後重試；持續發生時查看 Functions log |
+| 部署時出現「duty-roster: 無法取得有效的專案 ID」 | Firebase CLI 分析原始碼時沒有提供 `GCLOUD_PROJECT`／`FIREBASE_CONFIG`，函式拒絕以無效的執行帳號部署 | 確認以 `--config firebase.prod.json` 部署且已選定專案（`firebase use`）；不要改回 `duty-roster-sync@` 簡寫 |
 | `SYNC_IN_PROGRESS` | 同月份已有同步執行中（6 分鐘租約） | 等待完成後再試 |
 
 ## 回滾

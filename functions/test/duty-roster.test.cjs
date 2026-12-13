@@ -10,6 +10,8 @@ const { stableStringify, sameDay, dayDocument } = require("../lib/duty-roster/st
 const { runMonthlySync, runScheduledSync, buildMonth, isDayOff } = require("../lib/duty-roster/service.js");
 const { DutyError } = require("../lib/duty-roster/model.js");
 const { parseProfileInput, parseAdvancedInput } = require("../lib/duty-roster/profile.js");
+// http.js 載入時即組出執行帳號 email，比照 Firebase CLI 部署分析提供專案 ID。
+process.env.GCLOUD_PROJECT ??= "demo-duty-roster";
 const http = require("../lib/duty-roster/http.js");
 
 const silent = { info() {}, warn() {}, error() {} };
@@ -409,7 +411,14 @@ test("部署設定：asia-east1、callable 150 秒、排程 00:05 台北、重�
   assert.equal(daily.serviceAccountEmail, http.DUTY_RUNTIME_SERVICE_ACCOUNT);
   // 排程 job 的 OIDC 帳號直接取用此值，部署時必須是完整 email。
   assert.equal(http.dutyRuntimeServiceAccount("noahxdm-eip"), "duty-roster-sync@noahxdm-eip.iam.gserviceaccount.com");
-  assert.equal(http.dutyRuntimeServiceAccount(""), "duty-roster-sync@");
+  assert.equal(http.DUTY_RUNTIME_SERVICE_ACCOUNT, `duty-roster-sync@${process.env.GCLOUD_PROJECT}.iam.gserviceaccount.com`);
+  // 取不到專案 ID 時不可退回簡寫，部署須在分析階段失敗。
+  assert.throws(() => http.dutyRuntimeServiceAccount(""), /專案 ID/);
+  assert.throws(() => http.dutyRuntimeServiceAccount("Bad Project"), /專案 ID/);
+  assert.equal(http.deploymentProjectId({ FIREBASE_CONFIG: JSON.stringify({ projectId: "noahxdm-eip" }) }), "noahxdm-eip");
+  assert.equal(http.deploymentProjectId({ GCLOUD_PROJECT: "a-project", FIREBASE_CONFIG: "{}" }), "a-project");
+  assert.equal(http.deploymentProjectId({ FIREBASE_CONFIG: "not json" }), undefined);
+  assert.equal(http.deploymentProjectId({}), undefined);
   for (const fn of [http.updateUserProfile, http.updateUserAdvancedProfile, http.deleteUserProfile]) {
     assert.ok(fn.__endpoint.callableTrigger);
     assert.equal(fn.__endpoint.serviceAccountEmail, http.DUTY_RUNTIME_SERVICE_ACCOUNT);

@@ -15,14 +15,28 @@ import { FirestoreDutyStore } from "./store";
 const sheetId = defineString("SHEET_ID", { description: "值班試算表 ID（與首頁今日值班同一本）" });
 const calendarId = defineString("DM_CALENDAR_ID", { description: "DM on-call 日曆 ID（需分享給 duty-roster-sync 執行帳號）" });
 
+/** 由 Firebase CLI（部署分析）與執行環境提供的專案 ID；兩者都沒有時回傳 undefined。 */
+export function deploymentProjectId(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  if (env.GCLOUD_PROJECT) return env.GCLOUD_PROJECT;
+  try {
+    const config = env.FIREBASE_CONFIG ? JSON.parse(env.FIREBASE_CONFIG) as { projectId?: unknown } : undefined;
+    return typeof config?.projectId === "string" && config.projectId ? config.projectId : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * 專用 runtime service account 的完整 email。
  * 不可用 `duty-roster-sync@` 簡寫：Firebase CLI 會把 serviceAccount 原樣放進 Cloud Scheduler job 的
- * OIDC 設定，簡寫會讓建立排程失敗（HTTP 400 invalid argument）。Firebase CLI 載入原始碼時與執行期
- * 都會提供 GCLOUD_PROJECT；沒有時（例如單元測試）才退回簡寫。
+ * OIDC 設定，簡寫會讓建立排程失敗（HTTP 400 invalid argument）。取不到專案 ID 時直接拋錯，
+ * 讓部署在分析原始碼階段就停下，而不是帶著無效帳號部署到一半才失敗。
  */
-export function dutyRuntimeServiceAccount(projectId = process.env.GCLOUD_PROJECT): string {
-  return projectId ? `duty-roster-sync@${projectId}.iam.gserviceaccount.com` : "duty-roster-sync@";
+export function dutyRuntimeServiceAccount(projectId = deploymentProjectId()): string {
+  if (!projectId || !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(projectId)) {
+    throw new Error("duty-roster: 無法取得有效的專案 ID（GCLOUD_PROJECT／FIREBASE_CONFIG），無法組出執行帳號 email");
+  }
+  return `duty-roster-sync@${projectId}.iam.gserviceaccount.com`;
 }
 export const DUTY_RUNTIME_SERVICE_ACCOUNT = dutyRuntimeServiceAccount();
 
