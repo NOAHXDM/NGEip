@@ -1,5 +1,4 @@
-import { getApps, initializeApp } from "firebase-admin/app";
-import { getFirestore } from "firebase-admin/firestore";
+import { adminFirestore } from "../admin-app";
 import { logger } from "firebase-functions";
 import { defineString } from "firebase-functions/params";
 import { CallableRequest, HttpsError, onCall } from "firebase-functions/v2/https";
@@ -41,8 +40,7 @@ export function dutyRuntimeServiceAccount(projectId = deploymentProjectId()): st
 export const DUTY_RUNTIME_SERVICE_ACCOUNT = dutyRuntimeServiceAccount();
 
 function db() {
-  if (!getApps().length) initializeApp();
-  return getFirestore();
+  return adminFirestore();
 }
 
 function syncDependencies(): SyncDependencies {
