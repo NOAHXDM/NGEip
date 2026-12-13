@@ -89,9 +89,10 @@ gcloud functions add-invoker-policy-binding verifyDutyRosterSources --region=asi
 
 本機已以公開 gviz 驗過試算表解析器：2026-12-13 讀到 31 個日期、9 位成員、62 格 On-call。這只代表解析正確，不取代正式環境的兩次呼叫。
 
+### 判讀後的處理
 
 - **讀取方式**：2026-12-13 起正式同步器以 Sheets API 讀試算表（不到 1 秒，gviz 需 10–12 秒）。重跑時以 `{"sheetSource":"sheetsApi"}` 為主；任一方式皆須同一部署版本連續兩次成功、筆數與來源一致。DM 日曆也必須通過事件、逐日組數與暱稱核對。
 - **Sheets API 前置**：啟用 Google Sheets API。試算表維持「知道連結的人可檢視」時，服務帳號不需個別分享即可讀取；若已改為非公開，請試算表擁有者以檢視者分享給同一服務帳號。函式以 `spreadsheets.readonly` 呼叫 `spreadsheets.values.get` 讀整張 `'2026/12_班表'`，日期以序號值換算，核對與 gviz 相同的欄位與日期基準。呼叫時將上節請求內容改為 `{"sheetSource":"sheetsApi"}`（結果檔改名為 `duty-source-sheets-api-$run.json`），不必重新部署。[Sheets values.get](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/get)
 - **仍有差異**：逐一定位來源、日期、標題格式或授權問題，修正後重測。兩個來源皆通過才進入正式同步器實作。
-- **留存結果**：在 `main` 開小 PR，於[計畫的風險與備案](../specs/015-monthly-duty-roster/plan.md#風險與備案)記錄日期、基準 commit、專案與部署版本、指令、兩次各來源筆數／耗時、錯誤與最終選用方式。實驗尚未執行時保留「待驗證」。
+- **留存結果**：在 `main` 開小 PR，更新[計畫的來源驗證結果](../specs/015-monthly-duty-roster/plan.md#來源驗證結果)：日期、基準 commit、專案與部署版本、指令、兩次各來源筆數／耗時、錯誤與最終選用方式。2026-12-13 的結果已記錄；重跑時以新結果覆寫並保留未驗證項目。
 - **移除暫時入口**：留存結果後，以 `firebase functions:delete verifyDutyRosterSources --region asia-east1 --project "$DUTY_PROJECT"` 刪除本次暫時函式，核對 CLI 提示的專案與函式名稱，以 `gcloud functions list --regions=asia-east1 --project="$DUTY_PROJECT"` 確認已不存在，再刪除實驗分支（本地與遠端）。正式同步器沿用已驗證的服務帳號、日曆分享與參數。
