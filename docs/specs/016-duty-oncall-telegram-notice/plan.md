@@ -60,7 +60,7 @@ notifyDutyOnCallDaily（新增，09:00）
 | `layout.ts` | 純函式：計算月曆版面（週列、格高、每格人員、截斷、「另 N 位」） |
 | `image.ts` | 純函式：版面 → SVG 字串（全部文字經 XML escape） |
 | `rasterize.ts` | SVG → PNG（`@resvg/resvg-js`，載入隨函式部署的字型） |
-| `caption.ts` | 純函式：說明文字，標題、異動日期及必要的完整名單（≤ 1,024 字元） |
+| `caption.ts` | 純函式：說明文字，標題、異動日期及必要的完整名單（≤ 1,024 字元，以 UTF-16 code unit 計算，對中文與 emoji 較保守） |
 | `fingerprint.ts` | 純函式：每天內容的正規化 JSON → SHA-256；比對 `sentDays`，找出異動日期 |
 | `decide.ts` | 純函式：`decide(today, month, state, days)` → `skip`／`notReady`／`initial`／`update`／`noChange`，對應上方對帳表；台北日期、月底與下月判斷重用 `duty-roster/month.ts` 的 `taipeiDate`／`taipeiMonth`／`daysOfMonth`／`addMonths`，不另寫日期邏輯 |
 | `service.ts` | `reconcile(deps, month, today)`：同步 → 讀日文件 → `decide` → 繪圖 → 發送 → 寫結果；時鐘、同步、Firestore、繪圖與 Telegram 用戶端都以依賴注入傳入 |
