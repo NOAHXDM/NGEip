@@ -114,12 +114,12 @@ Telegram 用戶端：把 `functions/src/jsm-weekly-report/delivery.ts` 的 `Tele
 ```
 
 - 沒有狀態值欄位；缺文件即「尚未送達」。
-- 送達成功後以一次 `set(..., { merge: true })` 寫入 `sentAt`、`sentDays`、`sentMessageId`、`sendCount + 1`、`lastAttempt`。其他結果只更新 `lastAttempt`。只有單一寫入者，不需要交易。
+- 送達成功後以一次 `set(..., { merge: true })` 寫入 `sentAt`、`sentDays`、`sentMessageId`、`sendCount: FieldValue.increment(1)`、`lastAttempt`。其他結果只更新 `lastAttempt`。只有單一寫入者，不需要交易。
 - 發送成功但寫入失敗時，下次執行會再送一次；與送達不明同屬可接受的重複。
 
 ### 授權
 
-- Rules 拒絕前端讀寫 `dutyNotifyState/{id}`；既有 `dutySyncState` 禁止前端寫入。
+- `firestore.rules` 新增 `match /dutyNotifyState/{id} { allow read, write: if false; }`，拒絕前端讀寫；既有 `dutySyncState` 禁止前端寫入。
 - 部署時核對 IAM：
   - `notifyDutyOnCallDaily` 只允許 Firebase 建立的 Cloud Scheduler 身分呼叫，不開放公開呼叫。
   - 使用 `DUTY_RUNTIME_SERVICE_ACCOUNT` 執行，沿用 015 的 Firestore 讀寫與 Google Sheets 試算表、DM Calendar 唯讀分享設定，另授予兩個 Telegram Secret 的讀取權。驗收時以排程執行身分實讀兩個來源，確認月份同步與密鑰綁定。
@@ -154,6 +154,7 @@ onSchedule({
 - 以執行當下的台北日期為工作日。
 - 月底先處理下月，再處理當月；各月份獨立捕捉錯誤。
 - handler 捕捉所有錯誤後正常結束，不拋錯，所以不會觸發排程重試；不需要執行鎖。
+- `notReady` 與 `failed` 以 ERROR 等級記錄月份與 `errorCode`（不含 token 或回應原文），供 log-based alert 篩選。
 - `DUTY_NOTIFY_ENABLED=false` 時只寫 log，不同步、不發送、不寫 `dutyNotifyState`。
 
 ## 設定與密鑰
@@ -220,5 +221,5 @@ onSchedule({
 
 ## 部署
 
-- 實作時新增 `docs/runbooks/duty-oncall-telegram.md`，內容包括：確認 bot 已在群組、把既有 Secret 綁到新函式、`DUTY_NOTIFY_ENABLED=false` 先部署、核對 09:00 log 後再開啟（開啟後下一次 09:00 會送出當月首次通知，開啟前先確認群組預期收到）、錯誤代碼對照、IAM 核對。
+- 實作時新增 `docs/runbooks/duty-oncall-telegram.md`，內容包括：確認 bot 已在群組、把既有 Secret 綁到新函式、`DUTY_NOTIFY_ENABLED=false` 先部署、核對 09:00 log 後再開啟（開啟後下一次 09:00 會送出當月首次通知，開啟前先確認群組預期收到）、錯誤代碼對照、IAM 核對，以及沿用 JSM 週報的 Email notification channel，為本函式的 ERROR log 建立 log-based alert（作法同 [JSM 週報 runbook](../../runbooks/jsm-weekly-report.md)），避免設定錯誤時整月沒發出卻無人發現。
 - 部署順序：先部署修改後的 `syncMonthlyDutyDaily`（月底前 7 日預同步），再部署 `notifyDutyOnCallDaily`；前端精簡版可以獨立部署。開關開啟後的下一次 09:00 即會送出當月首次通知，開啟前先確認時機。
