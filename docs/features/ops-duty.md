@@ -2,7 +2,7 @@
 title: 每月值班／On-call 與今日值班面板
 type: feature
 status: shipped
-updated: 2026-12-13
+updated: 2026-12-14
 related:
   - src/app/duty/
   - src/app/ops-duty/
@@ -23,7 +23,7 @@ related:
 
 - 試算表與日曆以同仁「暱稱」對應帳號（見[個人資料](user-profile.md#值班暱稱)），只對應在職同仁；名稱不分大小寫並做全形／半形正規化。
 - 找不到對應帳號時直接顯示來源名稱並列入「未對應」；同步摘要會列出未對應暱稱，管理員可請本人或代為補上暱稱後重新同步。
-- Infrastructure 早班／中班／On-call 取自試算表；其他職能 On-call 取自 DM 日曆（事件標題為「A / B」兩人），依同仁職能分組，未設定職能者列為「未設定職能」。
+- Infrastructure 早班／中班／On-call 取自試算表；其他職能 On-call 取自 DM 日曆（事件標題為「A / B」兩人或只有「A」一人，以半形 `/` 分隔），依同仁職能分組，未設定職能者列為「未設定職能」。
 
 ## 月視圖（`/Duty`）
 

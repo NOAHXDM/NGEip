@@ -3,7 +3,7 @@ title: 值班來源驗證操作手冊
 type: runbook
 id: "015"
 status: active
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 # 值班來源驗證操作手冊
@@ -40,7 +40,7 @@ updated: 2026-12-13
 | 來源 | 實際請求與解析 | 每次回傳的核對數字 |
 | --- | --- | --- |
 | 試算表 | 以 ADC 搭配 `spreadsheets.readonly` 呼叫 Sheets `spreadsheets.values.get`，範圍為整張 `'2026/12_班表'`（工作表名稱以單引號包住），`valueRenderOption=UNFORMATTED_VALUE`、`dateTimeRenderOption=SERIAL_NUMBER`。A 欄日期序號以 1899-12-30 為 0 換算，C/D 欄取 On-call、G 欄起取成員與班別，略過非日期列與彙總列。對照用的 gviz 以無憑證 fetch 讀 `https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq`（`headers=0`、`sheet=2026/12_班表`、`tqx=out:json`），驗證回呼外殼後 JSON.parse，日期取 `Date(y,m-1,d)` | 有效日期列數、不同日期數、成員數、重複或缺少日期數。確認日期為 12/1 至 12/31，並抽核一天的兩格 On-call 與班別 |
-| DM 日曆 | 以 ADC 搭配 `calendar.readonly` 呼叫 Calendar `events.list`。日曆 ID 作為單一路徑區段編碼，時間範圍從 `2026-12-01T00:00:00+08:00` 至 `2027-01-01T00:00:00+08:00`，`singleEvents=true`、`orderBy=startTime`、每頁 250 筆，循 `nextPageToken` 讀完。略過取消事件，再依台北開始日過濾跨月資料。以斜線切出兩位成員，暱稱按同步規則正規化後去重 | 頁數、月內事件數、有效雙人事件數、逐日組數、不同暱稱數、略過原因與筆數 |
+| DM 日曆 | 以 ADC 搭配 `calendar.readonly` 呼叫 Calendar `events.list`。日曆 ID 作為單一路徑區段編碼，時間範圍從 `2026-12-01T00:00:00+08:00` 至 `2027-01-01T00:00:00+08:00`，`singleEvents=true`、`orderBy=startTime`、每頁 250 筆，循 `nextPageToken` 讀完。略過取消事件，再依台北開始日過濾跨月資料。以半形斜線切出一至兩位成員，暱稱按同步規則正規化後去重 | 頁數、月內事件數、有效事件數（一至兩人）、逐日組數、不同暱稱數、略過原因與筆數 |
 
 每次保留來源方式、耗時、成功或錯誤代碼，依計畫套用外呼逾時與整月時間預算。回應與日誌只記彙總，不輸出事件原文、人名、憑證或原始回應。[讀取與解析規則](../specs/015-monthly-duty-roster/plan.md#後端同步-cloud-function) · [Sheets values.get](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/get) · [Calendar events.list](https://developers.google.com/workspace/calendar/api/v3/reference/events/list)
 

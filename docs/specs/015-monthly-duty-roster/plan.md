@@ -3,7 +3,7 @@ title: "每月值班／On-call 實作計畫"
 type: plan
 id: "015"
 status: active
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 # 每月值班／On-call 實作計畫
@@ -90,7 +90,7 @@ updated: 2026-12-13
   - 日曆：Calendar API `events.list`，`calendarId` 為 DM 日曆，`timeMin`／`timeMax` 為該月 Asia/Taipei 的起訖，`singleEvents: true`（展開重複事件）。`maxResults: 250` 並依 `nextPageToken` 翻頁（不可只取第一頁）；`orderBy: "startTime"`。授權用上述 runtime service account，須先把日曆分享給該帳號（「查看所有活動詳細資料」權限）。
 - 解析（純函式，可單元測試）：
   - 試算表：沿用現有邏輯擴成整月——標頭列取人名、日期列取早／中／休／假／例會與 C、D 欄 On-call；日期列以外的彙總列（A 欄無日期者）略過。
-  - 日曆：事件標題以 `/` 切成暱稱陣列（預期 2 個；非 2 個時記入 `warnings[]` 並跳過該事件，不擋整月）；事件不是全天事件（日曆擁有者已確認，只是登記 on-call），日期一律以 `start.dateTime` 換算 Asia/Taipei 日期歸屬（共用 `jsm-weekly-report/calendar.ts` 的 `localDate` 寫法），若只有 `start.date`（防禦性）則用該日期；跨午夜事件只歸屬開始日，不展開到隔天（展開會讓每天變成 6 組）。只收開始日落在該月的事件；`status: "cancelled"` 的事件略過。
+  - 日曆：事件標題以半形 `/` 切成暱稱陣列，各段去頭尾空白後須為 1–2 個非空暱稱（`Kevin`、`Kevin/33`）；超過 2 個或有空白段（`A/B/C`、`Kevin/`、空標題）時記入 `warnings[]` 並跳過該事件，不擋整月。全形 `／` 不視為分隔符，整段當作一個暱稱，交由暱稱對應處理（通常列為未對應）；事件不是全天事件（日曆擁有者已確認，只是登記 on-call），日期一律以 `start.dateTime` 換算 Asia/Taipei 日期歸屬（共用 `jsm-weekly-report/calendar.ts` 的 `localDate` 寫法），若只有 `start.date`（防禦性）則用該日期；跨午夜事件只歸屬開始日，不展開到隔天（展開會讓每天變成 6 組）。只收開始日落在該月的事件；`status: "cancelled"` 的事件略過。
   - 放假日：Function 以 Admin SDK 讀取 `jsmWeeklyReportCalendars/{年}`。該集合 `days` 的語意是「是否為上班日」（`parseGovernmentCalendar` 以 `是否放假 === "0"` 寫入 `true`），政府資料把週六日也標為放假，所以 `false` 同時涵蓋週末與國定假日，`true` 含週六補班。`isDayOff = days[date] === false`；文件缺失或該日無值時為 `null`，同步仍成功，並在同步狀態註記 `holidayCalendarAvailable: false`。前端不直接讀該集合（其 Rules 為讀寫皆 `false`）。
   - 對應（`resolve.ts`）：Function 以 `select("name", "nickname", "jobTitle", "exitDate")` 讀取 `users` 一次（人數為數十人，一次讀完不分頁、不設門檻；超過千人時再改分頁），只取在職者（無 `exitDate`，明確過濾）。
     - 暱稱：只收 `typeof nickname === "string"` 且 trim 後非空者，建立 `normalizedNickname -> { uid, name, jobTitle, nickname: nickname.trim() }`；同一 key 對到 2 人以上時，該 key 從對照表移除（兩人都不對應），並寫入 `warnings[]`（內容含暱稱、衝突雙方的 `uid` 與姓名，供管理員追查與修正）。非字串的 `nickname` 略過並寫入 `warnings[]`，不讓整月失敗。
@@ -134,7 +134,7 @@ dutyRosterDays/{YYYY-MM-DD}
   other: {
     source: string             // 日曆來源名稱，如 "DM"，僅供溯源，不作篩選
     title: string              // 事件標題原文，如 "Kevin/33"
-    members: string[]          // 切出的暱稱，如 ["Kevin", "33"]
+    members: string[]          // 切出的一至兩個暱稱，如 ["Kevin", "33"] 或 ["Kevin"]
     resolved: { nickname: string; uid?: string; name?: string; jobTitle?: string; userNickname?: string }[]  // nickname 為日曆原文；userNickname 為對到同仁的暱稱快照
       // 每位人員的職能即 jobTitle；篩選與分組皆以此為準，未對應者 jobTitle 為空
     htmlLink?: string          // 來源提供的 HTTPS 事件網址；缺少時詳情只顯示原標題
@@ -191,7 +191,8 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
 | `jsmWeeklyReportCalendars` 該年文件尚未匯入 | 放假日為未知（`isDayOff: null`，一般字色），同步結果提示，同步仍成功；不因此失敗 |
 | 上線後首次同步前，今日值班面板無資料 | 部署檢查清單加一項：管理員先同步當月一次；未同步前所有人看到面板「尚未同步」狀態是預期行為 |
 | 事件非全天（有 `dateTime`） | 以開始時間的 Asia/Taipei 日期歸屬；跨午夜事件不展開；解析函式單元測試覆蓋全天／定時／跨午夜三種 |
-| 標題不是兩人（缺 `/`、三人） | 該事件記入 `warnings[]` 並跳過，頁面顯示「部分成功」，不擋整月同步 |
+| 標題只有一人（`Kevin`） | 視為有效事件照常對應；未對應時列入 `unmappedNicknames` |
+| 標題不是一至兩人（三人、空白成員、空標題） | 該事件記入 `warnings[]` 並跳過，頁面顯示「部分成功」，不擋整月同步 |
 | 首次認領的暱稱屬於另一位值班者 | 本期接受誤配風險。同步依在職者唯一暱稱直接對應；發現誤配時，先釋放錯誤認領、將暱稱填給正確同仁，再同步受影響月份以更新快照。 |
 | 暱稱重複（兩人同暱稱） | 存檔流程已擋；若歷史資料已有重複，同步時兩人都不對應並記入 `warnings[]`，由管理員人工處理 |
 | 兩個同步同時跑（排程＋手動、或兩位管理員） | 月級交易鎖；第二個回「同步進行中」；鎖 6 分鐘逾時避免卡死（大於排程 300 秒逾時） |
@@ -220,7 +221,7 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
 | On-call 已填格數（Sheets API、gviz 相同） | 62 | 62 | 31 天 × 2 |
 | 12/1 抽核（Sheets API、gviz 相同） | On-call 2 格；早 6、中 2、休 1 | 同左 | 與本機 gviz 讀取一致 |
 | DM 日曆（Calendar API）耗時 | 1,609 ms | 454 ms | 每頁 15 秒 |
-| 頁數／月內事件／有效雙人事件 | 1／93／93 | 1／93／93 | 93 |
+| 頁數／月內事件／有效事件（一至兩人） | 1／93／93 | 1／93／93 | 93 |
 | 取消、標題異常、缺開始時間、無效暱稱 | 皆 0 | 皆 0 | 0 |
 | 有事件天數與每日組數 | 31 天，每天 3 組 | 31 天，每天 3 組 | 每天 3 組 |
 | 不同暱稱 | 19 | 19 | 19 |
@@ -250,7 +251,7 @@ dutySyncLocks/{YYYY-MM}          // 前端不可讀寫
 - Function 單元測試（純函式）：
   - sheet.ts 只解析 `values.get` 的 `values` 陣列：測試序號日期換算（含月初、月底與跨年）、缺少 `oncall` 標頭、非數字日期列與彙總列略過、重複日期，工作表清單不含該月時回報未就緒、清單含該月但 `values.get` 回 400 時回報來源錯誤，以及 403／404／429 的錯誤對應，來源錯誤時整月不寫（AC-40）。
   - 試算表整月解析（含彙總列略過、休／假／例會代碼）
-  - 日曆標題解析（兩人／非兩人／空白）
+  - 日曆標題解析（一人／兩人／三人／空白成員／空標題／全形斜線不切分）；單一暱稱事件在 `buildMonth` 照常對應、未對應時列入 `unmappedNicknames`
   - 暱稱正規化（`nova`／`Nova`）
   - 月份邊界（`timeMin`／`timeMax` 為台北該月 1 日 00:00 至次月 1 日 00:00，換算 UTC 正確，12 月跨年）
   - 快照鍵白名單

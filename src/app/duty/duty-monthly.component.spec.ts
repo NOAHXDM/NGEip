@@ -255,10 +255,10 @@ describe('DutyMonthlyComponent /Duty', () => {
   });
 
   it('部分成功：列出略過的事件與放假日資料缺失', async () => {
-    const months = { '2026-12': decemberMonth({ state: syncedState({ warnings: ['略過 2026-12-03 的事件「Kevin」：標題不是兩人一組'], holidayCalendarAvailable: false }) }) };
+    const months = { '2026-12': decemberMonth({ state: syncedState({ warnings: ['略過 2026-12-03 的事件「A/B/C」：標題不是一至兩人'], holidayCalendarAvailable: false }) }) };
     const { el, fixture } = await render({ months });
     const warn = el.querySelector('.banner.warn')!;
-    expect(warn.textContent).toContain('略過 2026-12-03 的事件「Kevin」');
+    expect(warn.textContent).toContain('略過 2026-12-03 的事件「A/B/C」');
     expect(warn.textContent).toContain('2026 年行事曆尚未匯入');
     warn.querySelector<HTMLButtonElement>('.text-btn')!.click();
     fixture.detectChanges();

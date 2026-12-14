@@ -21,10 +21,13 @@ export function eventDate(event: CalendarEvent): string | null {
   return typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null;
 }
 
-/** 標題以 `/` 切成兩位成員；不是兩人或有空白成員時回傳 null。 */
+/**
+ * 標題以半形 `/` 切成一至兩位成員（`Kevin`、`33/Kevin`）；
+ * 超過兩人或有空白成員（含空標題、`Kevin/`）時回傳 null。全形 `／` 不視為分隔符。
+ */
 export function splitTitle(title: string): string[] | null {
   const members = title.split("/").map(part => part.trim());
-  return members.length === 2 && members.every(Boolean) ? members : null;
+  return members.length <= 2 && members.every(Boolean) ? members : null;
 }
 
 function safeLink(value: unknown): string | undefined {
@@ -45,7 +48,7 @@ export interface ParsedCalendar {
 
 /**
  * 只收開始日落在該月、未取消的事件；跨午夜事件只歸屬開始日。
- * 標題不是兩人的事件略過並寫入 warnings，不擋整月。
+ * 標題不是一至兩人的事件略過並寫入 warnings，不擋整月。
  */
 export function parseCalendarEvents(events: readonly CalendarEvent[], month: string): ParsedCalendar {
   const entries: CalendarEntry[] = [];
@@ -63,7 +66,7 @@ export function parseCalendarEvents(events: readonly CalendarEvent[], month: str
     const title = typeof event.summary === "string" ? event.summary.trim() : "";
     const members = splitTitle(title);
     if (!members) {
-      warnings.push(`略過 ${date} 的事件「${title || "（無標題）"}」：標題不是兩人一組`);
+      warnings.push(`略過 ${date} 的事件「${title || "（無標題）"}」：標題不是一至兩人`);
       continue;
     }
     entries.push({

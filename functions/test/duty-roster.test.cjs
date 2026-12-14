@@ -115,12 +115,26 @@ test("日曆：定時事件以台北日期歸屬、跨午夜只歸開始日、�
   ], "2026-12");
   assert.deepEqual(parsed.entries.map(e => [e.date, e.members, e.htmlLink ?? null]), [
     ["2026-12-11", ["Kevin", "33"], "https://calendar.google.com/e?a"],
+    ["2026-12-11", ["Nova"], null],
     ["2026-12-31", ["Luna", "Pine"], null],
   ]);
   assert.equal(parsed.eventCount, 4);
-  assert.equal(parsed.warnings.length, 2);
+  assert.deepEqual(parsed.warnings, ["略過 2026-12-11 的事件「A/B/C」：標題不是一至兩人"]);
+});
+
+test("日曆標題：一至兩人有效；三人、空白成員與空標題無效，全形斜線不切分", () => {
+  assert.deepEqual(splitTitle("Kevin"), ["Kevin"]);
+  assert.deepEqual(splitTitle(" Kevin "), ["Kevin"]);
+  assert.deepEqual(splitTitle("33/Kevin"), ["33", "Kevin"]);
+  assert.deepEqual(splitTitle(" 33 / Kevin "), ["33", "Kevin"]);
+  assert.equal(splitTitle("A/B/C"), null);
   assert.equal(splitTitle("Kevin/"), null);
+  assert.equal(splitTitle("/Kevin"), null);
+  assert.equal(splitTitle("/"), null);
   assert.equal(splitTitle(""), null);
+  assert.equal(splitTitle("   "), null);
+  // 全形斜線不切：整段視為一個成員，後續暱稱對應時不會對到人，列為未對應
+  assert.deepEqual(splitTitle("33／Kevin"), ["33／Kevin"]);
 });
 
 /* ── 對應 ── */
@@ -360,6 +374,19 @@ test("buildMonth：重複暱稱與同名提示進入 warnings", () => {
   assert.ok(built.warnings.some(w => w.includes("同名") && w.includes("u5") && w.includes("u6")));
   assert.ok(built.warnings.some(w => w.includes("dup")));
   assert.deepEqual(built.unmappedNicknames, ["dup"]);
+});
+
+test("buildMonth：單一暱稱事件照常對應，未對應時列入 unmappedNicknames", () => {
+  const built = buildMonth({ month: "2026-12", sheetValues: sheetValues(),
+    events: [
+      { id: "s1", summary: "Kevin", start: { date: "2026-12-01" } },
+      { id: "s2", summary: "Ghost", start: { date: "2026-12-02" } },
+    ], users: USERS, workdays: null });
+  const [dec1, dec2] = built.days;
+  assert.deepEqual(dec1.other.map(o => [o.title, o.members, o.resolved.map(r => r.uid ?? null)]), [["Kevin", ["Kevin"], ["u1"]]]);
+  assert.deepEqual(dec2.other.map(o => [o.title, o.members, o.resolved.map(r => r.uid ?? null)]), [["Ghost", ["Ghost"], [null]]]);
+  assert.deepEqual(built.unmappedNicknames, ["Ghost"]);
+  assert.ok(!built.warnings.some(w => w.includes("標題")));
 });
 
 /* ── 暱稱 callable 輸入 ── */
