@@ -154,7 +154,7 @@ onSchedule({
 - 以排程事件時間決定台北工作日；跨日的舊事件不補跑。
 - 月底先處理下月，再處理當月；各月份獨立捕捉錯誤。
 - 全部處理完後，若有標記為可重試的月份就拋錯，讓排程重試。重試時重新對帳，已送達且無異動的月份自然不送；重試耗盡則等隔天 09:00。
-- 部署後核對 Cloud Scheduler 的 attemptDeadline 不小於函式的 540 秒。若部署工具未同步設定，明確調整並重新核對，避免前一次尚在執行時就重試，造成兩次執行重疊而重複發送。
+- 不加程式端的執行鎖。Firebase CLI 部署 2nd gen 排程函式時，會依 `timeoutSeconds` 自動設定 Cloud Scheduler 的 attemptDeadline（上限 1,800 秒，已核對 firebase-tools 15.35 的 `cloudscheduler.js`），每次重新部署都會套用，不會被改回預設值。因此重試一定在前一次執行逾時後才發生，兩次執行不會重疊。部署後只需確認 attemptDeadline 為 540 秒。
 - `DUTY_NOTIFY_ENABLED=false` 時只寫 log，不同步、不發送、不寫 `dutyNotifyState`。
 
 ## 設定與密鑰
@@ -221,5 +221,5 @@ onSchedule({
 
 ## 部署
 
-- 實作時新增 `docs/runbooks/duty-oncall-telegram.md`，內容包括：確認 bot 已在群組、把既有 Secret 綁到新函式、`DUTY_NOTIFY_ENABLED=false` 先部署、核對 09:00 log 後再開啟（開啟後下一次 09:00 會送出當月首次通知，開啟前先確認群組預期收到）、錯誤代碼對照、Scheduler attemptDeadline 與 IAM 核對、重試耗盡時的判讀方式。
+- 實作時新增 `docs/runbooks/duty-oncall-telegram.md`，內容包括：確認 bot 已在群組、把既有 Secret 綁到新函式、`DUTY_NOTIFY_ENABLED=false` 先部署、核對 09:00 log 後再開啟（開啟後下一次 09:00 會送出當月首次通知，開啟前先確認群組預期收到）、錯誤代碼對照、確認 Scheduler attemptDeadline 為 540 秒、IAM 核對、重試耗盡時的判讀方式。
 - 部署順序：先部署修改後的 `syncMonthlyDutyDaily`（月底前 7 日預同步），再部署 `notifyDutyOnCallDaily`；前端精簡版可以獨立部署。開關開啟後的下一次 09:00 即會送出當月首次通知，開啟前先確認時機。
