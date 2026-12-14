@@ -88,6 +88,12 @@ firebase deploy --config firebase.prod.json --only functions:notifyDutyOnCallDai
 | `LAYOUT_LIMIT` | 圖片 | 展開完整名單後仍超出 Telegram 圖片限制，不送殘缺名單；需減少單日人數或縮短名稱 |
 | `NOTICE_FAILED` | 其他 | 讀寫 Firestore 等非預期錯誤；查看同時間的 log |
 
+可能重複發送的情況（設計上接受，不加鎖或發送前標記；見 [plan](../specs/016-duty-oncall-telegram-notice/plan.md#設計原則對帳不用狀態機)）：
+
+- Telegram 逾時或 5xx 但實際已送達，隔天再送一次。
+- 發送成功但寫入 `dutyNotifyState` 失敗（log 為 `NOTICE_FAILED`），隔天依沒有 `sentAt` 再送首次通知。
+- Cloud Scheduler 偶發重複觸發，兩次執行重疊。
+
 `lastAttempt.unlistedCount`（未對應或未設定職稱而未列入的人數）不出現在群組訊息，只供管理員補齊。
 
 ## 告警

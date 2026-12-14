@@ -338,6 +338,13 @@ test("service：首次通知寫入 sentDays、sendCount；同日再跑無異動�
   assert.deepEqual([update.result, update.kind], ["sent", "update"]);
   assert.equal(photos[1], "【更新】2027 年 1 月 On-call 班表\n異動：1/15");
   assert.equal(store.state["2027-01"].sendCount, 2);
+
+  // 某天名單被清空：monthFingerprints 仍包含該日（空名單的指紋），視為異動。
+  store.days["2027-01"] = fullMonth("2027-01", date => date === "2027-01-15" ? [QA("amy")] : date === "2027-01-20" ? [] : date === "2027-01-03" ? [] : [QA("ben")]);
+  const cleared = await reconcile(deps, "2027-01", "2027-01-10");
+  assert.deepEqual([cleared.result, cleared.kind], ["sent", "update"]);
+  assert.equal(photos[2], "【更新】2027 年 1 月 On-call 班表\n異動：1/20");
+  assert.equal(Object.keys(store.state["2027-01"].sentDays).length, 31);
 });
 
 test("service：未就緒（來源未建立、同步忙碌、來源錯誤、缺日、空名單有未辨識）只記原因，保留 sentDays", async () => {
