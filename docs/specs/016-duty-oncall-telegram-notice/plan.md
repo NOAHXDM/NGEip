@@ -206,7 +206,7 @@ onSchedule({
   - `image`：XML escape（`&`、`<`、`"`）、過去日期淡化與異動標示、整月無人的提示、SVG 中不出現任何職能名稱；以固定輸入產生 SVG snapshot。
   - `rasterize`：以中英混合內容繪出 PNG，檢查 PNG 標頭、寬度 1200，字型檔可以讀取。
   - `caption`：首次與更新格式；不含職能、網址或未列入提醒。驗證長名、多日補列、字數邊界、展開後超限記錄 `LAYOUT_LIMIT`。
-  - `fingerprint`：只比對今天以後、名單改變才算異動（職稱改成非指定職能的人員消失算異動；`unlistedCount` 單獨變動不算）。
+  - `fingerprint`：同一 UID 同日多筆只算一筆、不同 UID 同名保留兩筆（與 `select` 去重結果一致）；只比對今天以後、名單改變才算異動（職稱改成非指定職能的人員消失算異動；`unlistedCount` 單獨變動不算）。
   - `shared/telegram`：`sendPhoto` multipart 欄位、錯誤代碼；JSM 週報既有測試全部通過（重構回歸）。
 - 整合測試（Firestore Emulator＋假的 Telegram 用戶端＋可控時鐘）：
   - 首次：月底 synced 才發送；來源未建立、來源錯誤、缺日、空名單有未辨識人員時不發送，隔天就緒後以首次格式送出（AC-05–06、AC-23）。
