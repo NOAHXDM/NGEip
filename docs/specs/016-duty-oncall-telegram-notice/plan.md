@@ -208,7 +208,8 @@ onDocumentWritten({ document: "dutySyncState/{month}", region: "asia-east1", ser
 | `DUTY_NOTIFY_JOB_TITLES` | `defineList`，預設 `Quality Assurance,Project Manager` | 指定職能；職稱 trim 後完全比對；只用來挑人，不出現在通知內容 |
 | `DUTY_NOTIFY_ENABLED` | `defineBoolean`，預設 `false` | 分階段上線用；關閉時只寫 log，不發送 |
 
-- 共用 Secret 的影響：輪替 bot token 或更換群組時，JSM 週報與本功能會一起改變；runbook 要註明。如果日後要分開群組，再新增 `DUTY_NOTIFY_*` Secret，不改程式結構。
+- 共用 Secret 的影響：輪替 bot token 或更換群組時，JSM 週報與本功能會一起改變；runbook 要註明。要停用本功能時只把 `DUTY_NOTIFY_ENABLED` 改回 `false`，不輪替 token。如果日後要分開群組，再新增 `DUTY_NOTIFY_*` Secret，不改程式結構。
+- 開關從關閉改為開啟：沒有狀態文件的月份照常視為 pending／idle，不需手動建立。首次通知從開啟後的下一個月底開始；開啟時已過原定月底的月份不補發首次通知，也因此不會重發。
 - token 不寫入 Git、前端 environment 或 Firestore；log 與 `errorCode` 不能包含 token、請求 URL（URL 內含 token）或回應原文（沿用 `TelegramClient` 的作法）。
 - `sendPhoto` 不帶 `parse_mode`，說明文字以純文字送出。補列名單只容許顯示名，移除換行與控制字元，阻擋網址與 @ 提及，必要時改在圖片內展開，SVG 內所有文字一律 XML escape（AC-23）。
 - 通知內容不含職能、EIP 網址、內部提醒或 Telegram 帳號；接收群組可能包含我方以外的人員，新增欄位前須先更新 spec。
@@ -233,14 +234,14 @@ onDocumentWritten({ document: "dutySyncState/{month}", region: "asia-east1", ser
 - 選取：沿用現有 `selectedDate` signal。開啟當月時預設今天，切換到其他月份時預設 1 日（若現況不同，以此為準）。
 - 無障礙：
   - 月曆為 `role="grid"`、每週一列 `role="row"`、日期為 `role="gridcell"` 的按鈕，以 `aria-selected` 取代目前的 `aria-pressed`。
-  - roving tabindex：只有選取中的日期 `tabindex="0"`。左右鍵移動一天、上下鍵移動一週、Home／End 移到該週頭尾，超出月份範圍時停在月初或月底；Enter／Space 選取。
+  - roving tabindex：只有焦點所在的日期 `tabindex="0"`。左右鍵移動一天、上下鍵移動一週、Home／End 移到該週頭尾，超出月份範圍時停在月初或月底；方向鍵只移動焦點，Enter／Space 或點選才選取並更新詳情，避免 `aria-live` 每移動一格就朗讀。
   - 每格的 `aria-label` 為「12 月 11 日 星期五，今天，放假日，on-call 8 人」，不適用的部分省略；詳情容器使用 `aria-live="polite"`。
 - 不新增外部套件。
 
 ## 測試策略
 
 - 單元測試（`functions/test/duty-notify/`）：
-  - `scheduledMonths`：12/24 沒有下月、12/25 有、2/22（28 天）有、閏年 2/23 有、閏年 2/22 沒有；同步更新 `functions/test/duty-roster.test.cjs` 中依賴「只在最後一天預同步」的既有斷言。
+  - `scheduledMonths`：12/24 沒有下月、12/25 有、2/22（28 天）有、閏年 2/23 有、閏年 2/22 沒有、11/24（30 天）有、11/23 沒有；同步更新 `functions/test/duty-roster.test.cjs` 中依賴「只在最後一天預同步」的既有斷言。
   - `select`：職能篩選、合併為不分職能的名單並排序、同一人多個事件去重、`NoticeDay` 不含 `jobTitle`、未對應與未設定職能計數。
   - `layout`：週列切分（1 日落在週日、月份跨 6 週）、6 人上限與「另 N 位」、文字寬度估算與截斷、整月無人時的版面。
   - `image`：XML escape（`&`、`<`、`"`）、重發淡化與異動標示、整月無人的提示、SVG 中不出現任何職能名稱；以固定輸入產生 SVG snapshot。
