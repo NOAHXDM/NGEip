@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>On-call 通知與手機月班表設計稿</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+<style>
+  /* Token 與正式環境 src/styles.scss、015 design.html 相同 */
+  :root {
+    --app-primary: #005cbb; --app-tonal: #d8e8ff; --app-background: #f3f7fd; --app-surface: #fff;
+    --app-text: #172b46; --app-secondary: #52647b; --app-outline: #748399; --app-divider: #dce5f1; --app-error: #ba1a1a;
+    --app-dayoff-bg: #ffedea; --app-dayoff-border: #ffd5cf;
+    --app-group-bar: color-mix(in srgb, var(--app-primary) 45%, transparent);
+    --app-group-bar-muted: color-mix(in srgb, var(--app-secondary) 45%, transparent);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Noto Sans TC", "PingFang TC", sans-serif; font-size: 16px; line-height: 1.5; color: var(--app-text); background: #fff; }
+  h1, h2, h3, h4, p, ul { margin: 0; }
+  ul { padding: 0; list-style: none; }
+  button { font: inherit; border: 0; cursor: pointer; }
+  .material-icons { font-size: 24px; line-height: 1; }
+  .doc { max-width: 1480px; margin: 0 auto; padding: 16px 16px 48px; }
+  .doc > h2 { font-size: 22px; margin: 40px 0 4px; }
+  .doc > h3 { font-size: 18px; margin: 28px 0 4px; }
+  .doc > .sub, .doc .sub { color: var(--app-secondary); font-size: 14px; margin: 0 0 12px; }
+  .note { background: var(--app-background); border: 1px solid var(--app-divider); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin: 12px 0; }
+  .note li + li { margin-top: 4px; }
+  .note ul { padding-left: 18px; list-style: disc; }
+
+  /* ── 手機殼（同 015）── */
+  .phones { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; margin-top: 12px; }
+  .phone-col { width: 390px; max-width: 100%; }
+  .phone-col > h3 { font-size: 16px; margin: 0 0 4px; }
+  .phone-col > .sub { min-height: 42px; }
+  .phone { width: 390px; max-width: 100%; background: var(--app-background); border: 1px solid var(--app-divider); border-radius: 32px; overflow: hidden; }
+  .m-header { background: #fff; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--app-tonal); color: var(--app-primary); font-weight: 600; flex-shrink: 0; }
+  .m-content { padding: 20px 16px 24px; }
+  .m-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 0 8px; }
+  .m-heading h1 { font-size: 28px; line-height: 1.3; }
+  .m-heading p { color: var(--app-secondary); font-size: 14px; }
+  .icon-btn { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--app-tonal); color: var(--app-primary); flex-shrink: 0; }
+  .tonal-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 999px; background: var(--app-tonal); color: var(--app-primary); font-weight: 500; }
+  .m-toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .month-label { flex: 1; text-align: center; font-weight: 600; }
+  .role-select { width: 100%; min-height: 44px; padding: 0 44px 0 20px; border-radius: 999px; text-align: left; background: var(--app-tonal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='%23005cbb'%3E%3Cpath d='M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z'/%3E%3C/svg%3E") no-repeat right 14px center; color: var(--app-primary); font-weight: 500; margin-bottom: 12px; }
+  .role-select.applied { box-shadow: inset 0 0 0 1.5px var(--app-primary); font-weight: 600; }
+  .card { background: var(--app-surface); border-radius: 24px; padding: 12px; }
+  .bottom-nav { display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-top: 1px solid var(--app-divider); padding: 8px 16px; }
+  .bottom-nav a { min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-decoration: none; color: var(--app-secondary); font-size: 13px; }
+  .bottom-nav a .material-icons { width: 56px; height: 28px; display: grid; place-items: center; border-radius: 24px; }
+  .bottom-nav a.active { color: var(--app-primary); }
+  .bottom-nav a.active .material-icons { background: var(--app-tonal); }
+  .off { color: var(--app-error); }
+  .today-tag { background: var(--app-primary); color: #fff; border-radius: 999px; font-size: 11px; padding: 0 7px; font-weight: 600; line-height: 18px; }
+
+  /* 人員顯示：暱稱為主、姓名為次要色附註（同 015） */
+  .pn { white-space: nowrap; }
+  .nb { color: var(--app-secondary); font-size: .85em; }
+  .nb::before { content: "（"; } .nb::after { content: "）"; }
+  .grp { display: block; padding: 0 0 0 8px; border-left: 3px solid var(--app-group-bar); }
+  .grp + .grp { margin-top: 6px; }
+  .grp .gl { display: block; font-size: 12px; color: var(--app-secondary); font-weight: 600; line-height: 1.4; }
+  .grp .names { font-size: 14px; line-height: 1.5; }
+  .grp.unmapped { border-left-style: dashed; border-left-color: var(--app-group-bar-muted); }
+  .grp.unmapped .names { color: var(--app-secondary); }
+
+  /* 當日詳情 */
+  .detail { margin-top: 12px; }
+  .detail h4 { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .detail .dayoff-chip { padding: 0 8px; border-radius: 10px; background: var(--app-dayoff-bg); color: var(--app-error); font-size: 12px; font-weight: 500; }
+  .detail .shift { display: grid; grid-template-columns: 64px 1fr; gap: 8px; padding: 6px 0; border-top: 1px solid var(--app-divider); font-size: 14px; }
+  .detail .shift:first-of-type { border-top: 0; }
+  .detail .shift .k { color: var(--app-secondary); font-size: 12px; font-weight: 600; padding-top: 2px; }
+  .detail .oncall-box { margin-top: 8px; padding: 10px; border-radius: 16px; background: var(--app-background); border: 1px solid var(--app-divider); }
+  .detail .oncall-box > .k { font-size: 12px; font-weight: 600; color: var(--app-primary); margin-bottom: 6px; display: flex; align-items: center; gap: 4px; }
+  .detail .oncall-box > .k .material-icons { font-size: 16px; }
+  .detail .empty { color: var(--app-secondary); font-size: 14px; }
+
+  /* ── 迷你月曆（採用方案 B）── */
+  .mini-head, .mini-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .mini-head span { text-align: center; font-size: 12px; color: var(--app-secondary); font-weight: 600; padding: 4px 0; }
+  .mini { min-height: 50px; border-radius: 12px; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; padding: 6px 0 4px; color: var(--app-text); }
+  .mini .n { font-weight: 700; font-size: 15px; line-height: 1.2; }
+  .mini .c { font-size: 10px; line-height: 14px; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--app-background); color: var(--app-secondary); font-weight: 600; }
+  .mini.dayoff { background: var(--app-dayoff-bg); }
+  .mini.today { background: var(--app-tonal); }
+  .mini.today .c { background: var(--app-surface); color: var(--app-primary); }
+  .mini.sel { box-shadow: inset 0 0 0 2px var(--app-primary); }
+  .mini.blank { visibility: hidden; }
+  .mini:focus-visible { outline: 2px solid var(--app-primary); outline-offset: 2px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 8px; font-size: 11px; color: var(--app-secondary); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+
+  /* ── Telegram 通知 ── */
+  .tg-row { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; margin-top: 12px; }
+  .tg-chat { width: 400px; max-width: 100%; border-radius: 24px; padding: 16px; background: #c9d8b8 linear-gradient(160deg, #d5e4c2, #a9c4a0); }
+  .tg-chat .tg-top { font-size: 13px; color: #31452b; font-weight: 600; margin-bottom: 10px; }
+  .tg-bubble { background: #fff; border-radius: 14px 14px 14px 4px; overflow: hidden; box-shadow: 0 1px 1px rgba(0,0,0,.12); max-width: 340px; }
+  .tg-bubble img { display: block; width: 100%; height: auto; cursor: zoom-in; }
+  .tg-cap { padding: 8px 10px 4px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; color: #000; }
+  .tg-meta { text-align: right; font-size: 11px; color: #8a9aa8; padding: 0 10px 6px; }
+  .tg-full { flex: 1; min-width: 320px; }
+  .tg-full img { display: block; width: 100%; height: auto; border: 1px solid var(--app-divider); border-radius: 8px; }
+  .tg-full .sub { margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1 style="font-size:28px">016 設計稿：手機月班表精簡與 On-call Telegram 通知</h1>
+  <p class="sub" style="margin-top:4px">設計稿 v9（2026-12-14）。延續 <a href="../015-monthly-duty-roster/design.html">015 設計稿</a> 的 token、分組色條與「暱稱（姓名）」人員顯示。範例姓名均為隨機產生；手機範例為 2026 年 12 月，今天假設為 12/11（週五）。設計稿僅供本機審閱，不部署。</p>
+  <div class="note">
+    <b>v2 定案</b>
+    <ul>
+      <li>手機版採用方案 B「迷你月曆」。v1 另外比較過 A「橫向日卡」與 C「精簡清單」，都未採用，不保留設計稿。僅取代 015 手機逐日清單與返回操作，桌機維持原樣。</li>
+      <li>Telegram 通知的接收群組不需要知道我方職能，只需要知道可以找誰：圖片與說明文字都不顯示職能名稱、職能色條或圖例，也不顯示內部連結或給管理員看的提醒。</li>
+    </ul>
+  </div>
+
+  <!-- ─────────────────────────── 1. 手機月班表 ─────────────────────────── -->
+  <h2>一、手機版 /Duty：迷你月曆</h2>
+  <p class="sub">只替換手機版（&lt; 768px）的逐日清單；頁首、月份切換、職能篩選與桌機版都不變。日期區塊固定約 340px，現況整月超過 10,000px。兩支手機都可以點選日期，也可以用方向鍵操作。</p>
+
+  <div class="phones">
+    <div class="phone-col">
+      <h3>預設：當月，選取今天</h3>
+      <p class="sub">開頁時選取今天；切到其他月份時選取 1 日。格內數字＝符合篩選的 on-call 人數。</p>
+      <div class="phone" id="phoneB1"></div>
+    </div>
+    <div class="phone-col">
+      <h3>套用篩選「Quality Assurance」，選取放假日</h3>
+      <p class="sub">沒有符合人員的日子不顯示數字；當日詳情只列符合篩選的 on-call，並隱藏早班與中班。</p>
+      <div class="phone" id="phoneB2"></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>迷你月曆規格</b>
+    <ul>
+      <li>週一到週日，7 欄；月份前後的空格留白，不畫上月或下月的日期。</li>
+      <li>每格：日期數字（放假日紅字）＋人數徽章。人數只算符合目前篩選的 on-call 人員（含 Infrastructure 與其他職能；同一天同一人只算一次）；0 人時不顯示徽章。</li>
+      <li>放假日整格淡紅底；今天主色淡底；選取中的日子加 2px 主色內框。今天同時是放假日時，以今天的底色為準、日期仍為紅字（同 015）。</li>
+      <li>點日期後，下方「當日詳情」換成該日內容；詳情的內容、人員 chip 與 Telegram 聯繫都和 015 手機詳情相同（本稿為了篇幅以文字示意）。不再需要「回到日期清單」按鈕。</li>
+      <li>未套用篩選時，詳情顯示 Infrastructure 早班、中班與 On-call，加上其他職能 on-call。套用篩選後只顯示符合的 on-call；篩選不含 Infrastructure 時，隱藏早班與中班。</li>
+      <li>無障礙：月曆為 <code>role="grid"</code>，每週一列 <code>role="row"</code>，日期為 <code>role="gridcell"</code>，並使用 roving tabindex。左右鍵移動一天、上下鍵移動一週、Home／End 移到該週第一天／最後一天，Enter 或 Space 選取；選取後當日詳情以 <code>aria-live="polite"</code> 更新。每格的讀屏標籤念出「12 月 11 日 星期五，今天，放假日，on-call 8 人」（不適用的部分略過）。</li>
+      <li>觸控目標：格子寬約 46px、高 50px，符合 44px 以上的觸控尺寸。</li>
+    </ul>
+  </div>
+
+  <!-- ─────────────────────────── 2. Telegram ─────────────────────────── -->
+  <h2>二、Telegram 通知：月曆圖片＋說明文字</h2>
+  <p class="sub">一則訊息＝一張圖片（sendPhoto）＋說明文字（caption）。系統只挑指定職能（初始為 Quality Assurance、Project Manager）的 on-call，但圖片只呈現「每天可以找誰」，不顯示職能名稱或區分。圖片寬 1200px，由 Cloud Functions 繪製；下方為縮放預覽，點聊天泡泡裡的圖可以開原尺寸。</p>
+
+  <h3>首次補試與重發有什麼不同？</h3>
+  <p class="sub">以下為流程示意。群組只看得到送達的班表，沒有額外的狀態訊息或操作按鈕。</p>
+  <div class="tg-row" style="gap:12px;align-items:stretch">
+    <div class="note" style="flex:1 1 220px;margin:0"><b>12/31 · 確定沒有送出</b><p>1 月班表已就緒，但 Telegram 拒收（或服務已啟動並記錄製圖或設定錯誤），當天重試仍失敗。群組尚未收到班表。</p></div>
+    <div class="note" style="flex:1 1 220px;margin:0"><b>1/1 · 來源暫時無法讀取</b><p>不傳昨天的班表，保留隔日補試資格。</p></div>
+    <div class="tg-chat" style="flex:1 1 260px"><div class="tg-top">1/2 · 首次送達，節錄圖片說明</div><div class="tg-bubble"><div class="tg-cap">2027 年 1 月 On-call 班表</div><div class="tg-meta">09:00</div></div></div>
+    <div class="tg-chat" style="flex:1 1 260px"><div class="tg-top">1/11 · 名單異動，節錄圖片說明</div><div class="tg-bubble"><div class="tg-cap">【更新】2027 年 1 月 On-call 班表
+異動：1/15</div><div class="tg-meta">09:00</div></div></div>
+  </div>
+  <h3>月底兩個月份都需要發送</h3>
+  <p class="sub">以下是執行順序示意。群組只收到成功送達的月曆，不顯示排程狀態。</p>
+  <div class="tg-row" style="gap:12px;align-items:stretch">
+    <div class="note" style="flex:1 1 220px;margin:0"><b>1/31 09:00</b><p>同一次執行內先送 2 月首次通知，再做 1 月最後一次補試；任一失敗都不影響另一個。</p></div>
+    <div class="note" style="flex:1 1 220px;margin:0"><b>1/31 · 排程重試</b><p>只重做上次沒完成的部分；已送達的班表不重送，已發過的月份只在名單仍有異動時送更新。</p></div>
+    <div class="note" style="flex:1 1 220px;margin:0"><b>2/1 · 期限已過</b><p>不再傳送 1 月班表。2 月若已取得補試資格，仍可照常補試。</p></div>
+  </div>
+  <p class="sub" style="margin-top:10px">遇到其他同步時最多等 160 秒。原定首次尚無補試資格且等滿仍無法同步，才按未就緒處理。</p>
+  <h3>送達不明時，先核對群組</h3>
+  <div class="note">
+    <b>12/31 首次投遞逾時，1/1 早上 08:00 核對</b>
+    <ul>
+      <li>確認已收到：保留這份班表，不重送。</li>
+      <li>確認首則未收到：解除暫停，09:00 重新同步成功後送首次通知，不加「更新」。若未收到的是更新，則下次檢查仍有異動才重發。</li>
+      <li>仍無法確認：暫停該月投遞。月份結束後只記錄核對結果。</li>
+    </ul>
+    <p>核對當下不發訊息。重複核對或核對舊通知，不會覆蓋後來的結果。</p>
+  </div>
+
+  <h3>首次發送（2026/12/31 09:00，2027 年 1 月）</h3>
+  <div class="tg-row">
+    <div class="tg-chat"><div class="tg-top">通知群組</div><div class="tg-bubble"><img id="tgImg1" alt="2027 年 1 月 On-call 班表圖片"><div class="tg-cap" id="tgCap1"></div><div class="tg-meta">09:00</div></div></div>
+    <div class="tg-full"><img id="tgFull1" alt="首次發送圖片原尺寸預覽"><p class="sub">圖片原尺寸預覽（1200px 寬，縮放顯示）。</p></div>
+  </div>
+
+  <h3>重發（2027/1/11 09:00，1/15 有異動）</h3>
+  <div class="tg-row">
+    <div class="tg-chat"><div class="tg-top">通知群組</div><div class="tg-bubble"><img id="tgImg2" alt="2027 年 1 月 On-call 班表更新圖片"><div class="tg-cap" id="tgCap2"></div><div class="tg-meta">09:00</div></div></div>
+    <div class="tg-full"><img id="tgFull2" alt="重發圖片原尺寸預覽"><p class="sub">重發一樣是整月圖片：今天以前的日子淡化，異動日以琥珀色外框與「異動」標籤標示。</p></div>
+  </div>
+
+  <h3>同一天有七人值班</h3>
+  <p class="sub">以下擷取同一則通知的日期格與說明文字。群組成員不必開啟內部網站就能查到完整名單。</p>
+  <div class="tg-row">
+    <div class="tg-chat">
+      <div class="tg-top">1 月 15 日 · 日期格局部放大</div>
+      <div class="tg-bubble" style="max-width:160px;padding:12px 16px;line-height:1.25">
+        <strong style="font-size:24px">15</strong>
+        <div style="margin-top:8px"><b>Amy</b><br><small>王美玲</small></div>
+        <div style="margin-top:8px"><b>Ben</b><br><small>鄭柏翰</small></div>
+        <div style="margin-top:8px"><b>Joy</b><br><small>何佳穎</small></div>
+        <div style="margin-top:8px"><b>Kiki</b><br><small>林可欣</small></div>
+        <div style="margin-top:8px"><b>Max</b><br><small>陳冠宇</small></div>
+        <p style="margin-top:10px;color:var(--app-primary)"><b>另 2 位</b></p>
+      </div>
+    </div>
+    <div class="tg-chat">
+      <div class="tg-top">同一張圖片下方 · 說明文字</div>
+      <div class="tg-bubble"><div class="tg-cap">2027 年 1 月 On-call 班表
+1/15 完整名單：Amy（王美玲）、Ben（鄭柏翰）、Joy（何佳穎）、Kiki（林可欣）、Max（陳冠宇）、Sam（彭聖文）、小魚（余婉瑜）</div><div class="tg-meta">09:00</div></div>
+    </div>
+  </div>
+
+  <h3>整月名單為空</h3>
+  <div class="tg-row">
+    <div class="tg-chat">
+      <div class="tg-top">職能均可辨識 · 圖片上緣節錄</div>
+      <div class="tg-bubble" style="padding:16px;text-align:center">
+        <strong>2027 年 1 月 On-call 班表</strong>
+        <p class="note">目前班表未列出 on-call 人員</p>
+        <div style="display:flex;justify-content:space-around" aria-label="星期一至星期日"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+      </div>
+    </div>
+    <div class="note" style="max-width:440px;margin:0">
+      <b>仍有人無法辨識職能時，群組不會收到訊息</b>
+      <p>原定首次未就緒，事後不補發。若已取得補試資格（資料就緒但確定未送出），則保留至隔日，最晚到通知月底。若先前已發送，保留原通知，等後續同步可判斷時再比較。</p>
+      <p style="margin-top:8px">這是操作說明，群組不會看到原因或未列入人數。</p>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>圖片與說明文字規格</b>
+    <ul>
+      <li>圖片：寬 1200px，高度依每週最多人數自動計算；週一到週日，月份前後的空格留白。</li>
+      <li>不顯示職能名稱、職能色條或圖例。每天的人員合成一份名單（同一人只列一次），依顯示文字排序。</li>
+      <li>每人兩行：暱稱（24px 粗體）與姓名（17px 次要色）；沒有暱稱時只有姓名一行。每格最多 6 人，超過時最後一位改成「另 N 位」；過長以「…」截斷。兩者都要在說明文字列出當日全員，放不下則展開圖中名單。手機全螢幕看圖時，人名約 8pt 以上，可以再放大。</li>
+      <li>某天沒有人員時，格內顯示「—」。整月皆空且職能均可辨識時，月曆上方顯示「目前班表未列出 on-call 人員」。</li>
+      <li>頁尾只有「同步於 YYYY/MM/DD HH:mm」。無法辨識職能而未列入的人數只記在系統紀錄，不出現在群組訊息。</li>
+      <li>說明文字為純文字（不使用 Markdown／HTML 格式），包含標題、異動日期（僅重發）與必要的完整名單；不含職能、內部連結或給管理員的提醒。</li>
+      <li>暱稱中的符號（例如 <code>_</code>、<code>*</code>、<code>&lt;</code>）依原文顯示在圖片中。</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+/* ───────── 範例資料（隨機產生，可重現） ───────── */
+const WD = ["週一","週二","週三","週四","週五","週六","週日"];
+const WD_LONG = ["星期一","星期二","星期三","星期四","星期五","星期六","星期日"];
+const WD1 = ["一","二","三","四","五","六","日"];
+const P = {
+  infra: [["Tom","蔡宗翰"],["Fen","劉淑芬"],["阿豪","張志豪"],["Tina","林雅婷"],["Ming","王小明"],["Jay","吳家豪"],[null,"陳建宏"]],
+  "Backend Developer": [["Kevin","郭凱文"],["Leo","許志明"]],
+  "Database Administrator": [["Nova","徐思婷"],["Ray","周建廷"]],
+  "Frontend Developer": [["Momo","江雨潔"],["Ian","簡宏毅"]],
+  "Quality Assurance": [["Amy","王美玲"],["小魚","余婉瑜"],["Ben","鄭柏翰"]],
+  "Project Manager": [["Joy","何佳穎"],["Sam","彭聖文"]],
+};
+const UNMAPPED = ["海棠","山雀","33","Atlas","Luna"];
+const ORDER = ["Infrastructure","Backend Developer","Database Administrator","Frontend Developer","Quality Assurance","Project Manager","未對應"];
+
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function pick(r, arr) { return arr[Math.floor(r() * arr.length)]; }
+function daysIn(y, m) { return new Date(y, m, 0).getDate(); }
+function weekdayMon0(y, m, d) { return (new Date(y, m - 1, d).getDay() + 6) % 7; }
+
+/* 產生一個月：每天 Infrastructure On-call 2 人＋ DM 日曆 3 組（每組 2 人） */
+function buildMonth(y, m, holidays) {
+  const r = rng(y * 100 + m);
+  const dmPool = [];
+  for (const role of ["Backend Developer","Database Administrator","Frontend Developer","Quality Assurance","Project Manager"]) for (const p of P[role]) dmPool.push({ role, nick: p[0], name: p[1] });
+  for (const u of UNMAPPED) dmPool.push({ role: "未對應", nick: u });
+  const days = [];
+  for (let d = 1; d <= daysIn(y, m); d++) {
+    const wd = weekdayMon0(y, m, d);
+    const groups = {};
+    const add = (role, person) => { (groups[role] ||= []); if (!groups[role].some(x => x.nick === person.nick && x.name === person.name)) groups[role].push(person); };
+    const a = pick(r, P.infra), b = pick(r, P.infra.filter(x => x !== a));
+    add("Infrastructure", { nick: a[0], name: a[1] }); add("Infrastructure", { nick: b[0], name: b[1] });
+    for (let k = 0; k < 6; k++) { const p = pick(r, dmPool); add(p.role, p); }
+    days.push({ y, m, d, wd, off: wd >= 5 || holidays.includes(d), groups });
+  }
+  return days;
+}
+const DEC = buildMonth(2026, 12, [25]);
+const JAN = buildMonth(2027, 1, [1]);
+const TODAY = 11;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const personHtml = p => p.nick && p.name ? `<span class="pn">${esc(p.nick)}<span class="nb">${esc(p.name)}</span></span>` : `<span class="pn">${esc(p.nick || p.name)}</span>`;
+const groupsOf = (day, filter) => ORDER.filter(k => day.groups[k]?.length && (!filter || filter.includes(k))).map(k => [k, day.groups[k]]);
+const groupHtml = ([role, people]) => `<span class="grp${role === "未對應" ? " unmapped" : ""}"><span class="gl">${esc(role)}</span><span class="names">${people.map(personHtml).join("、")}</span></span>`;
+const countPeople = (day, filter) => new Set(groupsOf(day, filter).flatMap(([, ps]) => ps.map(p => `${p.nick}|${p.name}`))).size;
+
+/* ───────── 手機外框與當日詳情 ───────── */
+function shell(body, filter) {
+  return `<header class="m-header"><img src="../../../public/icons8-lightweight-48.png" width="40" height="40" alt=""><span class="avatar">周</span></header>
+  <div class="m-content">
+    <div class="m-heading"><div><h1>每月值班</h1><p>Infrastructure 值班與各職能 on-call</p></div><button class="icon-btn" aria-label="同步本月"><span class="material-icons">sync</span></button></div>
+    <div class="m-toolbar"><button class="icon-btn" aria-label="上個月"><span class="material-icons">chevron_left</span></button><span class="month-label">2026 年 12 月</span><button class="icon-btn" aria-label="下個月"><span class="material-icons">chevron_right</span></button><button class="tonal-btn">今日</button></div>
+    <button class="role-select${filter ? " applied" : ""}">${filter ? esc(filter.join("、")) : "職能 · 全部"}</button>
+    ${body}
+  </div>
+  <nav class="bottom-nav"><a href="#" onclick="return false"><span class="material-icons">home</span>首頁</a><a href="#" class="active" onclick="return false"><span class="material-icons">calendar_month</span>值班</a><a href="#" onclick="return false"><span class="material-icons">person</span>我的</a></nav>`;
+}
+function detailHtml(day, filter) {
+  const gs = groupsOf(day, filter);
+  const showShifts = !filter || filter.includes("Infrastructure");
+  return `<div class="card detail" aria-live="polite">
+    <h4><span class="${day.off ? "off" : ""}">${day.m}/${day.d}（${WD[day.wd]}）</span>${day.d === TODAY ? '<span class="today-tag">今天</span>' : ""}${day.off ? '<span class="dayoff-chip">放假日</span>' : ""}</h4>
+    ${showShifts ? `<div class="shift"><span class="k">早班</span><span>Tina<span class="nb">林雅婷</span>、陳建宏、Yuki<span class="nb">黃怡君</span></span></div>
+    <div class="shift"><span class="k">中班</span><span>Ming<span class="nb">王小明</span>、Tom<span class="nb">蔡宗翰</span></span></div>` : ""}
+    <div class="oncall-box"><div class="k"><span class="material-icons">phone_in_talk</span>On-call</div>
+      ${gs.length ? gs.map(groupHtml).join("") : '<span class="empty">所選職能當天沒有 on-call 人員</span>'}
+    </div>
+  </div>`;
+}
+
+/* ───────── 迷你月曆（方案 B） ───────── */
+function renderMini(id, state) {
+  const el = document.getElementById(id);
+  const rows = []; let row = [];
+  for (let i = 0; i < DEC[0].wd; i++) row.push('<span class="mini blank" role="gridcell" aria-hidden="true"></span>');
+  for (const day of DEC) {
+    const n = countPeople(day, state.filter);
+    const sel = day.d === state.sel;
+    const cls = ["mini", day.off ? "dayoff" : "", day.d === TODAY ? "today" : "", sel ? "sel" : ""].join(" ");
+    const label = `12 月 ${day.d} 日 ${WD_LONG[day.wd]}${day.d === TODAY ? "，今天" : ""}${day.off ? "，放假日" : ""}，on-call ${n} 人`;
+    row.push(`<button class="${cls}" role="gridcell" data-d="${day.d}" tabindex="${sel ? 0 : -1}" aria-selected="${sel}" aria-label="${label}"><span class="n ${day.off ? "off" : ""}">${day.d}</span>${n ? `<span class="c">${n}</span>` : ""}</button>`);
+    if (day.wd === 6) { rows.push(row); row = []; }
+  }
+  if (row.length) rows.push(row);
+  const grid = rows.map(r => `<div role="row" style="display:contents">${r.join("")}</div>`).join("");
+  el.innerHTML = shell(`<div class="card"><div class="mini-head" aria-hidden="true">${WD1.map(w => `<span>${w}</span>`).join("")}</div><div class="mini-grid" role="grid" aria-label="2026 年 12 月 on-call">${grid}</div>
+    <div class="legend"><span><i style="background:var(--app-tonal)"></i>今天</span><span><i style="background:var(--app-dayoff-bg)"></i>放假日</span><span><i style="box-shadow:inset 0 0 0 2px var(--app-primary)"></i>選取中</span></div></div>
+    ${detailHtml(DEC[state.sel - 1], state.filter)}`, state.filter);
+  const select = (d, focus) => { state.sel = Math.min(Math.max(d, 1), DEC.length); renderMini(id, state); if (focus) el.querySelector(`[data-d="${state.sel}"]`).focus(); };
+  el.querySelectorAll(".mini[data-d]").forEach(b => {
+    b.onclick = () => select(+b.dataset.d, true);
+    b.onkeydown = e => {
+      const d = +b.dataset.d, wd = DEC[d - 1].wd;
+      const move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, Home: -wd, End: 6 - wd }[e.key];
+      if (move !== undefined) { e.preventDefault(); select(d + move, true); }
+    };
+  });
+}
+
+/* ───────── Telegram 圖片（SVG；正式實作在 Cloud Functions 產生同樣的 SVG 再轉 PNG） ───────── */
+const NOTICE_ROLES = ["Quality Assurance", "Project Manager"];
+const T = { text: "#172b46", sec: "#52647b", div: "#dce5f1", bg: "#f3f7fd", primary: "#005cbb", err: "#ba1a1a", offBg: "#ffedea", offBd: "#ffd5cf", chg: "#8a5a00", chgBg: "#fff0cf", font: "Noto Sans TC, PingFang TC, sans-serif" };
+/* 正式實作以字型寬度估算（半形 0.6em、全形 1em）截斷，這裡用同一規則 */
+function textWidth(s, size) { let w = 0; for (const ch of s) w += ch.charCodeAt(0) <= 0xff ? size * 0.6 : size; return w; }
+function fit(s, size, max) { if (textWidth(s, size) <= max) return s; let out = ""; for (const ch of s) { if (textWidth(out + ch + "…", size) > max) break; out += ch; } return out + "…"; }
+/* 每天：指定職能的人員合成一份名單、去重、依顯示文字排序；不保留職能 */
+function noticePeople(day) {
+  const seen = new Map();
+  for (const r of NOTICE_ROLES) for (const p of day.groups[r] || []) seen.set(`${p.nick}|${p.name}`, p);
+  return [...seen.values()].sort((a, b) => (a.nick || a.name).localeCompare(b.nick || b.name, "zh-Hant"));
+}
+
+function noticeSvg(month, opts) {
+  const W = 1200, PAD = 36, GAP = 10, colW = (W - PAD * 2 - GAP * 6) / 7;
+  const MAX_PEOPLE = 6, PERSON = 50, TOP = 50;
+  const days = month.map(day => ({ ...day, people: noticePeople(day) }));
+  const weeks = []; days.forEach(day => { if (day.d === 1 || day.wd === 0) weeks.push(Array(7).fill(null)); weeks[weeks.length - 1][day.wd] = day; });
+  const head = 120, wdH = 44;
+  let y = PAD + head + wdH + GAP, body = "";
+  const rowsH = weeks.map(w => Math.max(120, TOP + Math.max(...w.map(day => day ? Math.min(day.people.length, MAX_PEOPLE) * PERSON : 0)) + 10));
+  weeks.forEach((w, wi) => {
+    w.forEach((day, i) => {
+      if (!day) return;
+      const x = PAD + i * (colW + GAP), h = rowsH[wi];
+      const past = opts.today && day.d < opts.today;
+      const changed = opts.changed?.includes(day.d);
+      const fill = day.off ? T.offBg : "#fff", stroke = changed ? T.chg : day.off ? T.offBd : T.div;
+      body += `<g${past ? ' opacity="0.35"' : ""}><rect x="${x}" y="${y}" width="${colW}" height="${h}" rx="16" fill="${fill}" stroke="${stroke}" stroke-width="${changed ? 4 : 1.5}"/>`;
+      body += `<text x="${x + 14}" y="${y + 34}" font-size="26" font-weight="700" fill="${day.off ? T.err : T.text}">${day.d}</text>`;
+      if (changed) body += `<rect x="${x + colW - 66}" y="${y + 12}" width="54" height="28" rx="14" fill="${T.chgBg}"/><text x="${x + colW - 39}" y="${y + 32}" font-size="16" font-weight="700" fill="${T.chg}" text-anchor="middle">異動</text>`;
+      const ps = day.people, cy = y + TOP;
+      if (!ps.length) body += `<text x="${x + 14}" y="${cy + 24}" font-size="24" fill="${T.sec}">—</text>`;
+      ps.slice(0, MAX_PEOPLE).forEach((p, k) => {
+        const ty = cy + k * PERSON;
+        if (ps.length > MAX_PEOPLE && k === MAX_PEOPLE - 1) { body += `<text x="${x + 14}" y="${ty + 30}" font-size="22" font-weight="700" fill="${T.primary}">另 ${ps.length - k} 位</text>`; return; }
+        const main = p.nick || p.name, sub = p.nick && p.name ? p.name : "";
+        body += `<text x="${x + 14}" y="${ty + 24}" font-size="24" font-weight="600" fill="${T.text}">${esc(fit(main, 24, colW - 24))}</text>`;
+        if (sub) body += `<text x="${x + 14}" y="${ty + 44}" font-size="17" fill="${T.sec}">${esc(fit(sub, 17, colW - 24))}</text>`;
+      });
+      body += "</g>";
+    });
+    y += rowsH[wi] + GAP;
+  });
+  const H = y + 48;
+  const title = `${month[0].y} 年 ${month[0].m} 月 On-call 班表`;
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${T.font}">
+  <rect width="${W}" height="${H}" fill="#fff"/>
+  ${opts.update ? `<text x="${PAD}" y="${PAD + 22}" font-size="20" font-weight="700" fill="${T.chg}">【更新】</text>` : ""}
+  <text x="${PAD}" y="${PAD + 70}" font-size="44" font-weight="700" fill="${T.text}">${esc(title)}</text>
+  ${opts.update ? `<text x="${W - PAD}" y="${PAD + 70}" font-size="22" font-weight="700" fill="${T.chg}" text-anchor="end">異動：${opts.changed.map(d => `${month[0].m}/${d}`).join("、")}</text>` : ""}
+  <rect x="${PAD}" y="${PAD + head}" width="${W - PAD * 2}" height="${wdH}" rx="12" fill="${T.bg}"/>`;
+  WD.forEach((w, i) => { svg += `<text x="${PAD + i * (colW + GAP) + colW / 2}" y="${PAD + head + 30}" font-size="20" font-weight="600" text-anchor="middle" fill="${i >= 5 ? T.err : T.text}">${w}</text>`; });
+  svg += body;
+  svg += `<text x="${PAD}" y="${H - 20}" font-size="18" fill="${T.sec}">同步於 ${opts.syncedAt}</text></svg>`;
+  return svg;
+}
+function svgUrl(svg) { return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); }
+function renderTelegram() {
+  /* 重發範例：1/15 的人員改成 Ben */
+  const jan2 = JAN.map(day => day.d === 15 ? { ...day, groups: { ...day.groups, "Quality Assurance": [{ nick: "Ben", name: "鄭柏翰" }] } } : day);
+  const s1 = noticeSvg(JAN, { syncedAt: "2026/12/31 09:00" });
+  const s2 = noticeSvg(jan2, { syncedAt: "2027/01/11 00:05", update: true, today: 11, changed: [15] });
+  for (const [img, full, svg] of [["tgImg1", "tgFull1", s1], ["tgImg2", "tgFull2", s2]]) {
+    const url = svgUrl(svg);
+    document.getElementById(img).src = url; document.getElementById(full).src = url;
+    document.getElementById(img).onclick = () => window.open(url);
+  }
+  document.getElementById("tgCap1").textContent = "2027 年 1 月 On-call 班表";
+  document.getElementById("tgCap2").textContent = "【更新】2027 年 1 月 On-call 班表\n異動：1/15";
+}
+
+renderMini("phoneB1", { sel: TODAY, filter: null });
+renderMini("phoneB2", { sel: 12, filter: ["Quality Assurance"] });
+renderTelegram();
+</script>
+</body>
+</html>

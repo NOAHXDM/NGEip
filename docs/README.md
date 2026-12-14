@@ -52,7 +52,8 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 | 012 | 已移除：Telegram Web Clip webhook（功能於 06690f5 移除，規格可從 git 歷史查閱） | — |
 | 013 | JSM 每週已完成工單報表 | [013-jsm-weekly-report](specs/013-jsm-weekly-report/spec.md) |
 | 014 | 加班通報人與核准權限 | [014-overtime-callout-approval](specs/014-overtime-callout-approval/spec.md) |
-| 015 | 每月值班／On-call | [015-monthly-duty-roster](specs/015-monthly-duty-roster/spec.md) |
+| 015 | 每月值班／On-call。⚠ 下月預同步將由 016 改為月底前 7 日每天執行；手機逐日清單將由 016 改為迷你月曆 | [015-monthly-duty-roster](specs/015-monthly-duty-roster/spec.md) |
+| 016 | 下月 On-call 班表 Telegram 通知與手機月班表精簡（迷你月曆） | [016-duty-oncall-telegram-notice](specs/016-duty-oncall-telegram-notice/spec.md) |
 
 ## 功能操作說明
 
