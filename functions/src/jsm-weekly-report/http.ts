@@ -2,6 +2,7 @@ import { adminFirestore } from "../admin-app";
 import { logger } from "firebase-functions";
 import { defineBoolean, defineSecret, defineString } from "firebase-functions/params";
 import { onRequest } from "firebase-functions/v2/https";
+import { telegramChatId as chatId, telegramToken } from "../shared/telegram-params";
 import { TelegramClient } from "./delivery";
 import { JiraClient } from "./jira";
 import { ReportError, requireValue } from "./model";
@@ -25,8 +26,6 @@ const invokerAccount = defineString("JSM_WEEKLY_INVOKER_SERVICE_ACCOUNT", {
   } },
 });
 const jiraToken = defineSecret("JSM_WEEKLY_JIRA_TOKEN");
-const telegramToken = defineSecret("JSM_WEEKLY_TELEGRAM_TOKEN");
-const chatId = defineSecret("JSM_WEEKLY_TELEGRAM_CHAT_ID");
 
 function dependencies(): Dependencies {
   return {

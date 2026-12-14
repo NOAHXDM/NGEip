@@ -2,7 +2,7 @@
 title: 文件總索引
 type: index
 status: active
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 # 文件總索引
@@ -52,7 +52,7 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 | 012 | 已移除：Telegram Web Clip webhook（功能於 06690f5 移除，規格可從 git 歷史查閱） | — |
 | 013 | JSM 每週已完成工單報表 | [013-jsm-weekly-report](specs/013-jsm-weekly-report/spec.md) |
 | 014 | 加班通報人與核准權限 | [014-overtime-callout-approval](specs/014-overtime-callout-approval/spec.md) |
-| 015 | 每月值班／On-call。⚠ 下月預同步將由 016 改為月底前 7 日每天執行；手機逐日清單將由 016 改為迷你月曆 | [015-monthly-duty-roster](specs/015-monthly-duty-roster/spec.md) |
+| 015 | 每月值班／On-call。⚠ 下月預同步已由 016 改為月底前 7 日每天執行；手機逐日清單已由 016 改為迷你月曆 | [015-monthly-duty-roster](specs/015-monthly-duty-roster/spec.md) |
 | 016 | 下月 On-call 班表 Telegram 通知與手機月班表精簡（迷你月曆） | [016-duty-oncall-telegram-notice](specs/016-duty-oncall-telegram-notice/spec.md) |
 
 ## 功能操作說明
@@ -66,7 +66,7 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 | [申請附件](features/request-attachments.md) | 005 |
 | [使用者歷程時間軸](features/user-journey-timeline.md) | 006 |
 | [評量考核系統](features/peer-evaluation.md) | 002 |
-| [每月值班／On-call 與今日值班面板](features/ops-duty.md) | 015 |
+| [每月值班／On-call 與今日值班面板](features/ops-duty.md) | 015、016 |
 | [個人資料](features/user-profile.md) | — |
 | [瀏覽器推播通知](features/web-push-notifications.md) | 008 |
 | [Jira Google Docs 描述同步](features/jsm-google-doc-description.md) | 011 |
@@ -77,6 +77,7 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 | 文件 | 用途 |
 | --- | --- |
 | [每月值班部署與操作](runbooks/duty-roster.md) | 015 服務帳號、分階段部署、暱稱盤點、首次同步與排程核對 |
+| [值班 On-call Telegram 通知部署與操作](runbooks/duty-oncall-telegram.md) | 016 共用 Secret、分階段開啟、錯誤代碼、告警與 IAM 核對 |
 | [值班來源驗證操作手冊](runbooks/duty-roster-source-verification.md) | 015 在正式專案以暫時 Function 核對試算表與 DM 日曆，決定來源讀取方式 |
 | [JSM 週報手動部署與操作](runbooks/jsm-weekly-report.md) | Secret 設定、政府行事曆匯入、人工補跑 |
 | [Jira Google Docs 描述同步部署](runbooks/jsm-google-doc-description.md) | 只部署 `getGoogleDocPlainText` |

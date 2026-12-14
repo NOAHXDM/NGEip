@@ -20,7 +20,7 @@
     "functions:test": "npm --prefix functions test",
     "test:jsm-weekly-deployment": "npm run functions:build && node --test tools/jsm-weekly-deployment-tests.cjs",
     "test:jsm-weekly": "npm run functions:build && firebase emulators:exec --config firebase.weekly-test.json --project demo-jsm-weekly --only firestore \"node --test tools/jsm-weekly-emulator-tests.cjs\"",
-    "test:duty-roster": "npm run functions:build && firebase emulators:exec --config firebase.weekly-test.json --project demo-duty-roster --only firestore,auth \"node --test --test-concurrency=1 tools/duty-roster-emulator-tests.cjs tools/duty-callable-integration-tests.cjs\"",
+    "test:duty-roster": "npm run functions:build && firebase emulators:exec --config firebase.weekly-test.json --project demo-duty-roster --only firestore,auth \"node --test --test-concurrency=1 tools/duty-roster-emulator-tests.cjs tools/duty-notify-emulator-tests.cjs tools/duty-callable-integration-tests.cjs\"",
     "test:debug": "ng test --browsers=Chrome",
     "test:attachment-audit": "node --test tools/request-attachment-orphan-audit.test.js",
     "test:journey-audit": "node --test tools/journey-event-attachment-orphan-audit.test.js",

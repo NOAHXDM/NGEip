@@ -21,6 +21,8 @@ service cloud.firestore {
     // 月級同步鎖與暱稱唯一保留文件：前端一律不可讀寫。
     match /dutySyncLocks/{id} { allow read, write: if false; }
     match /dutyNicknameClaims/{id} { allow read, write: if false; }
+    // 016 值班 Telegram 通知狀態：只由 notifyDutyOnCallDaily（Admin SDK）讀寫，前端一律不可讀寫。
+    match /dutyNotifyState/{id} { allow read, write: if false; }
     // 通用函數
     function isSignedIn() {
       return request.auth != null;

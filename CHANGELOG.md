@@ -7,6 +7,16 @@
 
 ## [Unreleased]
 
+### 新增
+
+- 016 下月 On-call 班表 Telegram 通知：新增每天 09:00 的 `notifyDutyOnCallDaily`，月底發送下個月指定職能（預設 Quality Assurance、Project Manager）的月曆圖片＋說明文字到 JSM 週報同一群組；之後每天重新同步並比對，今天以後的名單有異動才送「【更新】」。任何失敗隔天再試，月底沒送成時隔月初補送。預設停用（`DUTY_NOTIFY_ENABLED=false`），新增 `dutyNotifyState` 集合（Rules 拒絕前端讀寫）與部署 runbook。
+
+### 變更
+
+- 每月值班下月預同步由「每月最後一天」改為「每月最後 7 天每天執行」。
+- 手機 `/Duty` 逐日清單改為 7 欄迷你月曆（人數徽章依篩選計算、方向鍵移動、Enter 選取），當日詳情固定在下方；移除「回到日期清單」。桌機不變。
+- Telegram 用戶端移到 `functions/src/shared/telegram.ts` 供 JSM 週報與值班通知共用，JSM 週報行為不變。
+
 ## [4.9.4] - 2026-12-14
 
 ### 修正

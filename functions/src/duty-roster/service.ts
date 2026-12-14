@@ -26,7 +26,7 @@ export interface SyncDependencies {
 }
 
 /**
- * manual：管理員手動同步；current：排程同步當月；next：月底排程預同步下個月。
+ * manual：管理員手動同步；current：排程同步當月；next：月底前 7 日排程預同步下個月。
  * 只有 next 遇到「來源尚未建立」時略過，其餘皆依空結果保護視為失敗。
  */
 export type SyncMode = "manual" | "current" | "next";
@@ -153,7 +153,7 @@ export interface ScheduledOutcome {
 }
 
 /**
- * 每日排程：同步當月；台北當月最後一天另同步下個月。
+ * 每日排程：同步當月；台北當月最後 7 天另同步下個月（016）。
  * 只有當月失敗才丟錯觸發重試；撞鎖視為由正在跑的同步負責，不丟錯。
  */
 export async function runScheduledSync(deps: SyncDependencies): Promise<ScheduledOutcome> {

@@ -44,6 +44,10 @@ interface SyncFeedback {
 }
 
 export const WEEK_HEADERS = ['週一', '週二', '週三', '週四', '週五', '週六', '週日'];
+export const MINI_WEEK_HEADERS = ['一', '二', '三', '四', '五', '六', '日'];
+const LONG_WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+/** 迷你月曆方向鍵：左右一天、上下一週；Home／End 由該週位置計算。 */
+const ARROW_STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
 @Component({
   selector: 'app-duty-monthly',
@@ -59,6 +63,7 @@ export class DutyMonthlyComponent implements OnInit {
   private readonly injector = inject(Injector);
 
   readonly weekHeaders = WEEK_HEADERS;
+  readonly miniWeekHeaders = MINI_WEEK_HEADERS;
   readonly unmappedGroup = UNMAPPED_GROUP;
   readonly today = signal(taipeiDate());
   readonly month = signal(this.today().slice(0, 7));
@@ -110,7 +115,21 @@ export class DutyMonthlyComponent implements OnInit {
     if (!selected.size || !this.synced()) return false;
     return (this.data()?.days ?? []).every((day) => filterGroups(groupByJobTitle(day), selected).length === 0);
   });
-  readonly listDays = computed(() => this.cells().filter((c) => c.inMonth));
+  /** 手機迷你月曆：每週一列，月份前後以空格留白。 */
+  readonly miniWeeks = computed(() => {
+    const cells = this.cells();
+    const weeks: CalendarCell[][] = [];
+    for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+    return weeks;
+  });
+  /** roving tabindex：方向鍵移動的焦點日期；未移動過時跟著選取日期。 */
+  private readonly focusedDate = signal<string | null>(null);
+  readonly miniFocusDate = computed(() => {
+    const focused = this.focusedDate();
+    if (focused?.startsWith(this.month())) return focused;
+    const selected = this.selectedDate();
+    return selected?.startsWith(this.month()) ? selected : `${this.month()}-01`;
+  });
   readonly detail = computed(() => {
     const date = this.selectedDate();
     if (!date || !date.startsWith(this.month())) return null;
@@ -155,6 +174,7 @@ export class DutyMonthlyComponent implements OnInit {
     this.month.set(month);
     this.data.set(null);
     this.partialDismissed.set(false);
+    this.focusedDate.set(null);
     this.selectedDate.set(this.today().startsWith(month) ? this.today() : `${month}-01`);
     void this.load();
   }
@@ -171,28 +191,49 @@ export class DutyMonthlyComponent implements OnInit {
     if (cell.inMonth) this.selectedDate.set(cell.date);
   }
 
-  /** 手機逐日清單：詳情在整月清單之後，選取後捲到詳情並移動焦點。 */
-  selectListDate(cell: CalendarCell): void {
+  /** 手機迷你月曆：點選或 Enter／Space 選取，下方當日詳情隨之更新。 */
+  selectMiniDate(cell: CalendarCell): void {
     if (!cell.inMonth) return;
     this.selectedDate.set(cell.date);
-    this.afterRender(() => this.reveal(this.host.nativeElement.querySelector<HTMLElement>('section.detail')));
+    this.focusedDate.set(cell.date);
   }
 
-  /** 手機詳情的「回到日期清單」：回到目前選取的日期列。 */
-  backToList(): void {
-    const date = this.selectedDate();
-    this.reveal(this.host.nativeElement.querySelector<HTMLElement>(`.m-list .m-row[data-date="${date}"]`));
+  /** 方向鍵只移動焦點（不選取），避免 aria-live 詳情每移一格就朗讀；超出月份時停在月初或月底。 */
+  onMiniKeydown(event: KeyboardEvent, cell: CalendarCell): void {
+    const days = this.cells().filter((c) => c.inMonth);
+    const index = days.findIndex((c) => c.date === cell.date);
+    if (index < 0) return;
+    const weekday = (new Date(`${cell.date}T00:00:00Z`).getUTCDay() + 6) % 7;
+    let target: number;
+    if (event.key in ARROW_STEPS) target = index + ARROW_STEPS[event.key];
+    else if (event.key === 'Home') target = index - weekday;
+    else if (event.key === 'End') target = index + (6 - weekday);
+    else return;
+    event.preventDefault();
+    const date = days[Math.min(Math.max(target, 0), days.length - 1)].date;
+    this.focusedDate.set(date);
+    afterNextRender(
+      () => this.host.nativeElement.querySelector<HTMLElement>(`.mini-grid [data-date="${date}"]`)?.focus(),
+      { injector: this.injector },
+    );
   }
 
-  private afterRender(fn: () => void): void {
-    afterNextRender(fn, { injector: this.injector });
+  /** 迷你月曆的人數：符合目前職能篩選的 on-call 人員，同一天同一人只算一次（uid，未對應以原文）。 */
+  dayCount(date: string): number {
+    const keys = new Set<string>();
+    for (const group of this.cellGroups(date)) {
+      for (const person of group.people) keys.add(person.uid ? `uid:${person.uid}` : `label:${person.label.primary}`);
+    }
+    return keys.size;
   }
 
-  private reveal(el: HTMLElement | null): void {
-    if (!el) return;
-    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-    el.focus({ preventScroll: true });
+  /** 例如「12 月 11 日 星期五，今天，放假日，on-call 8 人」，不適用的部分省略。 */
+  miniAriaLabel(cell: CalendarCell): string {
+    const parts = [`${Number(cell.date.slice(5, 7))} 月 ${cell.day} 日 ${LONG_WEEKDAYS[new Date(`${cell.date}T00:00:00Z`).getUTCDay()]}`];
+    if (cell.date === this.today()) parts.push('今天');
+    if (this.dayOf(cell.date)?.isDayOff) parts.push('放假日');
+    parts.push(`on-call ${this.dayCount(cell.date)} 人`);
+    return parts.join('，');
   }
 
   async sync(): Promise<void> {
@@ -267,7 +308,7 @@ export class DutyMonthlyComponent implements OnInit {
   }
 
   emptyHint(): string {
-    if (this.month() === addMonths(this.today().slice(0, 7), 1)) return '每月最後一天會自動同步下個月';
+    if (this.month() === addMonths(this.today().slice(0, 7), 1)) return '每月最後 7 天會自動同步下個月';
     return this.isAdmin() ? '可按「同步本月」同步這個月份' : '請聯繫管理員同步';
   }
 

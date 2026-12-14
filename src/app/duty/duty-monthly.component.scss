@@ -221,11 +221,10 @@ button {
   .mobile-only {
     display: revert;
   }
-  .m-list.mobile-only {
+  .mini-calendar.mobile-only {
     display: block;
   }
-  .sync-icon.mobile-only,
-  .back-to-list.mobile-only {
+  .sync-icon.mobile-only {
     display: inline-flex;
   }
   .workspace {
@@ -247,12 +246,10 @@ button {
     justify-content: space-between;
   }
   .skeleton-grid {
-    grid-template-columns: 1fr;
+    gap: 4px;
     .skeleton {
-      height: 64px;
-    }
-    .skeleton:nth-child(n + 8) {
-      display: none;
+      height: 50px;
+      border-radius: 12px;
     }
   }
 }

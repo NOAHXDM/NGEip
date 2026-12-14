@@ -76,10 +76,24 @@ export function assertSyncableMonth(month: unknown, now: number): asserts month 
   }
 }
 
-/** 排程要同步的月份：當月；台北當月最後一天另加下個月。 */
+/** 每月最後 7 天（含最後一天）預同步下個月。 */
+export const NEXT_MONTH_PRESYNC_DAYS = 7;
+
+/** 台北日期是否落在該月最後 `NEXT_MONTH_PRESYNC_DAYS` 天。 */
+export function isInMonthEndWindow(date: string): boolean {
+  const days = daysOfMonth(date.slice(0, 7));
+  return days.indexOf(date) >= days.length - NEXT_MONTH_PRESYNC_DAYS;
+}
+
+/** 台北日期是否為該月最後一天。 */
+export function isLastDayOfMonth(date: string): boolean {
+  const days = daysOfMonth(date.slice(0, 7));
+  return days[days.length - 1] === date;
+}
+
+/** 排程要同步的月份：當月；台北當月最後 7 天另加下個月（016）。 */
 export function scheduledMonths(now: number): { current: string; next: string | null } {
   const today = taipeiDate(now);
   const current = today.slice(0, 7);
-  const tomorrow = taipeiDate(now + DAY_MS);
-  return { current, next: tomorrow.slice(0, 7) !== current ? addMonths(current, 1) : null };
+  return { current, next: isInMonthEndWindow(today) ? addMonths(current, 1) : null };
 }

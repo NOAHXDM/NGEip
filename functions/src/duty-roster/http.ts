@@ -43,7 +43,7 @@ function db() {
   return adminFirestore();
 }
 
-function syncDependencies(): SyncDependencies {
+export function syncDependencies(): SyncDependencies {
   const http = new AdcGoogleGet();
   return {
     store: new FirestoreDutyStore(db()),

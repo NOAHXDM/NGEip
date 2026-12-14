@@ -1,0 +1,214 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1108" viewBox="0 0 1200 1108" font-family="Noto Sans TC">
+<rect width="1200" height="1108" fill="#ffffff"/>
+<text x="36" y="58" font-size="20" font-weight="700" fill="#8a5a00">【更新】</text>
+<text x="36" y="106" font-size="44" font-weight="700" fill="#172b46">2027 年 1 月 On-call 班表</text>
+<text x="1164" y="106" font-size="22" font-weight="700" fill="#8a5a00" text-anchor="end">異動：1/15</text>
+<rect x="36" y="156" width="1128" height="44" rx="12" fill="#f3f7fd"/>
+<text x="112.29" y="186" font-size="20" font-weight="600" text-anchor="middle" fill="#172b46">週一</text>
+<text x="274.86" y="186" font-size="20" font-weight="600" text-anchor="middle" fill="#172b46">週二</text>
+<text x="437.43" y="186" font-size="20" font-weight="600" text-anchor="middle" fill="#172b46">週三</text>
+<text x="600" y="186" font-size="20" font-weight="600" text-anchor="middle" fill="#172b46">週四</text>
+<text x="762.57" y="186" font-size="20" font-weight="600" text-anchor="middle" fill="#172b46">週五</text>
+<text x="925.14" y="186" font-size="20" font-weight="600" text-anchor="middle" fill="#ba1a1a">週六</text>
+<text x="1087.71" y="186" font-size="20" font-weight="600" text-anchor="middle" fill="#ba1a1a">週日</text>
+<g opacity="0.35" data-date="2027-01-01">
+<rect x="686.29" y="210" width="152.57" height="160" rx="16" fill="#ffedea" stroke="#ffd5cf" stroke-width="1.5"/>
+<text x="700.29" y="244" font-size="26" font-weight="700" fill="#ba1a1a">1</text>
+<text x="700.29" y="284" font-size="24" font-weight="700" fill="#172b46">小魚</text>
+<text x="700.29" y="304" font-size="17" fill="#52647b">余婉瑜</text>
+<text x="700.29" y="334" font-size="24" font-weight="700" fill="#172b46">陳建宏</text>
+</g>
+<g opacity="0.35" data-date="2027-01-02">
+<rect x="848.86" y="210" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="862.86" y="244" font-size="26" font-weight="700" fill="#172b46">2</text>
+<text x="862.86" y="284" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="862.86" y="304" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g opacity="0.35" data-date="2027-01-03">
+<rect x="1011.43" y="210" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="1025.43" y="244" font-size="26" font-weight="700" fill="#172b46">3</text>
+<text x="1025.43" y="284" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="1025.43" y="304" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g opacity="0.35" data-date="2027-01-04">
+<rect x="36" y="380" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="50" y="414" font-size="26" font-weight="700" fill="#172b46">4</text>
+<text x="50" y="454" font-size="24" font-weight="700" fill="#172b46">小魚</text>
+<text x="50" y="474" font-size="17" fill="#52647b">余婉瑜</text>
+<text x="50" y="504" font-size="24" font-weight="700" fill="#172b46">陳建宏</text>
+</g>
+<g opacity="0.35" data-date="2027-01-05">
+<rect x="198.57" y="380" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="212.57" y="414" font-size="26" font-weight="700" fill="#172b46">5</text>
+<text x="212.57" y="454" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="212.57" y="474" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g opacity="0.35" data-date="2027-01-06">
+<rect x="361.14" y="380" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="375.14" y="414" font-size="26" font-weight="700" fill="#172b46">6</text>
+<text x="375.14" y="454" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="375.14" y="474" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g opacity="0.35" data-date="2027-01-07">
+<rect x="523.71" y="380" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="537.71" y="414" font-size="26" font-weight="700" fill="#172b46">7</text>
+<text x="537.71" y="454" font-size="24" font-weight="700" fill="#172b46">小魚</text>
+<text x="537.71" y="474" font-size="17" fill="#52647b">余婉瑜</text>
+<text x="537.71" y="504" font-size="24" font-weight="700" fill="#172b46">陳建宏</text>
+</g>
+<g opacity="0.35" data-date="2027-01-08">
+<rect x="686.29" y="380" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="700.29" y="414" font-size="26" font-weight="700" fill="#172b46">8</text>
+<text x="700.29" y="454" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="700.29" y="474" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g opacity="0.35" data-date="2027-01-09">
+<rect x="848.86" y="380" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="862.86" y="414" font-size="26" font-weight="700" fill="#172b46">9</text>
+<text x="862.86" y="454" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="862.86" y="474" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g opacity="0.35" data-date="2027-01-10">
+<rect x="1011.43" y="380" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="1025.43" y="414" font-size="26" font-weight="700" fill="#172b46">10</text>
+<text x="1025.43" y="454" font-size="24" font-weight="700" fill="#172b46">小魚</text>
+<text x="1025.43" y="474" font-size="17" fill="#52647b">余婉瑜</text>
+<text x="1025.43" y="504" font-size="24" font-weight="700" fill="#172b46">陳建宏</text>
+</g>
+<g data-date="2027-01-11">
+<rect x="36" y="550" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="50" y="584" font-size="26" font-weight="700" fill="#172b46">11</text>
+<text x="50" y="624" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="50" y="644" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g data-date="2027-01-12">
+<rect x="198.57" y="550" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="212.57" y="584" font-size="26" font-weight="700" fill="#172b46">12</text>
+<text x="212.57" y="624" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="212.57" y="644" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g data-date="2027-01-13">
+<rect x="361.14" y="550" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="375.14" y="584" font-size="26" font-weight="700" fill="#172b46">13</text>
+<text x="375.14" y="624" font-size="24" font-weight="700" fill="#172b46">小魚</text>
+<text x="375.14" y="644" font-size="17" fill="#52647b">余婉瑜</text>
+<text x="375.14" y="674" font-size="24" font-weight="700" fill="#172b46">陳建宏</text>
+</g>
+<g data-date="2027-01-14">
+<rect x="523.71" y="550" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="537.71" y="584" font-size="26" font-weight="700" fill="#172b46">14</text>
+<text x="537.71" y="624" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="537.71" y="644" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g data-date="2027-01-15">
+<rect x="686.29" y="550" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#8a5a00" stroke-width="4"/>
+<text x="700.29" y="584" font-size="26" font-weight="700" fill="#172b46">15</text>
+<rect x="772.86" y="562" width="54" height="28" rx="14" fill="#fff0cf"/>
+<text x="799.86" y="582" font-size="16" font-weight="700" fill="#8a5a00" text-anchor="middle">異動</text>
+<text x="700.29" y="624" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="700.29" y="644" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g data-date="2027-01-16">
+<rect x="848.86" y="550" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="862.86" y="584" font-size="26" font-weight="700" fill="#172b46">16</text>
+<text x="862.86" y="624" font-size="24" font-weight="700" fill="#172b46">小魚</text>
+<text x="862.86" y="644" font-size="17" fill="#52647b">余婉瑜</text>
+<text x="862.86" y="674" font-size="24" font-weight="700" fill="#172b46">陳建宏</text>
+</g>
+<g data-date="2027-01-17">
+<rect x="1011.43" y="550" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="1025.43" y="584" font-size="26" font-weight="700" fill="#172b46">17</text>
+<text x="1025.43" y="624" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="1025.43" y="644" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g data-date="2027-01-18">
+<rect x="36" y="720" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="50" y="754" font-size="26" font-weight="700" fill="#172b46">18</text>
+<text x="50" y="794" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="50" y="814" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g data-date="2027-01-19">
+<rect x="198.57" y="720" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="212.57" y="754" font-size="26" font-weight="700" fill="#172b46">19</text>
+<text x="212.57" y="794" font-size="24" font-weight="700" fill="#172b46">小魚</text>
+<text x="212.57" y="814" font-size="17" fill="#52647b">余婉瑜</text>
+<text x="212.57" y="844" font-size="24" font-weight="700" fill="#172b46">陳建宏</text>
+</g>
+<g data-date="2027-01-20">
+<rect x="361.14" y="720" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="375.14" y="754" font-size="26" font-weight="700" fill="#172b46">20</text>
+<text x="375.14" y="794" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="375.14" y="814" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g data-date="2027-01-21">
+<rect x="523.71" y="720" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="537.71" y="754" font-size="26" font-weight="700" fill="#172b46">21</text>
+<text x="537.71" y="794" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="537.71" y="814" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g data-date="2027-01-22">
+<rect x="686.29" y="720" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="700.29" y="754" font-size="26" font-weight="700" fill="#172b46">22</text>
+<text x="700.29" y="794" font-size="24" font-weight="700" fill="#172b46">小魚</text>
+<text x="700.29" y="814" font-size="17" fill="#52647b">余婉瑜</text>
+<text x="700.29" y="844" font-size="24" font-weight="700" fill="#172b46">陳建宏</text>
+</g>
+<g data-date="2027-01-23">
+<rect x="848.86" y="720" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="862.86" y="754" font-size="26" font-weight="700" fill="#172b46">23</text>
+<text x="862.86" y="794" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="862.86" y="814" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g data-date="2027-01-24">
+<rect x="1011.43" y="720" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="1025.43" y="754" font-size="26" font-weight="700" fill="#172b46">24</text>
+<text x="1025.43" y="794" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="1025.43" y="814" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g data-date="2027-01-25">
+<rect x="36" y="890" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="50" y="924" font-size="26" font-weight="700" fill="#172b46">25</text>
+<text x="50" y="964" font-size="24" font-weight="700" fill="#172b46">小魚</text>
+<text x="50" y="984" font-size="17" fill="#52647b">余婉瑜</text>
+<text x="50" y="1014" font-size="24" font-weight="700" fill="#172b46">陳建宏</text>
+</g>
+<g data-date="2027-01-26">
+<rect x="198.57" y="890" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="212.57" y="924" font-size="26" font-weight="700" fill="#172b46">26</text>
+<text x="212.57" y="964" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="212.57" y="984" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g data-date="2027-01-27">
+<rect x="361.14" y="890" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="375.14" y="924" font-size="26" font-weight="700" fill="#172b46">27</text>
+<text x="375.14" y="964" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="375.14" y="984" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g data-date="2027-01-28">
+<rect x="523.71" y="890" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="537.71" y="924" font-size="26" font-weight="700" fill="#172b46">28</text>
+<text x="537.71" y="964" font-size="24" font-weight="700" fill="#172b46">小魚</text>
+<text x="537.71" y="984" font-size="17" fill="#52647b">余婉瑜</text>
+<text x="537.71" y="1014" font-size="24" font-weight="700" fill="#172b46">陳建宏</text>
+</g>
+<g data-date="2027-01-29">
+<rect x="686.29" y="890" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="700.29" y="924" font-size="26" font-weight="700" fill="#172b46">29</text>
+<text x="700.29" y="964" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="700.29" y="984" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g data-date="2027-01-30">
+<rect x="848.86" y="890" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="862.86" y="924" font-size="26" font-weight="700" fill="#172b46">30</text>
+<text x="862.86" y="964" font-size="24" font-weight="700" fill="#172b46">Amy</text>
+<text x="862.86" y="984" font-size="17" fill="#52647b">王美玲</text>
+</g>
+<g data-date="2027-01-31">
+<rect x="1011.43" y="890" width="152.57" height="160" rx="16" fill="#ffffff" stroke="#dce5f1" stroke-width="1.5"/>
+<text x="1025.43" y="924" font-size="26" font-weight="700" fill="#172b46">31</text>
+<text x="1025.43" y="964" font-size="24" font-weight="700" fill="#172b46">小魚</text>
+<text x="1025.43" y="984" font-size="17" fill="#52647b">余婉瑜</text>
+<text x="1025.43" y="1014" font-size="24" font-weight="700" fill="#172b46">陳建宏</text>
+</g>
+<text x="36" y="1088" font-size="18" fill="#52647b">同步於 2026/12/31 09:00</text>
+</svg>
