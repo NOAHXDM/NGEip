@@ -30,7 +30,7 @@ related:
 | 有 `sentAt`，今天起的指紋與 `sentDays` 不同 | 送更新通知 |
 | 其他 | 不做事 |
 
-只有 `notifyDutyOnCallDaily` 一個寫入者，沒有 Firestore trigger、租約、`runId` 或待查旗標。送達成功才寫 `sentDays`；送達不明視為失敗、隔天再送（at-least-once），接受極少數重複訊息。
+只有 `notifyDutyOnCallDaily` 一個寫入者，沒有 Firestore trigger、租約、`runId` 或待查旗標。送達成功才寫 `sentDays`；送達不明視為失敗、隔天再送（at-least-once），接受極少數重複訊息。可接受的重複來源只有兩種：Telegram 逾時但實際已送達，以及 Cloud Scheduler 偶發的重複觸發（at-least-once）造成兩次執行重疊；兩者都不加鎖或條件寫入防護，因為條件寫入也擋不住已呼叫的 `sendPhoto`。逾時以 ERROR 記錄並觸發告警，連續發生時由管理員處理。
 
 **沒有當天重試**：任何失敗都等隔天 09:00。月底沒送成的下月，隔天已成為當月且沒有 `sentAt`，依對帳表自動以首次格式補送，不需要額外機制；業務確認隔月初補送可以接受。因此函式不拋錯、不設 `retryCount`，也不會有兩次執行重疊的問題。
 
@@ -204,7 +204,7 @@ onSchedule({
   - `layout`：週列切分（1 日落在週日、月份跨 6 週）、6 人上限與「另 N 位」、文字寬度估算與截斷、整月無人時的版面。
   - `image`：XML escape（`&`、`<`、`"`）、過去日期淡化與異動標示、整月無人的提示、SVG 中不出現任何職能名稱；以固定輸入產生 SVG snapshot。
   - `rasterize`：以中英混合內容繪出 PNG，檢查 PNG 標頭、寬度 1200，字型檔可以讀取；字型檔缺漏時拋出 `RENDER_FAILED`，不輸出缺字圖片。
-  - `caption`：首次與更新格式；不含職能、網址或未列入提醒。驗證長名、多日補列、字數邊界、展開後超限記錄 `LAYOUT_LIMIT`；暱稱含 `<`、`&`、`@`、網址、換行與控制字元時正確清除或阻擋。
+  - `caption`：首次與更新格式；不含職能、網址或未列入提醒。驗證長名、多日補列、字數邊界、展開後超限記錄 `LAYOUT_LIMIT`；暱稱含 `<`、`&`、`@`、全形 `＠`、網址、不帶協定的 `t.me/…` 連結、換行與控制字元時正確清除或阻擋。
   - `fingerprint`：同一 UID 同日多筆只算一筆、不同 UID 同名保留兩筆（與 `select` 去重結果一致）；只比對今天以後、名單改變才算異動（職稱改成非指定職能的人員消失算異動；`unlistedCount` 單獨變動不算）。
   - `shared/telegram`：`sendPhoto` multipart 欄位、錯誤代碼；JSM 週報既有測試全部通過（重構回歸）。
 - 整合測試（Firestore Emulator＋假的 Telegram 用戶端＋可控時鐘）：
