@@ -3,7 +3,7 @@ title: "下月 On-call 班表 Telegram 通知與手機月班表精簡實作計�
 type: plan
 id: "016"
 status: active
-updated: 2026-12-14
+updated: 2026-12-15
 related:
   - functions/src/duty-roster/
   - functions/src/duty-notify/
@@ -225,6 +225,14 @@ onSchedule({
 
 - 操作步驟見 [值班 On-call Telegram 通知部署與操作](../../runbooks/duty-oncall-telegram.md)，內容包括：確認 bot 已在群組、把既有 Secret 綁到新函式、`DUTY_NOTIFY_ENABLED=false` 先部署、核對 09:00 log 後再開啟（開啟後下一次 09:00 會送出當月首次通知，開啟前先確認群組預期收到）、錯誤代碼對照、IAM 核對，以及沿用 JSM 週報的 Email notification channel，為本函式的 ERROR log 建立 log-based alert（作法同 [JSM 週報 runbook](../../runbooks/jsm-weekly-report.md)），避免設定錯誤時整月沒發出卻無人發現。
 - 部署順序：先部署修改後的 `syncMonthlyDutyDaily`（月底前 7 日預同步），再部署 `notifyDutyOnCallDaily`；前端精簡版可以獨立部署。開關開啟後的下一次 09:00 即會送出當月首次通知，開啟前先確認時機。
+
+## 正式部署紀錄（2026-12-15，v4.10.0）
+
+- 依 runbook 完成：兩個 Telegram Secret 授權給 `duty-roster-sync@`、Rules、`syncMonthlyDutyDaily`、`notifyDutyOnCallDaily`（停用）與前端 Hosting。
+- 核對結果：Scheduler `0 9 * * *` Asia/Taipei、OIDC 為 `duty-roster-sync@`；Cloud Run 執行帳號 `duty-roster-sync@`、540 秒、1 GiB；invoker 只有 `duty-roster-sync@`。停用狀態下手動執行 job 回 HTTP 200，log 為「值班通知未啟用」。
+- 告警：新增「NGEIP－值班通知 Function 失敗」「NGEIP－值班通知 Scheduler 失敗」兩條 log-based alert，沿用「NGEIP 管理者」Email channel。同時發現既有「NGEIP－週報 Function 失敗」的 `service_name` 誤填完整資源路徑而從未比對到，已改為 `sendjsmweeklyreport` 並以近 30 天 log 驗證。
+- 部署時踩到：`.env` 未預寫 `DUTY_NOTIFY_JOB_TITLES` 時 CLI 會詢問並附加到檔尾，檔尾無換行會與前一行相連；runbook 已補註。
+- 尚未完成：隔離專案驗收（runbook「驗收」四項）與開啟通知。
 
 ## 實作紀錄（2026-12-14）
 

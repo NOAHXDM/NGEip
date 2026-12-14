@@ -3,7 +3,7 @@ title: "下月 On-call 班表 Telegram 通知與手機月班表精簡"
 type: spec
 id: "016"
 status: active
-updated: 2026-12-14
+updated: 2026-12-15
 related:
   - functions/src/duty-roster/
   - src/app/duty/
@@ -16,7 +16,7 @@ supersedes: []
 
 **版本**：v10.1
 
-**狀態**：需求已確認（2026-12-14），已實作（2026-12-14），待部署。
+**狀態**：需求已確認（2026-12-14），已實作（2026-12-14），已部署（2026-12-15，v4.10.0）；通知維持停用（`DUTY_NOTIFY_ENABLED=false`），待隔離專案驗收後開啟。
 
 ## 背景與適用範圍
 
