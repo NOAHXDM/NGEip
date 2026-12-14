@@ -6,6 +6,8 @@ status: active
 updated: 2026-12-14
 related:
   - functions/src/duty-roster/
+  - functions/src/duty-notify/
+  - functions/src/shared/telegram.ts
   - functions/src/jsm-weekly-report/delivery.ts
   - functions/src/index.ts
   - src/app/duty/
@@ -221,5 +223,20 @@ onSchedule({
 
 ## 部署
 
-- 實作時新增 `docs/runbooks/duty-oncall-telegram.md`，內容包括：確認 bot 已在群組、把既有 Secret 綁到新函式、`DUTY_NOTIFY_ENABLED=false` 先部署、核對 09:00 log 後再開啟（開啟後下一次 09:00 會送出當月首次通知，開啟前先確認群組預期收到）、錯誤代碼對照、IAM 核對，以及沿用 JSM 週報的 Email notification channel，為本函式的 ERROR log 建立 log-based alert（作法同 [JSM 週報 runbook](../../runbooks/jsm-weekly-report.md)），避免設定錯誤時整月沒發出卻無人發現。
+- 操作步驟見 [值班 On-call Telegram 通知部署與操作](../../runbooks/duty-oncall-telegram.md)，內容包括：確認 bot 已在群組、把既有 Secret 綁到新函式、`DUTY_NOTIFY_ENABLED=false` 先部署、核對 09:00 log 後再開啟（開啟後下一次 09:00 會送出當月首次通知，開啟前先確認群組預期收到）、錯誤代碼對照、IAM 核對，以及沿用 JSM 週報的 Email notification channel，為本函式的 ERROR log 建立 log-based alert（作法同 [JSM 週報 runbook](../../runbooks/jsm-weekly-report.md)），避免設定錯誤時整月沒發出卻無人發現。
 - 部署順序：先部署修改後的 `syncMonthlyDutyDaily`（月底前 7 日預同步），再部署 `notifyDutyOnCallDaily`；前端精簡版可以獨立部署。開關開啟後的下一次 09:00 即會送出當月首次通知，開啟前先確認時機。
+
+## 實作紀錄（2026-12-14）
+
+與上文設計的差異與補充，以程式為準：
+
+- 模組：另有 `model.ts`（`RosterDay`／`NoticeDay`／`NoticeError`）、`text.ts`（控制字元清理、說明文字安全檢查、寬度估算、XML escape）與 `store.ts`（`FirestoreNotifyStore`）；圖片與說明文字的組合（補列名單、超過 1,024 字元或名單含 @／網址時改圖內展開、`LAYOUT_LIMIT` 檢查）放在 `caption.ts` 的 `composeNotice`。兩個 Telegram Secret 定義移到 `functions/src/shared/telegram-params.ts`，JSM 週報與本功能共用同一組宣告。
+- 行寬：未在 Functions 內載入字型度量，改用保守寬度表（全形 1em；半形依字形 0.3／0.6／0.7／0.92em），寧可多估而截斷或補列名單。
+- 說明文字的補列名單：任一人名含 `@`／`＠`、網址或網域樣式（含 `t.me/…`）時，該日不列入說明文字，直接在圖內展開。
+- JSM 週報：`delivery.ts` 保留 `TelegramClient.send(artifact)` 介面，內部改用共用用戶端；錯誤對應回週報既有代碼（拒收 `TELEGRAM_REJECTED`，逾時與 5xx 為 `DELIVERY_UNKNOWN`），行為不變。
+- 錯誤代碼另有 `SOURCE_NOT_READY`（下月來源尚未建立）、`SYNC_FAILED`（非預期同步錯誤）與 `NOTICE_FAILED`（讀寫 Firestore 等非預期錯誤）；完整對照見 runbook。
+- 測試位置：單元測試在 `functions/test/duty-notify.test.cjs`（SVG snapshot 在 `functions/test/snapshots/`），Emulator 整合測試在 `tools/duty-notify-emulator-tests.cjs`，併入 `npm run test:duty-roster`。
+- 冪等：AGENTS.md 要求事件 trigger 可冪等重試；本函式不設 `retryCount`，排程重試不會發生，但 Cloud Scheduler 偶發的重複觸發仍可能送出兩則相同通知。此為上文「設計原則」明列可接受的重複來源，不另加鎖或條件寫入。
+- 圖片高度：`LAYOUT_LIMIT` 只檢查 Telegram API 上限（寬高合計 10,000、長寬比 20、10 MB）。Telegram 會把照片長邊壓到約 2,560px，名單大量展開時圖片仍會送出但文字縮小；一般月份（每格最多 6 人）高度約 2,400px 以內。
+- 下月工作表已建立但沒有任何日期時，沿用 015 記 `SOURCE_EMPTY`（用來抓格式錯誤），不視為尚未建立；改為月底前 7 日預同步後，這種情況每天都會記一次失敗，直到排班者填入日期。
+- 版本釘選：`@resvg/resvg-js` 釘 `2.6.2`（不用 `^`）。它是預先編譯的原生模組，換版可能改變排版與換行結果；固定版本讓 SVG／PNG 輸出與 snapshot 測試穩定，升級時需重跑測試並目視確認範例圖。

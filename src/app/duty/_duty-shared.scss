@@ -1,4 +1,4 @@
-// 015 每月值班（/Duty）共用樣式：人員 chip、班別列、狀態 banner 與手機逐日清單。
+// 015 每月值班（/Duty）共用樣式：人員 chip、班別列、狀態 banner 與手機迷你月曆（016）。
 // 以元件標籤限定範圍載入於全域樣式（styles.scss），避免單一元件樣式超過 anyComponentStyle 預算。
 app-duty-monthly {
   // ── 狀態 banner（沿用 attendance-list .list-notice） ──
@@ -135,33 +135,6 @@ app-duty-monthly {
       outline-offset: 4px;
     }
   }
-  .m-row {
-    scroll-margin-top: 16px;
-  }
-  // 詳情底部次要操作：透明底膠囊文字按鈕（DESIGN.md：膠囊、48px）
-  // 以 button. 提高 specificity，避免被元件樣式的 `button { font: inherit }` 蓋掉字重。
-  button.back-to-list {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 16px;
-    min-height: 48px;
-    padding: 0 20px 0 16px;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--app-primary);
-    font: inherit;
-    font-weight: 500;
-    cursor: pointer;
-    &:hover {
-      background: var(--app-tonal);
-    }
-    &:focus-visible {
-      outline: 2px solid var(--app-primary);
-      outline-offset: 2px;
-    }
-  }
   .detail-head {
     display: flex;
     align-items: center;
@@ -292,109 +265,101 @@ app-duty-monthly {
     font-weight: 400;
   }
 
-  // ── 手機逐日清單 ──
-  .m-list {
-    padding: 4px 0;
+  // ── 手機迷你月曆（016）：7 欄、格高固定，人數徽章只算符合篩選的 on-call ──
+  .mini-head,
+  .mini-row {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
   }
-  .m-row {
+  .mini-head span {
+    padding: 4px 0;
+    color: var(--app-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+  }
+  .mini-grid {
+    display: grid;
+    gap: 4px;
+  }
+  .mini {
     display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    width: 100%;
-    padding: 14px 8px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 2px;
+    min-width: 0;
+    min-height: 50px;
+    padding: 6px 0 4px;
     border: 0;
-    border-top: 1px solid var(--app-divider);
-    border-radius: 0;
-    background: none;
+    border-radius: 12px;
+    background: transparent;
     color: var(--app-text);
-    text-align: left;
     cursor: pointer;
-    &:first-child {
-      border-top: 0;
-    }
-    .body {
-      display: grid;
-      flex: 1;
-      gap: 2px;
-      min-width: 0;
-    }
-    .date {
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .n {
       font-size: 15px;
       font-weight: 700;
+      line-height: 1.2;
     }
-    // 每個分組一個區塊：左側色條＋分組標籤在上、人員在下
-    .g {
-      display: block;
-      margin-top: 6px;
-      padding-left: 8px;
-      border-left: 3px solid var(--app-group-bar);
-      font-size: 14px;
-      line-height: 1.5;
-      .gl {
-        display: block;
-        color: var(--app-secondary);
-        font-size: 12px;
-        font-weight: 600;
-      }
-      .names {
-        display: flex;
-        flex-wrap: wrap;
-      }
-      .pn {
-        column-gap: 0;
-      }
-      // 行內排列時姓名加括號、人員間以頓號分隔：「Tom（蔡宗翰）、Fen（劉淑芬）」
-      .name-badge::before {
-        content: "（";
-      }
-      .name-badge::after {
-        content: "）";
-      }
-      .pn:not(:last-child)::after {
-        content: "、";
-        color: var(--app-secondary);
-      }
-      // 有姓名時頓號接在右括號後（同一段文字才能讓「）、」標點擠壓，不出現空隙）
-      .pn:not(:last-child):has(.name-badge)::after {
-        content: none;
-      }
-      .pn:not(:last-child) .name-badge::after {
-        content: "）、";
-      }
-    }
-    .g.unmapped {
-      border-left: 3px dashed var(--app-group-bar-muted);
+    .c {
+      min-width: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--app-background);
       color: var(--app-secondary);
-      font-size: 13px;
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 14px;
     }
-    .chev {
-      align-self: center;
-      color: var(--app-secondary);
+    &:focus-visible {
+      outline: 2px solid var(--app-primary);
+      outline-offset: 2px;
     }
   }
-  .m-row.dayoff,
-  .m-row.today,
-  .m-row.sel {
-    border-radius: 16px;
-    border-top-color: transparent;
-  }
-  .m-row.dayoff {
+  .mini.dayoff {
     background: var(--app-dayoff-bg);
   }
-  .m-row.today {
+  // 今天同時是放假日時以 tonal 底為準（同 015 桌機格）。
+  .mini.today {
     background: var(--app-tonal);
+    .c {
+      background: var(--app-surface);
+      color: var(--app-primary);
+    }
   }
-  .m-row.sel {
+  .mini.sel {
     box-shadow: inset 0 0 0 2px var(--app-primary);
   }
-  .m-row + .m-row.dayoff,
-  .m-row + .m-row.today,
-  .m-row.dayoff + .m-row,
-  .m-row.today + .m-row {
-    border-top-color: transparent;
+  .mini.blank {
+    visibility: hidden;
+    cursor: default;
+  }
+  .mini-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 8px;
+    color: var(--app-secondary);
+    font-size: 11px;
+    i {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 4px;
+      border-radius: 3px;
+      vertical-align: -1px;
+    }
+    .lg-today {
+      background: var(--app-tonal);
+    }
+    .lg-dayoff {
+      background: var(--app-dayoff-bg);
+    }
+    .lg-sel {
+      box-shadow: inset 0 0 0 2px var(--app-primary);
+    }
   }
 }
 

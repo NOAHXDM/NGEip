@@ -19,3 +19,4 @@ export {
   updateUserAdvancedProfile,
   updateUserProfile,
 } from "./duty-roster/http";
+export { notifyDutyOnCallDaily } from "./duty-notify/http";

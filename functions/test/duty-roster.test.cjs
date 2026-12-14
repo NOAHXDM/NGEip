@@ -35,11 +35,28 @@ test("序號日期：1899-12-30 為 0，含月初、月底、跨年", () => {
   assert.equal(month.serialToDate(0), null);
 });
 
-test("排程月份：一般日只同步當月，月底最後一天加下月，跨年 12/31", () => {
-  assert.deepEqual(month.scheduledMonths(Date.parse("2026-12-10T16:05:00Z")), { current: "2026-12", next: null });
-  assert.deepEqual(month.scheduledMonths(Date.parse("2026-11-29T16:05:00Z")), { current: "2026-11", next: "2026-12" });
-  assert.deepEqual(month.scheduledMonths(Date.parse("2026-12-30T16:05:00Z")), { current: "2026-12", next: "2027-01" });
-  assert.deepEqual(month.scheduledMonths(Date.parse("2027-01-31T16:05:00Z")), { current: "2027-02", next: null });
+test("排程月份：月底前 7 日（含最後一天）加同步下月，含 28／29／30 天月份與台北跨日（016）", () => {
+  const at = (taipei) => Date.parse(`${taipei}+08:00`);
+  const cases = [
+    ["2026-12-10T00:05:00", "2026-12", null],
+    ["2026-12-24T00:05:00", "2026-12", null],
+    ["2026-12-25T00:05:00", "2026-12", "2027-01"],
+    ["2026-12-31T00:05:00", "2026-12", "2027-01"],
+    ["2027-02-21T00:05:00", "2027-02", null],
+    ["2027-02-22T00:05:00", "2027-02", "2027-03"],
+    ["2028-02-22T00:05:00", "2028-02", null],
+    ["2028-02-23T00:05:00", "2028-02", "2028-03"],
+    ["2026-11-23T00:05:00", "2026-11", null],
+    ["2026-11-24T00:05:00", "2026-11", "2026-12"],
+    ["2027-01-01T00:05:00", "2027-01", null],
+  ];
+  for (const [time, current, next] of cases) assert.deepEqual(month.scheduledMonths(at(time)), { current, next }, time);
+  // 台北跨日：UTC 12/24 15:59 仍是台北 12/24 23:59；16:00 為台北 12/25。
+  assert.equal(month.scheduledMonths(Date.parse("2026-12-24T15:59:00Z")).next, null);
+  assert.equal(month.scheduledMonths(Date.parse("2026-12-24T16:00:00Z")).next, "2027-01");
+  assert.equal(month.isLastDayOfMonth("2028-02-29"), true);
+  assert.equal(month.isLastDayOfMonth("2027-02-28"), true);
+  assert.equal(month.isLastDayOfMonth("2028-02-28"), false);
 });
 
 test("手動同步月份：2020-01 至台北下個月", () => {

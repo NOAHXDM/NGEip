@@ -219,42 +219,50 @@
           </div>
         </div>
 
-        <!-- 手機：逐日清單 -->
-        <div class="m-list mobile-only">
-          @for (cell of listDays(); track cell.date) {
-            <button
-              type="button"
-              class="m-row"
-              [class.dayoff]="dayOf(cell.date)?.isDayOff === true"
-              [class.today]="cell.date === today()"
-              [class.sel]="cell.date === selectedDate()"
-              [attr.aria-pressed]="cell.date === selectedDate()"
-              [attr.aria-current]="cell.date === today() ? 'date' : null"
-              [attr.aria-label]="cellAriaLabel(cell)"
-              [attr.data-date]="cell.date"
-              (click)="selectListDate(cell)"
-            >
-              <span class="body">
-                <span class="date"
-                  ><span [class.off]="dayOf(cell.date)?.isDayOff === true">{{ shortDateLabel(cell.date) }}</span>
-                  @if (cell.date === today()) {
-                    <span class="today-tag">今天</span>
-                  }
-                </span>
-                @for (group of cellGroups(cell.date); track group.key) {
-                  <span class="g" [class.unmapped]="group.key === unmappedGroup"
-                    ><span class="gl">{{ group.key }}</span>
-                    <span class="names">
-                      @for (person of group.people; track $index) {
-                        <ng-container *ngTemplateOutlet="personName; context: { $implicit: person }" />
+        <!-- 手機：迷你月曆（016），當日詳情固定在下方 -->
+        <div class="mini-calendar mobile-only">
+          <div class="mini-head" aria-hidden="true">
+            @for (w of miniWeekHeaders; track w) {
+              <span>{{ w }}</span>
+            }
+          </div>
+          <div class="mini-grid" role="grid" [attr.aria-label]="monthTitle() + ' on-call'">
+            @for (week of miniWeeks(); track week[0].date) {
+              <div class="mini-row" role="row">
+                @for (cell of week; track cell.date) {
+                  @if (cell.inMonth) {
+                    <button
+                      type="button"
+                      class="mini"
+                      role="gridcell"
+                      [class.dayoff]="dayOf(cell.date)?.isDayOff === true"
+                      [class.today]="cell.date === today()"
+                      [class.sel]="cell.date === selectedDate()"
+                      [attr.aria-selected]="cell.date === selectedDate()"
+                      [attr.aria-current]="cell.date === today() ? 'date' : null"
+                      [attr.aria-label]="miniAriaLabel(cell)"
+                      [attr.data-date]="cell.date"
+                      [attr.tabindex]="cell.date === miniFocusDate() ? 0 : -1"
+                      (click)="selectMiniDate(cell)"
+                      (keydown)="onMiniKeydown($event, cell)"
+                    >
+                      <span class="n" [class.off]="dayOf(cell.date)?.isDayOff === true">{{ cell.day }}</span>
+                      @if (dayCount(cell.date); as count) {
+                        <span class="c" aria-hidden="true">{{ count }}</span>
                       }
-                    </span>
-                  </span>
+                    </button>
+                  } @else {
+                    <span class="mini blank" role="gridcell" aria-hidden="true"></span>
+                  }
                 }
-              </span>
-              <mat-icon class="chev" aria-hidden="true">chevron_right</mat-icon>
-            </button>
-          }
+              </div>
+            }
+          </div>
+          <div class="mini-legend" aria-hidden="true">
+            <span><i class="lg-today"></i>今天</span>
+            <span><i class="lg-dayoff"></i>放假日</span>
+            <span><i class="lg-sel"></i>選取中</span>
+          </div>
         </div>
 
         @if (detail(); as d) {
@@ -322,9 +330,6 @@
                 </p>
               }
             }
-            <button class="back-to-list mobile-only" type="button" (click)="backToList()">
-              <mat-icon aria-hidden="true">arrow_upward</mat-icon>回到日期清單
-            </button>
           </section>
         }
       }

@@ -142,7 +142,7 @@ describe('DutyMonthlyComponent /Duty', () => {
     fixture.detectChanges();
     expect(getMonth).toHaveBeenCalledWith('2027-01');
     expect(el.querySelector('.app-empty')!.textContent).toContain('2027 年 1 月尚未同步');
-    expect(el.querySelector('.app-empty')!.textContent).toContain('每月最後一天會自動同步下個月');
+    expect(el.querySelector('.app-empty')!.textContent).toContain('每月最後 7 天會自動同步下個月');
     expect(el.querySelector('.grid')).toBeNull();
 
     component.goToday();
@@ -287,31 +287,102 @@ describe('DutyMonthlyComponent /Duty', () => {
     expect(link.getAttribute('aria-label')).toBe('以 Telegram 聯繫 Kevin（郭凱文）');
   });
 
-  it('手機逐日清單與桌機共用分組與詳情', async () => {
-    const { el } = await render();
-    const rows = el.querySelectorAll('.m-list .m-row');
-    expect(rows.length).toBe(31);
-    expect(rows[10].getAttribute('aria-current')).toBe('date');
-    expect(rows[24].classList).toContain('dayoff');
-  });
+  describe('手機迷你月曆（016）', () => {
+    const minis = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLButtonElement>('.mini-grid button.mini'));
+    const mini = (el: HTMLElement, date: string) => el.querySelector<HTMLButtonElement>(`.mini-grid [data-date="${date}"]`)!;
+    const count = (el: HTMLElement, date: string) => mini(el, date).querySelector('.c')?.textContent?.trim() ?? null;
 
-  it('手機點選日期：捲到當日詳情並移動焦點；「回到日期清單」回到該列', async () => {
-    const { el, fixture } = await render();
-    const scrolled: Element[] = [];
-    spyOn(Element.prototype, 'scrollIntoView').and.callFake(function (this: Element) {
-      scrolled.push(this);
+    it('7 欄週列（週一開頭），月份前後留白；已移除逐日清單與「回到日期清單」（AC-30）', async () => {
+      const { el } = await render();
+      expect(el.querySelector('.m-list')).toBeNull();
+      expect(el.querySelector('.back-to-list')).toBeNull();
+      const rows = el.querySelectorAll('.mini-grid [role="row"]');
+      expect(rows.length).toBe(5); // 2026-12-01 為週二
+      expect(rows[0].querySelectorAll('.mini.blank').length).toBe(1);
+      expect(rows[4].querySelectorAll('.mini.blank').length).toBe(3);
+      expect(minis(el).length).toBe(31);
+      expect(Array.from(el.querySelectorAll('.mini-head span')).map((s) => s.textContent)).toEqual(['一', '二', '三', '四', '五', '六', '日']);
+      expect(el.querySelector('.mini-grid')!.getAttribute('role')).toBe('grid');
+      expect(minis(el).every((b) => b.getAttribute('role') === 'gridcell')).toBeTrue();
     });
-    const row = el.querySelectorAll<HTMLButtonElement>('.m-list .m-row')[0];
-    row.click();
-    fixture.detectChanges();
-    await fixture.whenStable();
-    const detail = el.querySelector<HTMLElement>('section.detail')!;
-    expect(detail.getAttribute('aria-label')).toContain('12/1');
-    expect(scrolled).toEqual([detail]);
-    expect(document.activeElement).toBe(detail);
 
-    el.querySelector<HTMLButtonElement>('.detail .back-to-list')!.click();
-    expect(scrolled[1]).toBe(row);
-    expect(document.activeElement).toBe(row);
+    it('人數以 uid／原文去重，0 人不顯示；aria-label 念日期、星期、今天、放假日與人數（AC-34）', async () => {
+      const { el } = await render();
+      expect(count(el, '2026-12-11')).toBe('6');
+      expect(count(el, '2026-12-12')).toBe('1');
+      expect(mini(el, '2026-12-11').getAttribute('aria-label')).toBe('12 月 11 日 星期五，今天，on-call 6 人');
+      expect(mini(el, '2026-12-25').getAttribute('aria-label')).toBe('12 月 25 日 星期五，放假日，on-call 1 人');
+      expect(mini(el, '2026-12-25').classList).toContain('dayoff');
+      expect(mini(el, '2026-12-25').querySelector('.n')!.classList).toContain('off');
+      expect(mini(el, '2026-12-11').classList).toContain('today');
+    });
+
+    it('篩選後人數只算該職能，0 人不顯示數字；詳情只列該職能並隱藏早中班（AC-32）', async () => {
+      const { el, fixture, component } = await render();
+      component.toggle('Backend Developer');
+      fixture.detectChanges();
+      expect(count(el, '2026-12-11')).toBe('1');
+      expect(count(el, '2026-12-12')).toBeNull();
+      expect(mini(el, '2026-12-12').getAttribute('aria-label')).toContain('on-call 0 人');
+      const headings = Array.from(el.querySelectorAll('.detail .shift-heading h3')).map((h) => h.textContent);
+      expect(headings).toEqual(['Backend Developer']);
+    });
+
+    it('預設選取今天，點選更新詳情與 aria-selected；切到下個月選取 1 日（AC-31、AC-33）', async () => {
+      const { el, fixture, component } = await render();
+      expect(mini(el, '2026-12-11').getAttribute('aria-selected')).toBe('true');
+      expect(mini(el, '2026-12-11').tabIndex).toBe(0);
+      expect(minis(el).filter((b) => b.tabIndex === 0).length).toBe(1);
+      mini(el, '2026-12-25').click();
+      fixture.detectChanges();
+      expect(mini(el, '2026-12-25').getAttribute('aria-selected')).toBe('true');
+      expect(mini(el, '2026-12-25').classList).toContain('sel');
+      expect(mini(el, '2026-12-11').getAttribute('aria-selected')).toBe('false');
+      const detail = el.querySelector('section.detail')!;
+      expect(detail.getAttribute('aria-label')).toContain('12/25');
+      expect(detail.getAttribute('aria-live')).toBe('polite');
+      expect(detail.querySelector('.dayoff-chip')).not.toBeNull();
+
+      component.shiftMonth(1);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(component.selectedDate()).toBe('2027-01-01');
+    });
+
+    it('方向鍵只移動焦點：左右一天、上下一週、Home／End 該週頭尾、邊界停在月初月底；Enter 選取（AC-34）', async () => {
+      const { el, fixture } = await render();
+      const press = async (date: string, key: string) => {
+        mini(el, date).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        fixture.detectChanges();
+        await fixture.whenStable();
+        return (document.activeElement as HTMLElement).getAttribute('data-date');
+      };
+      expect(await press('2026-12-11', 'ArrowRight')).toBe('2026-12-12');
+      expect(await press('2026-12-12', 'ArrowLeft')).toBe('2026-12-11');
+      expect(await press('2026-12-11', 'ArrowDown')).toBe('2026-12-18');
+      expect(await press('2026-12-18', 'ArrowUp')).toBe('2026-12-11');
+      expect(await press('2026-12-11', 'Home')).toBe('2026-12-07');
+      expect(await press('2026-12-07', 'End')).toBe('2026-12-13');
+      expect(await press('2026-12-02', 'ArrowUp')).toBe('2026-12-01');
+      expect(await press('2026-12-29', 'ArrowDown')).toBe('2026-12-31');
+      expect(await press('2026-12-01', 'Home')).toBe('2026-12-01');
+      // 只移動焦點，不改選取；roving tabindex 跟著焦點。
+      expect(mini(el, '2026-12-11').getAttribute('aria-selected')).toBe('true');
+      expect(mini(el, '2026-12-01').tabIndex).toBe(0);
+      expect(mini(el, '2026-12-11').tabIndex).toBe(-1);
+      // Enter／Space 由原生 button 觸發 click 選取。
+      mini(el, '2026-12-01').click();
+      fixture.detectChanges();
+      expect(mini(el, '2026-12-01').getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('桌機月曆不受影響：仍為 31 個 aria-pressed 格子（AC-35）', async () => {
+      const { el } = await render();
+      const cells = el.querySelectorAll('.grid button.cell');
+      expect(cells.length).toBe(31);
+      expect(cells[10].getAttribute('aria-pressed')).toBe('true');
+      expect(cells[10].hasAttribute('aria-selected')).toBeFalse();
+    });
   });
 });
