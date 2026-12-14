@@ -152,32 +152,21 @@
   <h2>二、Telegram 通知：月曆圖片＋說明文字</h2>
   <p class="sub">一則訊息＝一張圖片（sendPhoto）＋說明文字（caption）。系統只挑指定職能（初始為 Quality Assurance、Project Manager）的 on-call，但圖片只呈現「每天可以找誰」，不顯示職能名稱或區分。圖片寬 1200px，由 Cloud Functions 繪製；下方為縮放預覽，點聊天泡泡裡的圖可以開原尺寸。</p>
 
-  <h3>首次補試與重發有什麼不同？</h3>
-  <p class="sub">以下為流程示意。群組只看得到送達的班表，沒有額外的狀態訊息或操作按鈕。</p>
+  <h3>每天 09:00 的每日檢查</h3>
+  <p class="sub">首次通知、補送與更新都是同一個檢查：讓群組最後收到的名單與目前名單一致。以下為流程示意，群組只看得到送達的班表。</p>
   <div class="tg-row" style="gap:12px;align-items:stretch">
-    <div class="note" style="flex:1 1 220px;margin:0"><b>12/31 · 確定沒有送出</b><p>1 月班表已就緒，但 Telegram 拒收（或服務已啟動並記錄製圖或設定錯誤），當天重試仍失敗。群組尚未收到班表。</p></div>
-    <div class="note" style="flex:1 1 220px;margin:0"><b>1/1 · 來源暫時無法讀取</b><p>不傳昨天的班表，保留隔日補試資格。</p></div>
+    <div class="note" style="flex:1 1 220px;margin:0"><b>12/31 · 沒送成</b><p>來源未就緒、Telegram 拒收或製圖失敗，只記錄原因；當天排程重試仍失敗就等隔天。</p></div>
+    <div class="note" style="flex:1 1 220px;margin:0"><b>1/1 · 來源暫時無法讀取</b><p>不傳昨天的班表，隔天再檢查。</p></div>
     <div class="tg-chat" style="flex:1 1 260px"><div class="tg-top">1/2 · 首次送達，節錄圖片說明</div><div class="tg-bubble"><div class="tg-cap">2027 年 1 月 On-call 班表</div><div class="tg-meta">09:00</div></div></div>
     <div class="tg-chat" style="flex:1 1 260px"><div class="tg-top">1/11 · 名單異動，節錄圖片說明</div><div class="tg-bubble"><div class="tg-cap">【更新】2027 年 1 月 On-call 班表
 異動：1/15</div><div class="tg-meta">09:00</div></div></div>
   </div>
-  <h3>月底兩個月份都需要發送</h3>
-  <p class="sub">以下是執行順序示意。群組只收到成功送達的月曆，不顯示排程狀態。</p>
-  <div class="tg-row" style="gap:12px;align-items:stretch">
-    <div class="note" style="flex:1 1 220px;margin:0"><b>1/31 09:00</b><p>同一次執行內先送 2 月首次通知，再做 1 月最後一次補試；任一失敗都不影響另一個。</p></div>
-    <div class="note" style="flex:1 1 220px;margin:0"><b>1/31 · 排程重試</b><p>只重做上次沒完成的部分；已送達的班表不重送，已發過的月份只在名單仍有異動時送更新。</p></div>
-    <div class="note" style="flex:1 1 220px;margin:0"><b>2/1 · 期限已過</b><p>不再傳送 1 月班表。2 月若已取得補試資格，仍可照常補試。</p></div>
-  </div>
-  <p class="sub" style="margin-top:10px">遇到其他同步時最多等 160 秒。原定首次尚無補試資格且等滿仍無法同步，才按未就緒處理。</p>
-  <h3>送達不明時，先核對群組</h3>
-  <div class="note">
-    <b>12/31 首次投遞逾時，1/1 早上 08:00 核對</b>
+  <div class="note" style="margin-top:12px">
     <ul>
-      <li>確認已收到：保留這份班表，不重送。</li>
-      <li>確認首則未收到：解除暫停，09:00 重新同步成功後送首次通知，不加「更新」。若未收到的是更新，則下次檢查仍有異動才重發。</li>
-      <li>仍無法確認：暫停該月投遞。月份結束後只記錄核對結果。</li>
+      <li>管理員手動同步只更新 EIP 班表，異動在下一次 09:00 發送。</li>
+      <li>月底同一次執行先處理下月首次通知，再檢查當月異動；任一失敗都不影響另一個。月份結束後不再發送該月。</li>
+      <li>Telegram 回應逾時時視為沒送成並重試；少數情況群組可能收到兩則相同的班表。</li>
     </ul>
-    <p>核對當下不發訊息。重複核對或核對舊通知，不會覆蓋後來的結果。</p>
   </div>
 
   <h3>首次發送（2026/12/31 09:00，2027 年 1 月）</h3>
@@ -186,10 +175,10 @@
     <div class="tg-full"><img id="tgFull1" alt="首次發送圖片原尺寸預覽"><p class="sub">圖片原尺寸預覽（1200px 寬，縮放顯示）。</p></div>
   </div>
 
-  <h3>重發（2027/1/11 09:00，1/15 有異動）</h3>
+  <h3>更新通知（2027/1/11 09:00，1/15 有異動）</h3>
   <div class="tg-row">
     <div class="tg-chat"><div class="tg-top">通知群組</div><div class="tg-bubble"><img id="tgImg2" alt="2027 年 1 月 On-call 班表更新圖片"><div class="tg-cap" id="tgCap2"></div><div class="tg-meta">09:00</div></div></div>
-    <div class="tg-full"><img id="tgFull2" alt="重發圖片原尺寸預覽"><p class="sub">重發一樣是整月圖片：今天以前的日子淡化，異動日以琥珀色外框與「異動」標籤標示。</p></div>
+    <div class="tg-full"><img id="tgFull2" alt="更新通知圖片原尺寸預覽"><p class="sub">更新通知一樣是整月圖片：今天以前的日子淡化，異動日以琥珀色外框與「異動」標籤標示。</p></div>
   </div>
 
   <h3>同一天有七人值班</h3>
@@ -226,7 +215,7 @@
     </div>
     <div class="note" style="max-width:440px;margin:0">
       <b>仍有人無法辨識職能時，群組不會收到訊息</b>
-      <p>原定首次未就緒，事後不補發。若已取得補試資格（資料就緒但確定未送出），則保留至隔日，最晚到通知月底。若先前已發送，保留原通知，等後續同步可判斷時再比較。</p>
+      <p>視為未就緒，隔天 09:00 再檢查，最晚到通知月底。若先前已發送，保留原通知，等後續同步可判斷時再比較。</p>
       <p style="margin-top:8px">這是操作說明，群組不會看到原因或未列入人數。</p>
     </div>
   </div>
@@ -239,7 +228,7 @@
       <li>每人兩行：暱稱（24px 粗體）與姓名（17px 次要色）；沒有暱稱時只有姓名一行。每格最多 6 人，超過時最後一位改成「另 N 位」；過長以「…」截斷。兩者都要在說明文字列出當日全員，放不下則展開圖中名單。手機全螢幕看圖時，人名約 8pt 以上，可以再放大。</li>
       <li>某天沒有人員時，格內顯示「—」。整月皆空且職能均可辨識時，月曆上方顯示「目前班表未列出 on-call 人員」。</li>
       <li>頁尾只有「同步於 YYYY/MM/DD HH:mm」。無法辨識職能而未列入的人數只記在系統紀錄，不出現在群組訊息。</li>
-      <li>說明文字為純文字（不使用 Markdown／HTML 格式），包含標題、異動日期（僅重發）與必要的完整名單；不含職能、內部連結或給管理員的提醒。</li>
+      <li>說明文字為純文字（不使用 Markdown／HTML 格式），包含標題、異動日期（僅更新通知）與必要的完整名單；不含職能、內部連結或給管理員的提醒。</li>
       <li>暱稱中的符號（例如 <code>_</code>、<code>*</code>、<code>&lt;</code>）依原文顯示在圖片中。</li>
     </ul>
   </div>
