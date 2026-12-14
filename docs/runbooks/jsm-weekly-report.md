@@ -3,7 +3,7 @@ title: "JSM 週報手動部署與操作"
 type: runbook
 id: "013"
 status: active
-updated: 2026-09-09
+updated: 2026-12-15
 ---
 
 # JSM 週報手動部署與操作
@@ -209,6 +209,8 @@ resource.labels.service_name="<RUN_SERVICE>"
 severity>=ERROR
 jsonPayload.component="jsm-weekly-report"
 ```
+
+`<RUN_SERVICE>` 只填短名稱（例如 `sendjsmweeklyreport`），不可填 `projects/.../services/...` 完整路徑，否則永遠不會比對到。
 
 另設 Scheduler job 失敗告警，涵蓋 OIDC、Function 尚未啟動及執行逾時：
 
