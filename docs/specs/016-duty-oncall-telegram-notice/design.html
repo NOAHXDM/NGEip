@@ -155,7 +155,7 @@
   <h3>每天 09:00 的每日檢查</h3>
   <p class="sub">首次通知、補送與更新都是同一個檢查：讓群組最後收到的名單與目前名單一致。以下為流程示意，群組只看得到送達的班表。</p>
   <div class="tg-row" style="gap:12px;align-items:stretch">
-    <div class="note" style="flex:1 1 220px;margin:0"><b>12/31 · 沒送成</b><p>來源未就緒、Telegram 拒收或製圖失敗，只記錄原因；當天排程重試仍失敗就等隔天。</p></div>
+    <div class="note" style="flex:1 1 220px;margin:0"><b>12/31 · 沒送成</b><p>來源未就緒、Telegram 拒收或製圖失敗，只記錄原因，不在當天重試，隔天再試。</p></div>
     <div class="note" style="flex:1 1 220px;margin:0"><b>1/1 · 來源暫時無法讀取</b><p>不傳昨天的班表，隔天再檢查。</p></div>
     <div class="tg-chat" style="flex:1 1 260px"><div class="tg-top">1/2 · 首次送達，節錄圖片說明</div><div class="tg-bubble"><div class="tg-cap">2027 年 1 月 On-call 班表</div><div class="tg-meta">09:00</div></div></div>
     <div class="tg-chat" style="flex:1 1 260px"><div class="tg-top">1/11 · 名單異動，節錄圖片說明</div><div class="tg-bubble"><div class="tg-cap">【更新】2027 年 1 月 On-call 班表
@@ -165,7 +165,7 @@
     <ul>
       <li>管理員手動同步只更新 EIP 班表，異動在下一次 09:00 發送。</li>
       <li>月底同一次執行先處理下月首次通知，再檢查當月異動；任一失敗都不影響另一個。月份結束後不再發送該月。</li>
-      <li>Telegram 回應逾時時視為沒送成並重試；少數情況群組可能收到兩則相同的班表。</li>
+      <li>Telegram 回應逾時時視為沒送成，隔天再送；少數情況群組可能收到兩則相同的班表。</li>
     </ul>
   </div>
 

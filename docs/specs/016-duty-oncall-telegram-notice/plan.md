@@ -14,7 +14,7 @@ related:
 
 # 下月 On-call 班表 Telegram 通知與手機月班表精簡實作計畫
 
-**版本**：v10
+**版本**：v10.1
 
 需求見 [spec.md](spec.md)，設計稿見同目錄 `design.html`。本計畫沿用 [015 實作計畫](../015-monthly-duty-roster/plan.md) 的 `runMonthlySync`、月級鎖與 `dutyRosterDays` 資料，不另寫同步邏輯。
 
@@ -25,12 +25,14 @@ related:
 | 條件 | 動作 |
 | --- | --- |
 | 通知月份已結束，或尚未到首次通知日（下月只在月底當天檢查） | 不做事 |
-| 未就緒（同步失敗、缺日、空名單且有未辨識人員） | 記錄原因，今天不發；明天自然再試 |
+| 未就緒（同步失敗或忙碌、缺日、空名單且有未辨識人員） | 記錄原因，今天不發；明天自然再試 |
 | 沒有 `sentAt` | 送首次通知 |
 | 有 `sentAt`，今天起的指紋與 `sentDays` 不同 | 送更新通知 |
 | 其他 | 不做事 |
 
-只有 `notifyDutyOnCallDaily` 一個寫入者，沒有 Firestore trigger、租約、`runId` 或待查旗標。送達成功才寫 `sentDays`；送達不明視為失敗並重試（at-least-once），接受極少數重複訊息。
+只有 `notifyDutyOnCallDaily` 一個寫入者，沒有 Firestore trigger、租約、`runId` 或待查旗標。送達成功才寫 `sentDays`；送達不明視為失敗、隔天再送（at-least-once），接受極少數重複訊息。
+
+**沒有當天重試**：任何失敗都等隔天 09:00。月底沒送成的下月，隔天已成為當月且沒有 `sentAt`，依對帳表自動以首次格式補送，不需要額外機制；業務確認隔月初補送可以接受。因此函式不拋錯、不設 `retryCount`，也不會有兩次執行重疊的問題。
 
 ## 架構總覽
 
@@ -64,7 +66,7 @@ notifyDutyOnCallDaily（新增，09:00）
 | `service.ts` | `reconcile(deps, month, today)`：同步 → 讀日文件 → `decide` → 繪圖 → 發送 → 寫結果；時鐘、同步、Firestore、繪圖與 Telegram 用戶端都以依賴注入傳入 |
 | `http.ts` | 排程 adapter |
 
-Telegram 用戶端：把 `functions/src/jsm-weekly-report/delivery.ts` 的 `TelegramClient` 移到 `functions/src/shared/telegram.ts`，新增 `sendPhoto(png, caption)`。JSM 週報改為引用新位置，行為不變。本功能不區分「確定未送出」與「不確定」，任何失敗都只記錄錯誤代碼並重試。
+Telegram 用戶端：把 `functions/src/jsm-weekly-report/delivery.ts` 的 `TelegramClient` 移到 `functions/src/shared/telegram.ts`，新增 `sendPhoto(png, caption)`。JSM 週報改為引用新位置，行為不變。本功能不區分「確定未送出」與「不確定」，任何失敗都只記錄錯誤代碼。
 
 ### 選取規則（`select.ts`）
 
@@ -127,11 +129,10 @@ Telegram 用戶端：把 `functions/src/jsm-weekly-report/delivery.ts` 的 `Tele
 
 1. 依對帳表判斷月份是否在有效期間（下月只在月底當天、當月到月底為止）；不在就跳過。
 2. 呼叫 `runMonthlySync(deps, month, SCHEDULE_ACTOR, month === current ? "current" : "next")`，只接受 synced。
-   - `SYNC_IN_PROGRESS`：記錄 `SYNC_BUSY`，標記為可重試。
-   - 來源錯誤或 skipped：記錄 `notReady` 與原因，不重試（明天再檢查），不讀舊班表。
+   - `SYNC_IN_PROGRESS`（記 `SYNC_BUSY`）、來源錯誤或 skipped：記錄 `notReady` 與原因，明天再檢查，不讀舊班表。
 3. 讀取該月日文件，缺日記 `INCOMPLETE_MONTH`；整月名單為空且 `unlistedCount > 0` 記 `UNRESOLVED_EMPTY`。兩者皆視為未就緒，保留既有 `sentDays`。
 4. `decide` 結果為 `noChange` 時只寫 `lastAttempt` 後結束；為 `initial` 或 `update` 時繪圖與產生說明文字。
-5. 呼叫一次 `sendPhoto`，逾時 45 秒。成功即寫入送達紀錄；任何失敗寫 `failed` 與錯誤代碼，標記為可重試。錯誤代碼區分 `TELEGRAM_REJECTED`（4xx）、`TELEGRAM_TIMEOUT`（逾時，可能已送達）、`TELEGRAM_SERVER`（5xx 或無法判讀）、`RENDER_FAILED`、`LAYOUT_LIMIT`、`TELEGRAM_CONFIG`，供事後判讀重複訊息是否來自逾時。
+5. 呼叫一次 `sendPhoto`，逾時 45 秒。成功即寫入送達紀錄；任何失敗寫 `failed` 與錯誤代碼，明天再檢查。錯誤代碼區分 `TELEGRAM_REJECTED`（4xx）、`TELEGRAM_TIMEOUT`（逾時，可能已送達）、`TELEGRAM_SERVER`（5xx 或無法判讀）、`RENDER_FAILED`、`LAYOUT_LIMIT`、`TELEGRAM_CONFIG`，供事後判讀重複訊息是否來自逾時。
 
 ## Trigger adapter（`http.ts`）
 
@@ -146,15 +147,13 @@ onSchedule({
   secrets: [telegramToken, telegramChatId],
   timeoutSeconds: 540,      // 月底兩個月份：各同步 120 秒＋繪圖發送約 60 秒，另留餘裕
   memory: "1GiB",           // resvg 繪圖與兩套 CJK 字型
-  retryCount: 2,
-  minBackoffSeconds: 300,   // 讓進行中的手動同步（最長 150 秒）先結束
+  // 不設 retryCount：任何失敗都等隔天 09:00
 }, handler)
 ```
 
-- 以排程事件時間決定台北工作日；跨日的舊事件不補跑。
+- 以執行當下的台北日期為工作日。
 - 月底先處理下月，再處理當月；各月份獨立捕捉錯誤。
-- 全部處理完後，若有標記為可重試的月份就拋錯，讓排程重試。重試時重新對帳，已送達且無異動的月份自然不送；重試耗盡則等隔天 09:00。
-- 不加程式端的執行鎖。Firebase CLI 部署 2nd gen 排程函式時，會依 `timeoutSeconds` 自動設定 Cloud Scheduler 的 attemptDeadline（上限 1,800 秒，已核對 firebase-tools 15.35 的 `cloudscheduler.js`），每次重新部署都會套用，不會被改回預設值。因此重試一定在前一次執行逾時後才發生，兩次執行不會重疊。部署後只需確認 attemptDeadline 為 540 秒。
+- handler 捕捉所有錯誤後正常結束，不拋錯，所以不會觸發排程重試；不需要執行鎖。
 - `DUTY_NOTIFY_ENABLED=false` 時只寫 log，不同步、不發送、不寫 `dutyNotifyState`。
 
 ## 設定與密鑰
@@ -177,7 +176,6 @@ onSchedule({
 
 - 每日 09:00：當月一次來源同步（月底再加下月），讀 1–2 份通知狀態文件與最多 31 份日文件；`lastAttempt` 每月份每天寫一次。
 - 無異動時不繪圖、不呼叫 Telegram。
-- 失敗重試每天最多再兩輪，各重做一次同步與讀取。
 - 與 v9 相比，移除 Firestore trigger 後，手動同步不再產生任何通知相關讀寫。
 
 ## 手機版 /Duty：迷你月曆（前端）
@@ -210,10 +208,11 @@ onSchedule({
   - `shared/telegram`：`sendPhoto` multipart 欄位、錯誤代碼；JSM 週報既有測試全部通過（重構回歸）。
 - 整合測試（Firestore Emulator＋假的 Telegram 用戶端＋可控時鐘）：
   - 首次：月底 synced 才發送；來源未建立、來源錯誤、缺日、空名單有未辨識人員時不發送，隔天就緒後以首次格式送出（AC-05–06、AC-23）。
-  - 同步忙碌：`SYNC_IN_PROGRESS` 拋錯觸發重試，重試時同步成功則送出（AC-07）。
-  - 失敗與重試：Telegram 拒收、逾時、5xx、繪圖失敗都寫 `failed` 並拋錯；重試成功只送一次；已送達的月份在重試時不重送（AC-08–09、AC-27–28）。
+  - 同步忙碌：`SYNC_IN_PROGRESS` 記 `SYNC_BUSY`、不拋錯，隔天同步成功則送出（AC-07）。
+  - 失敗：Telegram 拒收、逾時、5xx、繪圖失敗都寫 `failed`，handler 不拋錯；隔天再送（尚未送達首次通知者用首次格式），已送達且無異動的月份不重送（AC-08–09、AC-27）。
+  - 月底未就緒 → 1 日補送：12/31 下月未就緒，1/1 09:00 以當月身分、首次格式送出整月班表。
   - 更新：手動同步不觸發發送，下一次 09:00 才送；內容不變不送；連續同步只送一次；A → B → A；月份結束後不送（AC-10–17）。
-  - 月底兩個月份：一方失敗不影響另一方，重試只送未完成的月份（AC-28）。
+  - 月底兩個月份：一方失敗不影響另一方，隔天只補送未完成的月份（AC-28）。
   - `DUTY_NOTIFY_ENABLED=false`：只寫 log，不呼叫同步與 Telegram，也不改 `dutyNotifyState`；改為 `true` 後隔天送出當月首次通知（AC-29）。
   - Rules：前端讀寫 `dutyNotifyState` 一律拒絕。
 - 前端先改寫 `duty-monthly.component.spec.ts` 中依賴 `.m-list .m-row` 與 `.back-to-list` 的測試，保留詳情和職能篩選斷言。Angular 單元／元件測試涵蓋迷你月曆週列切分與前後空格、人數依篩選計算且 0 人不顯示、預設選取今天／1 日、點選更新詳情、篩選不含 Infrastructure 時隱藏早中班、方向鍵與 Home／End 移動及邊界、`aria-selected` 與 `aria-label`、`.back-to-list` 已移除、桌機版不受影響。
@@ -221,5 +220,5 @@ onSchedule({
 
 ## 部署
 
-- 實作時新增 `docs/runbooks/duty-oncall-telegram.md`，內容包括：確認 bot 已在群組、把既有 Secret 綁到新函式、`DUTY_NOTIFY_ENABLED=false` 先部署、核對 09:00 log 後再開啟（開啟後下一次 09:00 會送出當月首次通知，開啟前先確認群組預期收到）、錯誤代碼對照、確認 Scheduler attemptDeadline 為 540 秒、IAM 核對、重試耗盡時的判讀方式。
+- 實作時新增 `docs/runbooks/duty-oncall-telegram.md`，內容包括：確認 bot 已在群組、把既有 Secret 綁到新函式、`DUTY_NOTIFY_ENABLED=false` 先部署、核對 09:00 log 後再開啟（開啟後下一次 09:00 會送出當月首次通知，開啟前先確認群組預期收到）、錯誤代碼對照、IAM 核對。
 - 部署順序：先部署修改後的 `syncMonthlyDutyDaily`（月底前 7 日預同步），再部署 `notifyDutyOnCallDaily`；前端精簡版可以獨立部署。開關開啟後的下一次 09:00 即會送出當月首次通知，開啟前先確認時機。
