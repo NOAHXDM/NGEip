@@ -3,7 +3,7 @@ title: 值班 On-call Telegram 通知部署與操作
 type: runbook
 id: "016"
 status: active
-updated: 2026-12-14
+updated: 2026-12-15
 related:
   - functions/src/duty-notify/
   - functions/src/shared/telegram.ts
@@ -29,7 +29,12 @@ related:
    ```
 
    Firebase 部署時也會嘗試綁定，部署者需有 Secret 的 IAM 管理權限。
-3. 在 `functions/.env.<projectId>`（gitignored）確認 `DUTY_NOTIFY_ENABLED=false`；需要調整指定職能時設定 `DUTY_NOTIFY_JOB_TITLES=Quality Assurance,Project Manager`（逗號分隔、trim 後完全比對）。
+3. 在 `functions/.env.<projectId>`（gitignored）寫入下列兩行（逗號分隔、trim 後完全比對）。`DUTY_NOTIFY_JOB_TITLES` 即使用預設值也要寫，否則部署時 CLI 會停下來詢問並自行附加到檔尾；檔案最後一行須有換行，否則附加內容會接在前一行後面，讓 `DUTY_NOTIFY_ENABLED` 讀到錯誤值：
+
+   ```text
+   DUTY_NOTIFY_ENABLED=false
+   DUTY_NOTIFY_JOB_TITLES=Quality Assurance,Project Manager
+   ```
 
 ## 共用 Secret 的影響
 
@@ -55,7 +60,11 @@ firebase deploy --config firebase.prod.json --only functions:notifyDutyOnCallDai
 
 - 部署包含 `functions/assets/fonts/`（`firebase.prod.json` 的 functions `ignore` 不得排除 `assets`）。
 - Cloud Scheduler job `firebase-schedule-notifyDutyOnCallDaily-asia-east1` 為每天 09:00（Asia/Taipei），以 `duty-roster-sync@` OIDC 呼叫。
-- 隔天 09:00 的 log 有「值班通知未啟用」，表示排程與執行帳號正常。
+- 不必等隔天：停用狀態下可手動執行 job（不會發送），log 出現「值班通知未啟用」且 HTTP 200，表示排程、OIDC 與執行帳號正常：
+
+  ```bash
+  gcloud scheduler jobs run firebase-schedule-notifyDutyOnCallDaily-asia-east1 --location asia-east1 --project <projectId>
+  ```
 
 ## 開啟通知
 
@@ -116,7 +125,7 @@ resource.labels.location="asia-east1"
 severity>=ERROR
 ```
 
-依 Logs Explorer 中實際紀錄核對 `service_name` 與 filter。`notReady` 也記 ERROR：月底下月來源尚未建立時會收到告警，屬預期提醒。
+`service_name` 是 Cloud Run 服務的短名稱（`notifydutyoncalldaily`），不是 `projects/.../services/...` 完整路徑；寫成完整路徑的 filter 永遠不會比對到。依 Logs Explorer 中實際紀錄核對。`notReady` 也記 ERROR：月底下月來源尚未建立時會收到告警，屬預期提醒。
 
 ## IAM 核對
 
