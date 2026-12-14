@@ -88,7 +88,7 @@ Telegram 用戶端：把 `functions/src/jsm-weekly-report/delivery.ts` 的 `Tele
 
 ### 指紋與異動判定（`fingerprint.ts`）
 
-- 每日指紋為 SHA-256，輸入為依穩定順序排列的完整顯示文字陣列 `[{main, sub}]` 的正規化 JSON。先依 UID 去重，再依主行與副行排序，保留同名不同人的筆數。使用截斷前文字，涵蓋說明文字補列的人員。UID、職稱、假日、同步時間及未列入人數不參與雜湊。
+- 每日指紋為 SHA-256，輸入為依穩定順序排列的完整顯示文字陣列 `[{main, sub}]` 的正規化 JSON。名單人員必有 UID（未對應者已計入 `unlistedCount`，不列入），因此一律以 UID 去重、不退回以顯示文字去重；再依主行與副行排序，保留同名不同人的筆數。使用截斷前文字，涵蓋說明文字補列的人員。UID、職稱、假日、同步時間及未列入人數不參與雜湊。
 - 比較台北今天起至該月底的每日指紋與 `sentDays`。A → B → A 時，只要群組最後收到的是 B，就送出恢復 A 的更新。日文件缺漏時視為未就緒，不得推斷該日無人。
 
 ## Firestore 資料模型
@@ -221,5 +221,5 @@ onSchedule({
 
 ## 部署
 
-- 實作時新增 `docs/runbooks/duty-oncall-telegram.md`，內容包括：確認 bot 已在群組、把既有 Secret 綁到新函式、`DUTY_NOTIFY_ENABLED=false` 先部署、核對 09:00 log 後再開啟、錯誤代碼對照、Scheduler attemptDeadline 與 IAM 核對、重試耗盡時的判讀方式。
+- 實作時新增 `docs/runbooks/duty-oncall-telegram.md`，內容包括：確認 bot 已在群組、把既有 Secret 綁到新函式、`DUTY_NOTIFY_ENABLED=false` 先部署、核對 09:00 log 後再開啟（開啟後下一次 09:00 會送出當月首次通知，開啟前先確認群組預期收到）、錯誤代碼對照、Scheduler attemptDeadline 與 IAM 核對、重試耗盡時的判讀方式。
 - 部署順序：先部署修改後的 `syncMonthlyDutyDaily`（月底前 7 日預同步），再部署 `notifyDutyOnCallDaily`；前端精簡版可以獨立部署。開關開啟後的下一次 09:00 即會送出當月首次通知，開啟前先確認時機。
