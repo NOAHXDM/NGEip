@@ -73,7 +73,7 @@ Telegram 用戶端：把 `functions/src/jsm-weekly-report/delivery.ts` 的 `Tele
 - 以字型量測行寬。超過 6 人時畫前 5 人與「另 N 位」，名稱超寬時加「…」。將受影響日期去重、排序，在 caption 逐日列出全員完整顯示名。先保留標題與所有異動日期，合計超過 1,024 字元時移除全部補充行，改在圖內展開對應格、長名換行，依最高格重算週高。異動日期過多時標題區另起行。
 
 - 重發：標題上方加「【更新】」、標題右側列出異動日期；`date < today` 的格子不透明度 0.35；異動日描 4px 琥珀色外框並加「異動」標籤。
-- 字型：以 Noto Sans TC Regular／Bold（SIL OFL 授權）放在 `functions/assets/fonts/`，部署時一起上傳。`new Resvg(svg, { font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "Noto Sans TC" } })`，不依賴執行環境的系統字型。
+- 字型：以 Noto Sans TC Regular／Bold（SIL OFL 授權）放在 `functions/assets/fonts/`，部署時一起上傳，並附 OFL 授權檔；實作時確認部署包大小與冷啟動時間。`new Resvg(svg, { font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "Noto Sans TC" } })`，不依賴執行環境的系統字型。
 - 套件：只新增 `@resvg/resvg-js`（預先編譯的原生模組，支援 Cloud Functions 的 linux x64）。不用 Puppeteer 或 Chromium，避免數百 MB 的部署包與冷啟動成本，也符合「外部套件維持最少」。
 - PNG 送出前檢查實際大小與尺寸（10 MB、寬高合計 10,000、長寬比 20 以內）。展開後仍超限時停止送出，記錄 `LAYOUT_LIMIT` 告警，不送殘缺名單。
 
@@ -240,7 +240,7 @@ onDocumentWritten({ document: "dutySyncState/{month}", region: "asia-east1", ser
 ## 測試策略
 
 - 單元測試（`functions/test/duty-notify/`）：
-  - `scheduledMonths`：12/24 沒有下月、12/25 有、2/22（28 天）有、閏年 2/23 有、閏年 2/22 沒有。
+  - `scheduledMonths`：12/24 沒有下月、12/25 有、2/22（28 天）有、閏年 2/23 有、閏年 2/22 沒有；同步更新 `functions/test/duty-roster.test.cjs` 中依賴「只在最後一天預同步」的既有斷言。
   - `select`：職能篩選、合併為不分職能的名單並排序、同一人多個事件去重、`NoticeDay` 不含 `jobTitle`、未對應與未設定職能計數。
   - `layout`：週列切分（1 日落在週日、月份跨 6 週）、6 人上限與「另 N 位」、文字寬度估算與截斷、整月無人時的版面。
   - `image`：XML escape（`&`、`<`、`"`）、重發淡化與異動標示、整月無人的提示、SVG 中不出現任何職能名稱；以固定輸入產生 SVG snapshot。
@@ -259,6 +259,7 @@ onDocumentWritten({ document: "dutySyncState/{month}", region: "asia-east1", ser
   - 併發：兩次首次競爭、排程與手動同時比較、舊圖晚登記、投遞中多次修改、A → B → A、跨月任一工作失敗與整批重試。驗證次數、最新名單與終態（AC-31–38）。
   - 重發：手動同步觸發後立即重發、內容不變不發、連續觸發只發一次、排程同步不經 trigger 發送、沒有首次就不重發、月份結束後不重發。
   - 發送交易：確定失敗後回復並可重試、逾時進入 `unknown` 且不重送、租約過期的 `sending` 轉為 `unknown`、`runId` 換手時放棄寫入。
+  - `DUTY_NOTIFY_ENABLED=false`：只寫 log，不呼叫 Telegram，也不改 `dutyNotifyState`。
   - Rules：前端讀寫 `dutyNotifyState` 一律拒絕。
 - 前端先改寫 `duty-monthly.component.spec.ts` 中依賴 `.m-list .m-row` 與 `.back-to-list` 的測試，保留詳情和職能篩選斷言。Angular 單元／元件測試涵蓋迷你月曆週列切分與前後空格、人數依篩選計算且 0 人不顯示、預設選取今天／1 日、點選更新詳情、篩選不含 Infrastructure 時隱藏早中班、方向鍵與 Home／End 移動及邊界、`aria-selected` 與 `aria-label`、`.back-to-list` 已移除、桌機版不受影響。
 - 手動驗收：核對部署 IAM 並確認未授權身分不能呼叫排程與事件入口。在隔離測試專案使用虛構名單、專用測試 bot 與群組，綁定該專案獨立 Secret，以相同參數名稱驗證首次及重發。不得變更正式 JSM Secret 或寫入正式通知狀態；驗收截圖附在 PR。
