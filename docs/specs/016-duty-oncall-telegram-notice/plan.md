@@ -60,7 +60,7 @@ notifyDutyOnCallDaily（新增，09:00）
 | `rasterize.ts` | SVG → PNG（`@resvg/resvg-js`，載入隨函式部署的字型） |
 | `caption.ts` | 純函式：說明文字，標題、異動日期及必要的完整名單（≤ 1,024 字元） |
 | `fingerprint.ts` | 純函式：每天內容的正規化 JSON → SHA-256；比對 `sentDays`，找出異動日期 |
-| `decide.ts` | 純函式：`decide(today, month, state, days)` → `skip`／`notReady`／`initial`／`update`／`noChange`，對應上方對帳表 |
+| `decide.ts` | 純函式：`decide(today, month, state, days)` → `skip`／`notReady`／`initial`／`update`／`noChange`，對應上方對帳表；台北日期、月底與下月判斷重用 `duty-roster/month.ts` 的 `taipeiDate`／`taipeiMonth`／`daysOfMonth`／`addMonths`，不另寫日期邏輯 |
 | `service.ts` | `reconcile(deps, month, today)`：同步 → 讀日文件 → `decide` → 繪圖 → 發送 → 寫結果；時鐘、同步、Firestore、繪圖與 Telegram 用戶端都以依賴注入傳入 |
 | `http.ts` | 排程 adapter |
 
@@ -82,7 +82,7 @@ Telegram 用戶端：把 `functions/src/jsm-weekly-report/delivery.ts` 的 `Tele
 - 整月名單為空時先套用就緒檢查。可發送時各格畫「—」，月曆上方置中顯示「目前班表未列出 on-call 人員」。
 - 以字型量測行寬。超過 6 人時畫前 5 人與「另 N 位」，名稱超寬時加「…」。將受影響日期去重、排序，在 caption 逐日列出全員完整顯示名。先保留標題與所有異動日期，合計超過 1,024 字元時移除全部補充行，改在圖內展開對應格、長名換行，依最高格重算週高。異動日期過多時標題區另起行。
 - 首次與更新通知都畫整月，`date < today` 的格子不透明度 0.35。更新通知標題上方加「【更新】」、標題右側列出異動日期；異動日描 4px 琥珀色外框並加「異動」標籤。
-- 字型：以 Noto Sans TC Regular／Bold（SIL OFL 授權）放在 `functions/assets/fonts/`，部署時一起上傳，並附 OFL 授權檔；實作時確認部署包大小與冷啟動時間。`new Resvg(svg, { font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "Noto Sans TC" } })`，不依賴執行環境的系統字型。
+- 字型：以 Noto Sans TC Regular／Bold（SIL OFL 授權）放在 `functions/assets/fonts/`，部署時一起上傳，並附 OFL 授權檔；實作時確認部署包大小與冷啟動時間。`new Resvg(svg, { font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "Noto Sans TC" } })`，不依賴執行環境的系統字型。`loadSystemFonts: false` 時字型路徑錯誤只會畫出缺字而不報錯，因此繪圖前先確認字型檔存在且可讀，否則記 `RENDER_FAILED`；部署時確認 functions 的 ignore 設定不排除 `assets/fonts/`。
 - 套件：只新增 `@resvg/resvg-js`（預先編譯的原生模組，支援 Cloud Functions 的 linux x64）。不用 Puppeteer 或 Chromium，避免數百 MB 的部署包與冷啟動成本，也符合「外部套件維持最少」。
 - PNG 送出前檢查實際大小與尺寸（10 MB、寬高合計 10,000、長寬比 20 以內）。展開後仍超限時不送出，記錄 `LAYOUT_LIMIT`，不送殘缺名單。
 
@@ -131,7 +131,7 @@ Telegram 用戶端：把 `functions/src/jsm-weekly-report/delivery.ts` 的 `Tele
    - 來源錯誤或 skipped：記錄 `notReady` 與原因，不重試（明天再檢查），不讀舊班表。
 3. 讀取該月日文件，缺日記 `INCOMPLETE_MONTH`；整月名單為空且 `unlistedCount > 0` 記 `UNRESOLVED_EMPTY`。兩者皆視為未就緒，保留既有 `sentDays`。
 4. `decide` 結果為 `noChange` 時只寫 `lastAttempt` 後結束；為 `initial` 或 `update` 時繪圖與產生說明文字。
-5. 呼叫一次 `sendPhoto`，逾時 45 秒。成功即寫入送達紀錄；任何失敗（Telegram 拒收、逾時、5xx、`RENDER_FAILED`、`LAYOUT_LIMIT`、`TELEGRAM_CONFIG`）寫 `failed` 與錯誤代碼，標記為可重試。
+5. 呼叫一次 `sendPhoto`，逾時 45 秒。成功即寫入送達紀錄；任何失敗寫 `failed` 與錯誤代碼，標記為可重試。錯誤代碼區分 `TELEGRAM_REJECTED`（4xx）、`TELEGRAM_TIMEOUT`（逾時，可能已送達）、`TELEGRAM_SERVER`（5xx 或無法判讀）、`RENDER_FAILED`、`LAYOUT_LIMIT`、`TELEGRAM_CONFIG`，供事後判讀重複訊息是否來自逾時。
 
 ## Trigger adapter（`http.ts`）
 
@@ -188,8 +188,8 @@ onSchedule({
   - 每格：日期數字（放假日紅字）＋人數徽章。人數重用桌機格子既有的篩選結果，計算符合目前篩選的 on-call 人員（同一天以 `uid`／原文去重）；0 人時不顯示徽章。
   - 狀態樣式沿用既有 token：放假日 `--app-dayoff-bg`、今天 `--app-tonal`、選取中 2px 主色內框。
   - 當日詳情固定顯示在月曆下方，沿用現有手機詳情的 template 與人員 chip；移除 `.back-to-list` 與 `backToList()`。
-  - 套用職能篩選且不含 Infrastructure 時，詳情隱藏早班與中班；只改手機模板，桌機差異另案追蹤。
-- 選取：沿用現有 `selectedDate` signal。開啟當月時預設今天，切換到其他月份時預設 1 日（若現況不同，以此為準）。
+  - 套用職能篩選且不含 Infrastructure 時，詳情隱藏早班與中班：沿用 `duty-view.ts` 的 `dayDetail` 既有行為（有篩選時只留有命中的班別），桌機與手機一致，不需修改。
+- 選取：沿用現有 `selectedDate` signal。開啟當月時預設今天，切換到其他月份時預設 1 日（與現有 `shiftMonth` 行為相同，不需修改）。
 - 無障礙：
   - 月曆為 `role="grid"`、每週一列 `role="row"`、日期為 `role="gridcell"` 的按鈕，以 `aria-selected` 取代目前的 `aria-pressed`。
   - roving tabindex：只有焦點所在的日期 `tabindex="0"`。左右鍵移動一天、上下鍵移動一週、Home／End 移到該週頭尾，超出月份範圍時停在月初或月底；方向鍵只移動焦點，Enter／Space 或點選才選取並更新詳情，避免 `aria-live` 每移動一格就朗讀。
@@ -199,13 +199,13 @@ onSchedule({
 ## 測試策略
 
 - 單元測試（`functions/test/duty-notify/`）：
-  - `scheduledMonths`：12/24 沒有下月、12/25 有、2/22（28 天）有、閏年 2/23 有、閏年 2/22 沒有、11/24（30 天）有、11/23 沒有；同步更新 `functions/test/duty-roster.test.cjs` 中依賴「只在最後一天預同步」的既有斷言。
+  - `scheduledMonths`：12/24 沒有下月、12/25 有、2/22（28 天）有、閏年 2/23 有、閏年 2/22 沒有、11/24（30 天）有、11/23 沒有、台北跨日邊界（UTC 12/24 15:59 沒有、16:00 有）；同步更新 `functions/test/duty-roster.test.cjs` 中依賴「只在最後一天預同步」的既有斷言。
   - `decide`：以表格測試涵蓋對帳表每一列——下月在月底前一天跳過、月底當天首次、當月無 `sentAt` 送首次（補試與開關開啟）、有差異送更新、無差異不送、只差過去日期不送、A → B → A、月份結束後跳過、未就緒保留 `sentDays`。
   - `select`：職能篩選、合併為不分職能的名單並排序、同一人多個事件去重、`NoticeDay` 不含 `jobTitle`、未對應與未設定職能計數。
   - `layout`：週列切分（1 日落在週日、月份跨 6 週）、6 人上限與「另 N 位」、文字寬度估算與截斷、整月無人時的版面。
   - `image`：XML escape（`&`、`<`、`"`）、過去日期淡化與異動標示、整月無人的提示、SVG 中不出現任何職能名稱；以固定輸入產生 SVG snapshot。
-  - `rasterize`：以中英混合內容繪出 PNG，檢查 PNG 標頭、寬度 1200，字型檔可以讀取。
-  - `caption`：首次與更新格式；不含職能、網址或未列入提醒。驗證長名、多日補列、字數邊界、展開後超限記錄 `LAYOUT_LIMIT`。
+  - `rasterize`：以中英混合內容繪出 PNG，檢查 PNG 標頭、寬度 1200，字型檔可以讀取；字型檔缺漏時拋出 `RENDER_FAILED`，不輸出缺字圖片。
+  - `caption`：首次與更新格式；不含職能、網址或未列入提醒。驗證長名、多日補列、字數邊界、展開後超限記錄 `LAYOUT_LIMIT`；暱稱含 `<`、`&`、`@`、網址、換行與控制字元時正確清除或阻擋。
   - `fingerprint`：同一 UID 同日多筆只算一筆、不同 UID 同名保留兩筆（與 `select` 去重結果一致）；只比對今天以後、名單改變才算異動（職稱改成非指定職能的人員消失算異動；`unlistedCount` 單獨變動不算）。
   - `shared/telegram`：`sendPhoto` multipart 欄位、錯誤代碼；JSM 週報既有測試全部通過（重構回歸）。
 - 整合測試（Firestore Emulator＋假的 Telegram 用戶端＋可控時鐘）：
