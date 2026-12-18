@@ -120,11 +120,8 @@ export class AttendanceStatsComponent {
             AttendanceStatsComponent.CURRENT_QUICK_PICK_OPTION &&
             !options.includes(this.quickPickOption))
         ) {
-          this.quickPickOption =
-            AttendanceStatsComponent.CURRENT_QUICK_PICK_OPTION;
-          this.clientPreferencesService.setPreference(
-            'statQuickPickOption',
-            this.quickPickOption,
+          this.quickPickChanged(
+            AttendanceStatsComponent.CURRENT_QUICK_PICK_OPTION,
           );
         }
       }),
