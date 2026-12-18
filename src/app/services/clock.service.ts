@@ -36,6 +36,11 @@ export class ClockService {
     map(() => new Date()),
   );
 
+  select<T extends string | number | boolean>(project: (now: Date) => T): Observable<T>;
+  select<T>(
+    project: (now: Date) => T,
+    isSame: (previous: T, current: T) => boolean,
+  ): Observable<T>;
   select<T>(
     project: (now: Date) => T,
     isSame: (previous: T, current: T) => boolean = Object.is,

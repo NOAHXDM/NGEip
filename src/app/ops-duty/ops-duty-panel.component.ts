@@ -158,13 +158,16 @@ export class OpsDutyPanelComponent implements OnInit {
   }
 
   async refresh(): Promise<void> {
+    const requestedDay = this.todayId();
+    const isStale = () => requestedDay !== this.todayId();
     this.loading.set(true);
     this.readError.set(false);
     try {
       const [result, users] = await Promise.all([
-        this.dutyService.getDay(this.todayId()),
+        this.dutyService.getDay(requestedDay),
         firstValueFrom(this.userService.list$).catch(() => [] as User[]),
       ]);
+      if (isStale()) return;
       this.day.set(result.day);
       this.syncState.set(result.state);
       this.telegramByUid.set(
@@ -175,11 +178,12 @@ export class OpsDutyPanelComponent implements OnInit {
         ),
       );
     } catch {
+      if (isStale()) return;
       this.day.set(null);
       this.syncState.set(null);
       this.readError.set(true);
     } finally {
-      this.loading.set(false);
+      if (!isStale()) this.loading.set(false);
     }
   }
 

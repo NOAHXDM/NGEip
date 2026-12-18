@@ -207,4 +207,25 @@ describe('OpsDutyPanelComponent 跨過台北午夜', () => {
 
     expect(sync).toHaveBeenCalledOnceWith('2026-12');
   });
+
+  it('前一天的讀取較晚回來時丟棄結果，不覆寫新一天的班表', async () => {
+    let resolveLateDay!: (value: { day: DutyDay | null; state: DutySyncState | null }) => void;
+    const newDay = dutyDay({ id: '2026-12-01' });
+    const getDay = jasmine.createSpy('getDay').and.callFake((dayId: string) =>
+      dayId === '2026-11-30'
+        ? new Promise((resolve) => (resolveLateDay = resolve))
+        : Promise.resolve({ day: newDay, state: syncedState() }),
+    );
+    const { component, fixture } = create({ getDay, now: taipei('2026-11-30T23:59:50') });
+    fixture.detectChanges();
+
+    TestBed.inject(ManualClock).set(taipei('2026-12-01T00:00:10'));
+    await fixture.whenStable();
+    resolveLateDay({ day: dutyDay({ id: '2026-11-30' }), state: syncedState() });
+    await new Promise((settled) => setTimeout(settled));
+
+    expect(component.day()).toBe(newDay);
+    expect(component.loading()).toBeFalse();
+    expect(component.readError()).toBeFalse();
+  });
 });
