@@ -2,7 +2,7 @@
 title: 出勤申請與審核
 type: feature
 status: shipped
-updated: 2026-12-12
+updated: 2026-12-19
 related:
   - src/app/attendance/
   - src/app/utils/attendance-permission.ts
@@ -27,6 +27,14 @@ related:
 - 已核准／已拒絕的申請不提供編輯入口，須先退回待審再編輯。這同時保證特休餘額正確：退回待審會退還原時數，重新核准再依新時數扣除。Rules 層的 admin 權限不受狀態限制，但畫面一律走「退回待審 → 編輯 → 重新核准」。
 - 附件邊界比內容更窄：僅申請人本人（pending）與管理員可管理附件，代理人為唯讀。
 - AnnualLeave 從 pending 核准時會扣除申請人的剩餘特休時數，從 approved 退回 pending 時會補回；這項餘額異動必須與同一筆 attendance status transition 原子提交，並由 Firestore Rules 驗證。
+
+## 申請紀錄期間篩選
+
+- 快選期間為「今天」、「本週」（週一起算）、「本月」、「上個月」，以使用者當地日期計算；頁面停留跨日或跨月時自動改查新的期間。
+- 「自訂日期範圍…」只在系統設定勾選「時間篩選範圍」（`systemConfig/license.timeFilterRange`）後出現，未勾選時選單與篩選面板皆不提供。
+- 自訂範圍可選任何起訖日期，不限前後月數；只要求起訖都有值，且開始日不晚於結束日（以日為單位比較）。查詢列出與該期間重疊的所有申請。
+- 自訂範圍不保留到下次進入頁面，重新進入時回到「今天」。
+- 期間限制僅在畫面層，Firestore Rules 不限制查詢期間；選取很長的期間會讀回並監聽期間內所有重疊的申請，讀取量隨之增加。
 
 ## 相關規格
 
