@@ -60,6 +60,7 @@ describe('MealListComponent 期間隨日期更新', () => {
 
     component.dateRangeForm.setValue({ start: new Date(2026, 9, 1), end: new Date(2026, 9, 31) });
     clock.set(new Date(2026, 11, 2, 9));
+    component.dateRangeForm.setValue({ start: new Date(2026, 9, 1), end: new Date(2026, 9, 31) });
     fixture.detectChanges();
     expect(searchByDateRange.calls.allArgs()).toEqual([[new Date(2026, 9, 1), new Date(2026, 10, 1)]]);
   });

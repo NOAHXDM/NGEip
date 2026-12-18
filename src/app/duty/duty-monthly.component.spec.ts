@@ -405,4 +405,14 @@ describe('DutyMonthlyComponent 跨過台北午夜', () => {
     expect(el.querySelector('.grid .cell.today')!.getAttribute('aria-label')).toContain('12 月 12 日');
     expect(getMonth).toHaveBeenCalledTimes(1);
   });
+
+  it('計時器在 Angular zone 外觸發時，畫面仍由變更偵測排程自動更新', async () => {
+    const { el, fixture } = await render();
+    fixture.autoDetectChanges();
+
+    jasmine.clock().tick(CLOCK_TICK_MS);
+    await fixture.whenStable();
+
+    expect(el.querySelector('.grid .cell.today')!.getAttribute('aria-label')).toContain('12 月 12 日');
+  });
 });

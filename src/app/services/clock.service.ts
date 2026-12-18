@@ -8,6 +8,7 @@ import {
   map,
   merge,
   Observable,
+  share,
   startWith,
 } from 'rxjs';
 
@@ -26,7 +27,11 @@ export class ClockService {
     filter(() => this.document.visibilityState === 'visible'),
   );
 
-  readonly now$: Observable<Date> = merge(this.ticksOutsideAngular$, this.becameVisible$).pipe(
+  private readonly sharedTriggers$ = merge(this.ticksOutsideAngular$, this.becameVisible$).pipe(
+    share(),
+  );
+
+  readonly now$: Observable<Date> = this.sharedTriggers$.pipe(
     startWith(null),
     map(() => new Date()),
   );
