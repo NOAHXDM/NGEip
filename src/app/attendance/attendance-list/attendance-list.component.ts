@@ -24,7 +24,7 @@ import {
   take,
 } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { add, sub, format, startOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subMonths } from 'date-fns';
+import { format, startOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subMonths } from 'date-fns';
 
 import {
   AttendanceLog,
@@ -109,8 +109,6 @@ export class AttendanceListComponent implements OnInit {
   _attendanceList?: MatTableDataSource<any>;
   attendanceList$?: Observable<MatTableDataSource<any>>;
   logsSearchOption: string;
-  minDate: Date = sub(new Date(), { months: 2 });
-  maxDate: Date = add(new Date(), { months: 2 });
   dateRangeForm = new FormGroup({
     start: new FormControl<Date | null>(null),
     end: new FormControl<Date | null>(null),
@@ -606,8 +604,6 @@ export class AttendanceListComponent implements OnInit {
             callouts: [...this.filterCalloutSet],
             sort: this.sortOrder,
             allowCustom: license.timeFilterRange,
-            min: this.minDate,
-            max: this.maxDate,
           },
           width: '560px',
           maxWidth: 'calc(100vw - 32px)',
