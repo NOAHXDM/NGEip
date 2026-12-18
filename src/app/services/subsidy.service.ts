@@ -18,6 +18,8 @@ import {
 import { combineLatest, from, map, Observable, of, switchMap } from 'rxjs';
 import { AttachmentService } from './attachment.service';
 import { AttachmentMetadata } from '../attachments/attachment.models';
+import { ClockService } from './clock.service';
+import { isSameRange, monthOf } from '../utils/date-range';
 
 export interface SelectOption {
   text: string;
@@ -70,6 +72,7 @@ export function hasOutstandingLaptopInstallments(
 export class SubsidyService {
   readonly firestore: Firestore = inject(Firestore);
   private readonly attachmentService = inject(AttachmentService);
+  private readonly clock = inject(ClockService);
 
   // 補助類型顯示名稱對應
   private readonly typeNameMap: Record<SubsidyType, string> = {
@@ -278,14 +281,16 @@ export class SubsidyService {
     ) as Observable<SubsidyApplication[]>;
   }
 
-  /**
-   * 取得當月所有申請
-   */
-  getCurrentMonthApplications(): Observable<SubsidyApplication[]> {
-    const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const startOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-    return this.searchByTypeAndDate(null, startOfMonth, startOfNextMonth);
+  getCurrentMonthApplications(
+    type: SubsidyType | null = null,
+  ): Observable<SubsidyApplication[]> {
+    return this.clock
+      .select(monthOf, isSameRange)
+      .pipe(
+        switchMap(({ start, endExclusive }) =>
+          this.searchByTypeAndDate(type, start, endExclusive),
+        ),
+      );
   }
 
   recordInstallment(

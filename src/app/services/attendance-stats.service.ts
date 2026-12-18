@@ -8,15 +8,8 @@ import {
   Timestamp,
   docData,
 } from '@angular/fire/firestore';
-import {
-  format,
-  eachMonthOfInterval,
-  parse,
-  startOfMonth,
-  addMonths,
-  subMonths,
-} from 'date-fns';
-import { combineLatest, concatMap, from, map } from 'rxjs';
+import { format, eachMonthOfInterval, parse, startOfDay, subMonths } from 'date-fns';
+import { combineLatest, concatMap, from, map, Observable, of } from 'rxjs';
 
 import {
   AttendanceLog,
@@ -25,6 +18,8 @@ import {
 } from './attendance.service';
 import { UserService } from './user.service';
 import { SystemConfigService } from './system-config.service';
+import { ClockService } from './clock.service';
+import { isSameInstant, monthOf } from '../utils/date-range';
 
 @Injectable({
   providedIn: 'root',
@@ -33,6 +28,7 @@ export class AttendanceStatsService {
   readonly firestore: Firestore = inject(Firestore);
   readonly systemConfigService = inject(SystemConfigService);
   private readonly injector = inject(EnvironmentInjector);
+  private readonly clock = inject(ClockService);
 
   constructor(
     private attendanceService: AttendanceService,
@@ -52,19 +48,22 @@ export class AttendanceStatsService {
   }
 
   getAttendanceStatsTemporary() {
-    return this.calcuateAttendanceStatsMonthly().pipe(
+    return this.calculateMonthly(
+      this.attendanceService.currentMonth$,
+      this.clock.select(startOfDay, isSameInstant),
+    ).pipe(
       map((data) => new AttendanceStatsModel(data))
     );
   }
 
   getAttendanceStatsTemporaryForMonth(yearMonth: string) {
-    return this.calcuateAttendanceStatsMonthly(yearMonth).pipe(
+    return this.calculateSettledMonth(yearMonth).pipe(
       map((data) => new AttendanceStatsModel(data))
     );
   }
 
   updateAttendanceStatsMonthly(yearMonth: string) {
-    return this.calcuateAttendanceStatsMonthly(yearMonth).pipe(
+    return this.calculateSettledMonth(yearMonth).pipe(
       concatMap((data) => {
         const statDocRef = doc(this.firestore, 'attendanceStats', yearMonth);
         return from(setDoc(statDocRef, data));
@@ -72,31 +71,36 @@ export class AttendanceStatsService {
     );
   }
 
-  getAllMonthsFromYear(year: number) {
+  getAllMonthsFromYear(year: number, today: Date) {
     const startDate = new Date(year, 0, 1);
-    const endDate = subMonths(new Date(), 1);
+    const endDate = subMonths(today, 1);
     return eachMonthOfInterval({
       start: startDate,
       end: endDate,
     }).map((date) => format(date, 'yyyy-MM'));
   }
 
-  private calcuateAttendanceStatsMonthly(yearMonth?: string) {
-    let attendanceLogsRef = this.attendanceService.getCurrentMonth;
-    let referenceDate = new Date();
-    if (yearMonth) {
-      const startDate = startOfMonth(parse(yearMonth, 'yyyy-MM', new Date()));
-      const endDate = startOfMonth(addMonths(startDate, 1));
-      attendanceLogsRef = this.attendanceService.search(startDate, endDate);
-      referenceDate = endDate;
-    }
+  private calculateSettledMonth(yearMonth: string) {
+    const { start, endExclusive } = monthOf(
+      parse(yearMonth, 'yyyy-MM', new Date()),
+    );
+    return this.calculateMonthly(
+      this.attendanceService.search(start, endExclusive),
+      of(endExclusive),
+    );
+  }
 
+  private calculateMonthly(
+    attendanceLogs$: Observable<unknown[]>,
+    exitWindowReference$: Observable<Date>,
+  ) {
     return combineLatest([
       this.userService.list$,
-      attendanceLogsRef,
+      attendanceLogs$,
       this.systemConfigService.license$,
+      exitWindowReference$,
     ]).pipe(
-      map(([users, attendances, license]) => {
+      map(([users, attendances, license, referenceDate]) => {
         const activeUsers = this.userService.filterUsersWithinExitWindow(
           users,
           referenceDate,

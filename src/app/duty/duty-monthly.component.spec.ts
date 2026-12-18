@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 
 import { User, UserService } from '../services/user.service';
+import { CLOCK_TICK_MS } from '../services/clock.service';
 import { DutyMonthlyComponent } from './duty-monthly.component';
 import { DutyMonthlyService } from './duty-monthly.service';
 import { DutyMonth } from './duty.models';
@@ -384,5 +385,34 @@ describe('DutyMonthlyComponent /Duty', () => {
       expect(cells[10].getAttribute('aria-pressed')).toBe('true');
       expect(cells[10].hasAttribute('aria-selected')).toBeFalse();
     });
+  });
+});
+
+describe('DutyMonthlyComponent 跨過台北午夜', () => {
+  beforeEach(() => {
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date('2026-12-11T15:59:30Z'));
+  });
+  afterEach(() => jasmine.clock().uninstall());
+
+  it('頁面開著跨日後，「今天」標示移到新的一天，不重新讀取月份', async () => {
+    const { el, fixture, getMonth } = await render();
+    expect(el.querySelector('.grid .cell.today')!.getAttribute('aria-label')).toContain('12 月 11 日');
+
+    jasmine.clock().tick(CLOCK_TICK_MS);
+    fixture.detectChanges();
+
+    expect(el.querySelector('.grid .cell.today')!.getAttribute('aria-label')).toContain('12 月 12 日');
+    expect(getMonth).toHaveBeenCalledTimes(1);
+  });
+
+  it('計時器在 Angular zone 外觸發時，畫面仍由變更偵測排程自動更新', async () => {
+    const { el, fixture } = await render();
+    fixture.autoDetectChanges();
+
+    jasmine.clock().tick(CLOCK_TICK_MS);
+    await fixture.whenStable();
+
+    expect(el.querySelector('.grid .cell.today')!.getAttribute('aria-label')).toContain('12 月 12 日');
   });
 });

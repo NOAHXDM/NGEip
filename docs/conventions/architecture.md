@@ -2,7 +2,7 @@
 title: 架構約束
 type: convention
 status: active
-updated: 2026-12-12
+updated: 2026-12-19
 related:
   - firestore.rules
   - storage.rules
@@ -52,6 +52,7 @@ related:
 - 前端以 Angular 21 儲存庫結構為準
 - 所有 Firebase 互動必須使用官方 Firebase JavaScript SDK
 - 任何新套件都必須以「無法由 Angular、原生 Web API 或既有依賴解決」為前提
+- 「今天／本週／本月」等相對日期不可在元件或服務建立時以 `new Date()` 固定；一律由 `ClockService.select()` 推導，區間未改變時不得重新查詢 Firestore。出勤、補助、餐費的區間採瀏覽器本地時區（`date-range.ts`），值班採 Asia/Taipei（`taipeiDate`）
 
 ## 遺留注意事項
 

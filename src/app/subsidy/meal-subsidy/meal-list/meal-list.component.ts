@@ -1,6 +1,7 @@
 import { MobileTableSortComponent } from '../../../shared/mobile-table-sort.component';
 import { AsyncPipe, DecimalPipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -15,7 +16,15 @@ import { MatInputModule } from '@angular/material/input';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { RouterLink } from '@angular/router';
-import { map, Observable } from 'rxjs';
+import {
+  combineLatest,
+  distinctUntilChanged,
+  map,
+  of,
+  shareReplay,
+  startWith,
+  switchMap,
+} from 'rxjs';
 
 import {
   DailyMealRecord,
@@ -24,7 +33,13 @@ import {
 import { UserService } from '../../../services/user.service';
 import { FirestoreTimestampPipe } from '../../../pipes/firestore-timestamp.pipe';
 import { MealDailyFormComponent } from '../meal-daily-form/meal-daily-form.component';
-import { MealPeriod, mealRange } from './meal-period';
+import { MealPeriod, MealRange, mealRange } from './meal-period';
+import { ClockService } from '../../../services/clock.service';
+import { isSameRange } from '../../../utils/date-range';
+
+function isSameMealRange(a: MealRange | null, b: MealRange | null): boolean {
+  return a === b || (!!a && !!b && isSameRange(a, b));
+}
 
 @Component({
   selector: 'app-meal-list',
@@ -56,6 +71,7 @@ export class MealListComponent {
   readonly userService = inject(UserService);
   readonly dialog = inject(MatDialog);
   readonly snackBar = inject(MatSnackBar);
+  private readonly clock = inject(ClockService);
 
   readonly isAdmin$ = this.userService.isAdmin$;
 
@@ -64,8 +80,7 @@ export class MealListComponent {
     { value: 'dailyTotal', label: '當日金額' },
   ];
 
-  period: MealPeriod = 'month';
-  rangeLabel = '';
+  readonly period = signal<MealPeriod>('month');
 
   // 日期範圍表單
   dateRangeForm = new FormGroup({
@@ -81,34 +96,31 @@ export class MealListComponent {
     'actions',
   ];
 
-  mealRecordsList$?: Observable<MatTableDataSource<DailyMealRecord>>;
+  readonly range$ = combineLatest([
+    toObservable(this.period),
+    this.dateRangeForm.valueChanges.pipe(
+      startWith(this.dateRangeForm.getRawValue()),
+    ),
+    this.clock.now$,
+  ]).pipe(
+    map(([period, { start, end }, now]) => mealRange(period, now, start, end)),
+    distinctUntilChanged(isSameMealRange),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
 
-  ngOnInit() {
-    // 預設載入當月餐點記錄
-    this.applyPeriod();
-  }
+  readonly mealRecordsList$ = this.range$.pipe(
+    switchMap((range) =>
+      range
+        ? this.mealService
+            .searchByDateRange(range.start, range.endExclusive)
+            .pipe(map((data) => this.transformToDataSource(data)))
+        : of(null),
+    ),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
 
   onPeriodChange(period: MealPeriod) {
-    this.period = period;
-    this.applyPeriod();
-  }
-
-  onDateRangeChange() {
-    if (this.period === 'custom') this.applyPeriod();
-  }
-
-  /** 依目前期間查詢；自訂區間未選完整時不送出查詢。 */
-  private applyPeriod() {
-    const { start, end } = this.dateRangeForm.getRawValue();
-    const range = mealRange(this.period, new Date(), start, end);
-    this.rangeLabel = range?.label ?? '';
-    if (!range) {
-      this.mealRecordsList$ = undefined;
-      return;
-    }
-    this.mealRecordsList$ = this.mealService
-      .searchByDateRange(range.start, range.endExclusive)
-      .pipe(map((data) => this.transformToDataSource(data)));
+    this.period.set(period);
   }
 
   totalOf(records: readonly DailyMealRecord[]): number {

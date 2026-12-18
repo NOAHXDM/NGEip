@@ -7,6 +7,7 @@ import { dutyDay, syncedState } from '../duty/testing/duty-fixtures';
 import { DutyDay, DutySyncState } from '../duty/duty.models';
 import { User, UserService } from '../services/user.service';
 import { OpsDutyPanelComponent } from './ops-duty-panel.component';
+import { ManualClock, provideManualClock } from '../services/testing/manual-clock';
 
 interface Setup {
   day?: DutyDay | null;
@@ -15,6 +16,7 @@ interface Setup {
   users?: Partial<User>[];
   getDay?: jasmine.Spy;
   sync?: jasmine.Spy;
+  now?: Date;
 }
 
 function create(setup: Setup = {}) {
@@ -22,6 +24,7 @@ function create(setup: Setup = {}) {
   const sync = setup.sync ?? jasmine.createSpy('sync').and.resolveTo({ added: 31, updated: 0, unmappedNicknames: [], warnings: [] });
   TestBed.configureTestingModule({
     providers: [
+      setup.now ? provideManualClock(setup.now) : [],
       provideRouter([]),
       { provide: DutyMonthlyService, useValue: { getDay, sync } },
       { provide: UserService, useValue: { list$: of(setup.users ?? []), isAdmin$: of(!!setup.admin) } },
@@ -43,8 +46,8 @@ async function render(setup: Setup = {}) {
 describe('OpsDutyPanelComponent 改讀同步資料', () => {
   it('以台北今天讀取日文件與月狀態（一次性），不再抓試算表', async () => {
     const { getDay, component } = await render({ day: dutyDay(), state: syncedState() });
-    expect(getDay).toHaveBeenCalledOnceWith(component.todayId);
-    expect(component.todayId).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(getDay).toHaveBeenCalledOnceWith(component.todayId());
+    expect(component.todayId()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it('有資料：早／中／On-call 依序渲染，chip 顯示暱稱＋姓名 badge，讀屏念「暱稱（姓名）」', async () => {
@@ -100,7 +103,7 @@ describe('OpsDutyPanelComponent 改讀同步資料', () => {
   it('管理員按同步：同步當月，成功後重讀', async () => {
     const { component, sync, getDay } = await render({ admin: true });
     await component.syncMonth();
-    expect(sync).toHaveBeenCalledOnceWith(component.todayId.slice(0, 7));
+    expect(sync).toHaveBeenCalledOnceWith(component.todayId().slice(0, 7));
     expect(getDay).toHaveBeenCalledTimes(2);
   });
 
@@ -168,7 +171,7 @@ describe('OpsDutyPanelComponent 收合行為與摘要', () => {
 
   it('頁首日期以台北時區精簡顯示', () => {
     const { component } = create({ getDay: jasmine.createSpy('getDay').and.returnValue(new Promise(() => {})) });
-    expect(component.shortDate).toMatch(/^\d{1,2}\/\d{1,2}（週[一二三四五六日]）$/);
+    expect(component.shortDate()).toMatch(/^\d{1,2}\/\d{1,2}（週[一二三四五六日]）$/);
   });
 
   it('非管理員未同步時摘要提示聯繫管理員', async () => {
@@ -177,5 +180,52 @@ describe('OpsDutyPanelComponent 收合行為與摘要', () => {
     await ctx.fixture.whenStable();
     expect(ctx.component.summaryStatus()).toBe('尚未同步，請聯繫管理員同步');
     expect(ctx.component.loading()).toBeFalse();
+  });
+});
+
+describe('OpsDutyPanelComponent 跨過台北午夜', () => {
+  const taipei = (iso: string) => new Date(`${iso}+08:00`);
+
+  it('同一天內不重讀；跨過台北午夜改讀新的一天，頁首日期一起更新', async () => {
+    const { getDay, component } = await render({ now: taipei('2026-11-30T23:50:00') });
+    const clock = TestBed.inject(ManualClock);
+
+    clock.set(taipei('2026-11-30T23:59:00'));
+    clock.set(taipei('2026-12-01T00:01:00'));
+    await Promise.resolve();
+
+    expect(getDay.calls.allArgs()).toEqual([['2026-11-30'], ['2026-12-01']]);
+    expect(component.dateLabel()).toContain('12月1日');
+    expect(component.shortDate()).toMatch(/^12\/1（/);
+  });
+
+  it('跨月後「同步本月」同步新的月份', async () => {
+    const { sync, component } = await render({ admin: true, now: taipei('2026-11-30T23:50:00') });
+    TestBed.inject(ManualClock).set(taipei('2026-12-01T00:01:00'));
+
+    await component.syncMonth();
+
+    expect(sync).toHaveBeenCalledOnceWith('2026-12');
+  });
+
+  it('前一天的讀取較晚回來時丟棄結果，不覆寫新一天的班表', async () => {
+    let resolveLateDay!: (value: { day: DutyDay | null; state: DutySyncState | null }) => void;
+    const newDay = dutyDay({ id: '2026-12-01' });
+    const getDay = jasmine.createSpy('getDay').and.callFake((dayId: string) =>
+      dayId === '2026-11-30'
+        ? new Promise((resolve) => (resolveLateDay = resolve))
+        : Promise.resolve({ day: newDay, state: syncedState() }),
+    );
+    const { component, fixture } = create({ getDay, now: taipei('2026-11-30T23:59:50') });
+    fixture.detectChanges();
+
+    TestBed.inject(ManualClock).set(taipei('2026-12-01T00:00:10'));
+    await fixture.whenStable();
+    resolveLateDay({ day: dutyDay({ id: '2026-11-30' }), state: syncedState() });
+    await new Promise((settled) => setTimeout(settled));
+
+    expect(component.day()).toBe(newDay);
+    expect(component.loading()).toBeFalse();
+    expect(component.readError()).toBeFalse();
   });
 });

@@ -5,7 +5,7 @@
       ><mat-select
         [value]="quickPickOption"
         (selectionChange)="quickPickChanged($event.value)"
-        ><mat-option value="CURRENT">本期 · {{ currentMonth }}</mat-option>
+        ><mat-option value="CURRENT">本期 · {{ currentMonth() }}</mat-option>
         @for (period of quickPickOptions$ | async; track period) {
           <mat-option [value]="period">{{ period }}</mat-option>
         }

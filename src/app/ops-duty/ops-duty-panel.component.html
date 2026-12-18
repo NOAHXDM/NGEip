@@ -9,7 +9,7 @@
     >
     <div class="header-text">
       <h2 class="panel-title">今日值班</h2>
-      <p class="panel-date">{{ dateLabel }}</p>
+      <p class="panel-date">{{ dateLabel() }}</p>
     </div>
     <button
       #closeButton
@@ -37,7 +37,7 @@
       >
       <span class="summary-title"
         ><strong>今日值班</strong
-        ><span class="date-chip">{{ shortDate }}</span></span
+        ><span class="date-chip">{{ shortDate() }}</span></span
       >
       <span class="summary-chevron" aria-hidden="true"
         ><mat-icon>{{
