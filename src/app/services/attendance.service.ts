@@ -16,14 +16,22 @@ import {
   serverTimestamp,
   where,
 } from '@angular/fire/firestore';
-import { startOfWeek, addDays, startOfDay } from 'date-fns';
-import { from, map, Observable, of, shareReplay } from 'rxjs';
+import { from, map, Observable, of, shareReplay, switchMap } from 'rxjs';
 
 import { User } from './user.service';
 import { canApproveAttendance } from '../utils/attendance-permission';
 import { TimezoneService } from './timezone.service';
 import { AttachmentService } from './attachment.service';
 import { AttachmentMetadata } from '../attachments/attachment.models';
+import { ClockService } from './clock.service';
+import {
+  DateRange,
+  dayOf,
+  isSameRange,
+  monthOf,
+  previousMonthOf,
+  weekOf,
+} from '../utils/date-range';
 
 @Injectable({
   providedIn: 'root',
@@ -32,6 +40,7 @@ export class AttendanceService {
   readonly firestore: Firestore = inject(Firestore);
   readonly timezoneService = inject(TimezoneService);
   private readonly attachmentService = inject(AttachmentService);
+  private readonly clock = inject(ClockService);
   readonly typeList = Object.keys(AttendanceType)
     .filter((key) => isNaN(Number(key)))
     .map((key) => {
@@ -48,10 +57,10 @@ export class AttendanceService {
         value: ReasonPriority[key as keyof typeof ReasonPriority],
       } as SelectOption;
     });
-  readonly getCurrentDay = this._getCurrentDay().pipe(shareReplay(1));
-  readonly getCurrentWeek = this._getCurrentWeek().pipe(shareReplay(1));
-  readonly getCurrentMonth = this._getCurrentMonth().pipe(shareReplay(1));
-  readonly getPreviousMonth = this._getPreviousMonth().pipe(shareReplay(1));
+  readonly currentDay$ = this.searchWithin(dayOf);
+  readonly currentWeek$ = this.searchWithin(weekOf);
+  readonly currentMonth$ = this.searchWithin(monthOf);
+  readonly previousMonth$ = this.searchWithin(previousMonthOf);
 
   create(formValue: any, actionBy: string, files: readonly File[] = []) {
     const data = {
@@ -212,36 +221,11 @@ export class AttendanceService {
     );
   }
 
-  private _getCurrentDay() {
-    const today = new Date();
-    const dayStart = startOfDay(today);
-    const dayEnd = startOfDay(addDays(today, 1));
-    return this.search(dayStart, dayEnd);
-  }
-
-  private _getCurrentWeek() {
-    const today = new Date();
-    const weekStart = startOfWeek(today, { weekStartsOn: 1 });
-    const weekEnd = startOfDay(addDays(weekStart, 7));
-    return this.search(weekStart, weekEnd);
-  }
-
-  private _getCurrentMonth() {
-    const startOfMonth = new Date();
-    startOfMonth.setDate(1);
-    startOfMonth.setHours(0, 0, 0, 0);
-    const startOfNextMonth = new Date(startOfMonth);
-    startOfNextMonth.setMonth(startOfMonth.getMonth() + 1);
-    return this.search(startOfMonth, startOfNextMonth);
-  }
-
-  private _getPreviousMonth() {
-    const startOfMonth = new Date();
-    startOfMonth.setDate(1);
-    startOfMonth.setHours(0, 0, 0, 0);
-    const startOfPreviousMonth = new Date(startOfMonth);
-    startOfPreviousMonth.setMonth(startOfMonth.getMonth() - 1);
-    return this.search(startOfPreviousMonth, startOfMonth);
+  private searchWithin(rangeOf: (now: Date) => DateRange) {
+    return this.clock.select(rangeOf, isSameRange).pipe(
+      switchMap(({ start, endExclusive }) => this.search(start, endExclusive)),
+      shareReplay({ bufferSize: 1, refCount: true }),
+    );
   }
 
   getTimeFilter(startDateTime: Date, endDateTime: Date) {

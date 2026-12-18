@@ -15,11 +15,12 @@
   </div>
 </header>
 
+@let range = range$ | async;
 <section class="meal-workspace" aria-label="每日餐費清單">
   <div class="period-bar">
     <mat-button-toggle-group
       class="period-toggle"
-      [value]="period"
+      [value]="period()"
       (change)="onPeriodChange($event.value)"
       hideSingleSelectionIndicator="false"
       aria-label="期間"
@@ -29,18 +30,18 @@
       <mat-button-toggle value="custom">自訂</mat-button-toggle>
     </mat-button-toggle-group>
 
-    @if (period === "custom") {
+    @if (period() === "custom") {
       <mat-form-field appearance="outline" class="custom-range" subscriptSizing="dynamic">
         <mat-label>日期範圍</mat-label>
         <mat-date-range-input [formGroup]="dateRangeForm" [rangePicker]="rangePicker">
-          <input matStartDate formControlName="start" placeholder="開始" (dateChange)="onDateRangeChange()" />
-          <input matEndDate formControlName="end" placeholder="結束" (dateChange)="onDateRangeChange()" />
+          <input matStartDate formControlName="start" placeholder="開始" />
+          <input matEndDate formControlName="end" placeholder="結束" />
         </mat-date-range-input>
         <mat-datepicker-toggle matIconSuffix [for]="rangePicker" />
         <mat-date-range-picker #rangePicker />
       </mat-form-field>
     }
-    <span class="range-label">{{ rangeLabel }}</span>
+    <span class="range-label">{{ range?.label }}</span>
 
     @if (mealRecordsList$ | async; as dataSource) {
       <span class="range-total" role="status"
@@ -49,7 +50,7 @@
     }
   </div>
 
-  @if (period === "custom" && !rangeLabel) {
+  @if (period() === "custom" && !range) {
     <p class="app-empty" role="status">請選擇開始與結束日期。</p>
   } @else if (mealRecordsList$ | async; as dataSource) {
     <div class="table-container">

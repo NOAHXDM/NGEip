@@ -7,6 +7,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { catchError, of } from 'rxjs';
 
 import { telegramProfileUrl, User, UserService } from '../services/user.service';
+import { ClockService } from '../services/clock.service';
 import { DutyMonthlyService } from './duty-monthly.service';
 import { DutyDay, DutyMonth } from './duty.models';
 import {
@@ -61,11 +62,12 @@ export class DutyMonthlyComponent implements OnInit {
   private readonly userService = inject(UserService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly clock = inject(ClockService);
 
   readonly weekHeaders = WEEK_HEADERS;
   readonly miniWeekHeaders = MINI_WEEK_HEADERS;
   readonly unmappedGroup = UNMAPPED_GROUP;
-  readonly today = signal(taipeiDate());
+  readonly today = toSignal(this.clock.select(taipeiDate), { requireSync: true });
   readonly month = signal(this.today().slice(0, 7));
   readonly data = signal<DutyMonth | null>(null);
   readonly loadState = signal<LoadState>('loading');
@@ -164,7 +166,6 @@ export class DutyMonthlyComponent implements OnInit {
   }
 
   goToday(): void {
-    this.today.set(taipeiDate());
     this.setMonth(this.today().slice(0, 7));
     this.selectedDate.set(this.today());
   }

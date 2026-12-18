@@ -2,6 +2,7 @@ import {
   afterNextRender,
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   inject,
   Injector,
@@ -9,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { catchError, firstValueFrom, of } from 'rxjs';
@@ -28,8 +29,21 @@ import {
   taipeiDate,
 } from '../duty/duty-view';
 import { telegramProfileUrl, User, UserService } from '../services/user.service';
+import { ClockService } from '../services/clock.service';
 
 type ViewStatus = 'loading' | 'readError' | PanelStatus;
+
+const TAIPEI_FULL_DATE = new Intl.DateTimeFormat('zh-TW', {
+  timeZone: 'Asia/Taipei', dateStyle: 'full',
+});
+
+const TAIPEI_SHORT_DATE = new Intl.DateTimeFormat('zh-TW', {
+  timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', weekday: 'short',
+});
+
+function taipeiNoonOf(dateId: string): Date {
+  return new Date(`${dateId}T12:00:00+08:00`);
+}
 
 interface ShiftView {
   key: 'earlyShift' | 'middleShift' | 'onCall';
@@ -49,9 +63,10 @@ export class OpsDutyPanelComponent implements OnInit {
   private readonly dutyService = inject(DutyMonthlyService);
   private readonly userService = inject(UserService);
   private readonly injector = inject(Injector);
+  private readonly clock = inject(ClockService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  /** 今天（Asia/Taipei）；元件建立時決定，與讀取的日文件一致。 */
-  readonly todayId = taipeiDate();
+  readonly todayId = signal(taipeiDate());
   readonly day = signal<DutyDay | null>(null);
   readonly syncState = signal<DutySyncState | null>(null);
   readonly loading = signal(true);
@@ -85,14 +100,10 @@ export class OpsDutyPanelComponent implements OnInit {
   });
 
   /** 頁首日期，例如「2026年12月11日 星期五」。 */
-  readonly dateLabel = new Intl.DateTimeFormat('zh-TW', {
-    timeZone: 'Asia/Taipei', dateStyle: 'full',
-  }).format(new Date());
+  readonly dateLabel = computed(() => TAIPEI_FULL_DATE.format(taipeiNoonOf(this.todayId())));
 
   /** 收合摘要頁首的精簡日期（台北時區），例如「11/30（週一）」。 */
-  readonly shortDate = new Intl.DateTimeFormat('zh-TW', {
-    timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric', weekday: 'short',
-  }).format(new Date());
+  readonly shortDate = computed(() => TAIPEI_SHORT_DATE.format(taipeiNoonOf(this.todayId())));
 
   /** 班別清單（早班、中班、On-call），供收合摘要、展開班表與讀屏標籤共用。 */
   readonly shifts = computed<ShiftView[]>(() => {
@@ -137,7 +148,13 @@ export class OpsDutyPanelComponent implements OnInit {
   private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
 
   ngOnInit(): void {
-    void this.refresh();
+    this.clock
+      .select(taipeiDate)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((today) => {
+        this.todayId.set(today);
+        void this.refresh();
+      });
   }
 
   async refresh(): Promise<void> {
@@ -145,7 +162,7 @@ export class OpsDutyPanelComponent implements OnInit {
     this.readError.set(false);
     try {
       const [result, users] = await Promise.all([
-        this.dutyService.getDay(this.todayId),
+        this.dutyService.getDay(this.todayId()),
         firstValueFrom(this.userService.list$).catch(() => [] as User[]),
       ]);
       this.day.set(result.day);
@@ -172,7 +189,7 @@ export class OpsDutyPanelComponent implements OnInit {
     this.syncing.set(true);
     this.syncError.set('');
     try {
-      await this.dutyService.sync(this.todayId.slice(0, 7));
+      await this.dutyService.sync(this.todayId().slice(0, 7));
       await this.refresh();
     } catch (error) {
       this.syncError.set(syncErrorMessage(error));

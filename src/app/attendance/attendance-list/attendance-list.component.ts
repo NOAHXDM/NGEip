@@ -423,7 +423,7 @@ export class AttendanceListComponent implements OnInit {
     // Load the attendance list based on the selected option
     switch (option) {
       case '0':
-        this.attendanceList$ = this.attendanceService.getCurrentDay.pipe(
+        this.attendanceList$ = this.attendanceService.currentDay$.pipe(
           map((data) => this.transformToDataSource(data)),
           catchError(() => {
             this.loadError = true;
@@ -432,7 +432,7 @@ export class AttendanceListComponent implements OnInit {
         );
         break;
       case '1':
-        this.attendanceList$ = this.attendanceService.getCurrentWeek.pipe(
+        this.attendanceList$ = this.attendanceService.currentWeek$.pipe(
           map((data) => this.transformToDataSource(data)),
           catchError(() => {
             this.loadError = true;
@@ -441,7 +441,7 @@ export class AttendanceListComponent implements OnInit {
         );
         break;
       case '2':
-        this.attendanceList$ = this.attendanceService.getCurrentMonth.pipe(
+        this.attendanceList$ = this.attendanceService.currentMonth$.pipe(
           map((data) => this.transformToDataSource(data)),
           catchError(() => {
             this.loadError = true;
@@ -450,7 +450,7 @@ export class AttendanceListComponent implements OnInit {
         );
         break;
       case '3':
-        this.attendanceList$ = this.attendanceService.getPreviousMonth.pipe(
+        this.attendanceList$ = this.attendanceService.previousMonth$.pipe(
           map((data) => this.transformToDataSource(data)),
           catchError(() => {
             this.loadError = true;
