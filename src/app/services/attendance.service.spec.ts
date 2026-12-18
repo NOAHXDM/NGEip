@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Firestore } from '@angular/fire/firestore';
 import { Subject } from 'rxjs';
 
-import { AttendanceService } from './attendance.service';
+import { AttendanceService, RELATIVE_RANGE_LISTENER_GRACE_MS } from './attendance.service';
 import { AttachmentService } from './attachment.service';
 import { TimezoneService } from './timezone.service';
 import { ManualClock, provideManualClock } from './testing/manual-clock';
@@ -13,6 +13,7 @@ describe('AttendanceService 相對日期區間', () => {
   let queries: { start: Date; end: Date; results: Subject<unknown[]> }[];
 
   beforeEach(() => {
+    jasmine.clock().install();
     TestBed.configureTestingModule({
       providers: [
         provideManualClock(new Date(2026, 11, 31, 23, 50)),
@@ -30,6 +31,8 @@ describe('AttendanceService 相對日期區間', () => {
       return results as never;
     });
   });
+
+  afterEach(() => jasmine.clock().uninstall());
 
   const ranges = () => queries.map(({ start, end }) => [start, end]);
 
@@ -75,23 +78,45 @@ describe('AttendanceService 相對日期區間', () => {
     previous.unsubscribe();
   });
 
-  it('多個訂閱共用同一個查詢；全部退訂後關閉 Firestore 監聽', () => {
+  it('多個訂閱共用同一個查詢；全部退訂後經過寬限時間才關閉 Firestore 監聽', () => {
     const first = service.currentDay$.subscribe();
     const second = service.currentDay$.subscribe();
     expect(queries.length).toBe(1);
 
     first.unsubscribe();
     second.unsubscribe();
+    jasmine.clock().tick(RELATIVE_RANGE_LISTENER_GRACE_MS - 1);
+    expect(queries[0].results.observed).toBeTrue();
+
+    jasmine.clock().tick(1);
     expect(queries[0].results.observed).toBeFalse();
   });
 
-  it('重新訂閱時以當下日期查詢，不重播舊日期的結果', () => {
+  it('寬限時間內切回頁面沿用既有監聽，立即取得上次結果且不重讀', () => {
     const seen: unknown[][] = [];
-    service.currentDay$.subscribe((rows) => seen.push(rows)).unsubscribe();
+    const leave = service.currentDay$.subscribe();
+    queries[0].results.next(['今天的紀錄']);
+    leave.unsubscribe();
+    jasmine.clock().tick(RELATIVE_RANGE_LISTENER_GRACE_MS - 1);
+
+    const back = service.currentDay$.subscribe((rows) => seen.push(rows));
+
+    expect(queries.length).toBe(1);
+    expect(seen).toEqual([['今天的紀錄']]);
+    back.unsubscribe();
+  });
+
+  it('超過寬限時間後重新訂閱，以當下日期查詢且不重播舊日期的結果', () => {
+    const seen: unknown[][] = [];
+    const leave = service.currentDay$.subscribe();
+    queries[0].results.next(['前一天的紀錄']);
+    leave.unsubscribe();
+    jasmine.clock().tick(RELATIVE_RANGE_LISTENER_GRACE_MS);
     clock.set(new Date(2027, 0, 1, 9));
 
     const sub = service.currentDay$.subscribe((rows) => seen.push(rows));
     queries[1].results.next(['新的一天']);
+
     expect(queries[1].start).toEqual(new Date(2027, 0, 1));
     expect(seen).toEqual([['新的一天']]);
     sub.unsubscribe();

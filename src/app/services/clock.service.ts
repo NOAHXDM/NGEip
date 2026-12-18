@@ -19,19 +19,17 @@ export class ClockService {
   private readonly document = inject(DOCUMENT);
   private readonly zone = inject(NgZone);
 
-  private readonly ticksOutsideAngular$ = new Observable<number>((subscriber) =>
-    this.zone.runOutsideAngular(() => interval(CLOCK_TICK_MS).subscribe(subscriber)),
-  );
-
   private readonly becameVisible$ = fromEvent(this.document, 'visibilitychange').pipe(
     filter(() => this.document.visibilityState === 'visible'),
   );
 
-  private readonly sharedTriggers$ = merge(this.ticksOutsideAngular$, this.becameVisible$).pipe(
-    share(),
-  );
+  private readonly triggersOutsideAngular$ = new Observable<unknown>((subscriber) =>
+    this.zone.runOutsideAngular(() =>
+      merge(interval(CLOCK_TICK_MS), this.becameVisible$).subscribe(subscriber),
+    ),
+  ).pipe(share());
 
-  readonly now$: Observable<Date> = this.sharedTriggers$.pipe(
+  readonly now$: Observable<Date> = this.triggersOutsideAngular$.pipe(
     startWith(null),
     map(() => new Date()),
   );

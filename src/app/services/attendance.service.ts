@@ -16,7 +16,16 @@ import {
   serverTimestamp,
   where,
 } from '@angular/fire/firestore';
-import { from, map, Observable, of, shareReplay, switchMap } from 'rxjs';
+import {
+  from,
+  map,
+  Observable,
+  of,
+  ReplaySubject,
+  share,
+  switchMap,
+  timer,
+} from 'rxjs';
 
 import { User } from './user.service';
 import { canApproveAttendance } from '../utils/attendance-permission';
@@ -32,6 +41,8 @@ import {
   previousMonthOf,
   weekOf,
 } from '../utils/date-range';
+
+export const RELATIVE_RANGE_LISTENER_GRACE_MS = 5 * 60_000;
 
 @Injectable({
   providedIn: 'root',
@@ -224,7 +235,10 @@ export class AttendanceService {
   private searchWithin(rangeOf: (now: Date) => DateRange) {
     return this.clock.select(rangeOf, isSameRange).pipe(
       switchMap(({ start, endExclusive }) => this.search(start, endExclusive)),
-      shareReplay({ bufferSize: 1, refCount: true }),
+      share({
+        connector: () => new ReplaySubject(1),
+        resetOnRefCountZero: () => timer(RELATIVE_RANGE_LISTENER_GRACE_MS),
+      }),
     );
   }
 
