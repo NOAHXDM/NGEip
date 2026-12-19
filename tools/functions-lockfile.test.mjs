@@ -89,3 +89,16 @@ test('sameLockedVersions 只比較版本鎖定，不受欄位與格式差異影�
     false,
   );
 });
+
+test('sameLockedVersions 偵測 functions 直接依賴的版本範圍變動', () => {
+  const entry = { version: '7.4.0', resolved: 'https://r/f-7.4.0.tgz', integrity: 'sha512-a' };
+  const lock = (range) =>
+    JSON.stringify({
+      packages: {
+        '': { name: 'f', dependencies: { 'firebase-functions': range } },
+        'node_modules/firebase-functions': entry,
+      },
+    });
+  assert.equal(sameLockedVersions(lock('^7.4.0'), lock('^7.4.0')), true);
+  assert.equal(sameLockedVersions(lock('^7.4.0'), lock('~7.4.0')), false);
+});

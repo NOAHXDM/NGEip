@@ -33,12 +33,22 @@ function withoutDependencyFlags(entry) {
 }
 
 export function lockedVersions(lockText) {
-  return Object.fromEntries(
-    Object.entries(JSON.parse(lockText).packages)
-      .filter(([key]) => key !== '')
-      .map(([key, { version, resolved, integrity }]) => [key, { version, resolved, integrity }])
-      .sort(([a], [b]) => a.localeCompare(b)),
-  );
+  const { '': root, ...installed } = JSON.parse(lockText).packages;
+  const byPath = Object.keys(installed)
+    .sort()
+    .map((key) => {
+      const { version, resolved, integrity } = installed[key];
+      return [key, { version, resolved, integrity }];
+    });
+  return {
+    dependencies: sortedRanges(root?.dependencies),
+    devDependencies: sortedRanges(root?.devDependencies),
+    packages: Object.fromEntries(byPath),
+  };
+}
+
+function sortedRanges(ranges = {}) {
+  return Object.fromEntries(Object.keys(ranges).sort().map((name) => [name, ranges[name]]));
 }
 
 export function sameLockedVersions(actualText, expectedText) {

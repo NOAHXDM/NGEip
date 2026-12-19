@@ -37,4 +37,4 @@ npm run deploy     # 建置並部署至 Firebase（使用 firebase.prod.json）
 
 - `functions/package-lock.json` 由 `npm run functions:lock` 從根目錄 `package-lock.json` 產生，不手動編輯。
 - 升級或新增 Functions 依賴後，在根目錄執行 `npm install`，再執行 `npm run functions:lock`，兩份 lockfile 一起提交。
-- CI 以 `npm run functions:lock:check` 檢查兩者一致，不一致即失敗。
+- CI 與 `firebase.prod.json` 的 Functions `predeploy` 都會執行一致性檢查，不一致時 CI 失敗、部署中止。檢查比對各套件的版本、來源與雜湊，以及 functions 直接依賴的版本範圍。
