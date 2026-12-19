@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { resolveFunctionsLock, seedFunctionsLock } from './functions-lockfile.mjs';
+import { resolveFunctionsLock, sameLockedVersions, seedFunctionsLock } from './functions-lockfile.mjs';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -67,4 +67,25 @@ test('resolveFunctionsLock 鎖定與根目錄 package-lock.json 相同的 Fireba
     assert.equal(packages[`node_modules/${name}`].version, versionInRoot(name), name);
   }
   assert.equal(packages['node_modules/@angular/core'], undefined);
+});
+
+test('sameLockedVersions 只比較版本鎖定，不受欄位與格式差異影響', () => {
+  const entry = { version: '7.4.0', resolved: 'https://r/f-7.4.0.tgz', integrity: 'sha512-a' };
+  const lock = (packages) => JSON.stringify({ packages: { '': { name: 'f' }, ...packages } });
+  const base = lock({ 'node_modules/firebase-functions': entry });
+  assert.equal(
+    sameLockedVersions(
+      base,
+      JSON.stringify(JSON.parse(lock({ 'node_modules/firebase-functions': { ...entry, license: 'MIT', peer: true } })), null, 2),
+    ),
+    true,
+  );
+  assert.equal(
+    sameLockedVersions(base, lock({ 'node_modules/firebase-functions': { ...entry, version: '7.4.1' } })),
+    false,
+  );
+  assert.equal(
+    sameLockedVersions(base, lock({ 'node_modules/firebase-functions': entry, 'node_modules/extra': entry })),
+    false,
+  );
 });

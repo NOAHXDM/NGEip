@@ -32,6 +32,21 @@ function withoutDependencyFlags(entry) {
   return copy;
 }
 
+export function lockedVersions(lockText) {
+  return Object.fromEntries(
+    Object.entries(JSON.parse(lockText).packages)
+      .filter(([key]) => key !== '')
+      .map(([key, { version, resolved, integrity }]) => [key, { version, resolved, integrity }])
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
+}
+
+export function sameLockedVersions(actualText, expectedText) {
+  return (
+    JSON.stringify(lockedVersions(actualText)) === JSON.stringify(lockedVersions(expectedText))
+  );
+}
+
 export function resolveFunctionsLock(rootDir) {
   const read = (file) => JSON.parse(readFileSync(path.join(rootDir, file), 'utf8'));
   const functionsPackage = read('functions/package.json');
@@ -45,7 +60,7 @@ export function resolveFunctionsLock(rootDir) {
     execFileSync(
       'npm',
       ['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund', '--prefer-offline'],
-      { cwd: workDir, stdio: 'ignore' },
+      { cwd: workDir, stdio: ['ignore', 'ignore', 'inherit'] },
     );
     return readFileSync(path.join(workDir, 'package-lock.json'), 'utf8');
   } finally {
@@ -60,7 +75,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!process.argv.includes('--check')) {
     writeFileSync(target, expected);
     console.log('已由根目錄 package-lock.json 產生 functions/package-lock.json');
-  } else if (readFileSync(target, 'utf8') !== expected) {
+  } else if (!sameLockedVersions(readFileSync(target, 'utf8'), expected)) {
     console.error('functions/package-lock.json 與根目錄 package-lock.json 不一致，請執行 npm run functions:lock');
     process.exit(1);
   } else {
