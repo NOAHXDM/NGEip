@@ -18,6 +18,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test --browsers=ChromeHeadlessNoSandbox",
     "functions:test": "npm --prefix functions test",
+    "functions:lock": "node tools/functions-lockfile.mjs",
+    "functions:lock:check": "node tools/functions-lockfile.mjs --check",
     "test:jsm-weekly-deployment": "npm run functions:build && node --test tools/jsm-weekly-deployment-tests.cjs",
     "test:jsm-weekly": "npm run functions:build && firebase emulators:exec --config firebase.weekly-test.json --project demo-jsm-weekly --only firestore \"node --test tools/jsm-weekly-emulator-tests.cjs\"",
     "test:duty-roster": "npm run functions:build && firebase emulators:exec --config firebase.weekly-test.json --project demo-duty-roster --only firestore,auth \"node --test --test-concurrency=1 tools/duty-roster-emulator-tests.cjs tools/duty-notify-emulator-tests.cjs tools/duty-callable-integration-tests.cjs\"",
@@ -34,7 +36,8 @@
     "audit:request-attachments:local": "node tools/request-attachment-orphan-audit.js --fixture src/app/attachments/testing/orphan-audit-fixture.json",
     "audit:journey-attachments": "node tools/journey-event-attachment-orphan-audit.js",
     "audit:journey-attachments:local": "node tools/journey-event-attachment-orphan-audit.js --fixture src/app/journey-timeline/testing/orphan-audit-fixture.json",
-    "test:evaluation-integration": "firebase emulators:exec --config firebase.local.json --project demo-evaluation-angular --only firestore \"npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox --include='src/app/evaluation/testing/*.spec.ts' --karma-config=karma.evaluation-integration.conf.cjs\""
+    "test:evaluation-integration": "firebase emulators:exec --config firebase.local.json --project demo-evaluation-angular --only firestore \"npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox --include='src/app/evaluation/testing/*.spec.ts' --karma-config=karma.evaluation-integration.conf.cjs\"",
+    "test:functions-lock": "node --test tools/functions-lockfile.test.mjs"
   },
   "overrides": {
     "exceljs": {
