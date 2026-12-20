@@ -794,9 +794,9 @@ export class EvaluationFormComponent implements OnInit {
 
       this.router.navigate(['/evaluation/tasks']);
     } catch (err) {
-      // permission-denied 改顯示重新整理提示與「重新整理」action（#51／#54），
-      // 其餘錯誤維持原訊息透傳與「關閉」action
-      const presentation = evaluationSubmitErrorPresentation(err);
+      const presentation = evaluationSubmitErrorPresentation(err, {
+        deadlinePassed: this.isDeadlinePassedNow(),
+      });
       console.error('[EvaluationFormComponent] 提交失敗：', err);
       const snackBarRef = this.snackBar.open(
         presentation.message,
@@ -812,6 +812,11 @@ export class EvaluationFormComponent implements OnInit {
     } finally {
       this.isSubmitting.set(false);
     }
+  }
+
+  private isDeadlinePassedNow(): boolean {
+    const deadline = this.cycle()?.deadline.toDate();
+    return deadline !== undefined && deadline <= new Date();
   }
 
   /** 重新整理頁面（獨立成 method 供測試攔截，避免測試真的重整） */
