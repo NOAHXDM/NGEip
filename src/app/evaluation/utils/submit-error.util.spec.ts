@@ -1,4 +1,5 @@
 import {
+  DEADLINE_PASSED_SUBMIT_MESSAGE,
   DISMISS_ACTION_LABEL,
   GENERIC_SUBMIT_ERROR_MESSAGE,
   PERMISSION_DENIED_SUBMIT_DURATION_MS,
@@ -173,7 +174,10 @@ describe('submit-error.util（issue #51）', () => {
     });
   });
 
-  describe('evaluationSubmitErrorPresentation（issue #54）', () => {
+  describe('evaluationSubmitErrorPresentation（issue #54／#58）', () => {
+    const BEFORE_DEADLINE = { deadlinePassed: false };
+    const AFTER_DEADLINE = { deadlinePassed: true };
+
     it('action 按鈕文字常數與提示文案的關鍵字固定（避免常數比對測不到文案漂移）', () => {
       expect(RELOAD_ACTION_LABEL).toBe('重新整理');
       expect(DISMISS_ACTION_LABEL).toBe('關閉');
@@ -184,6 +188,7 @@ describe('submit-error.util（issue #51）', () => {
     it('permission-denied → 重新整理提示＋「重新整理」action＋加長顯示', () => {
       const presentation = evaluationSubmitErrorPresentation(
         firestoreError('permission-denied', 'Missing or insufficient permissions.'),
+        BEFORE_DEADLINE,
       );
       expect(presentation).toEqual({
         message: PERMISSION_DENIED_SUBMIT_MESSAGE,
@@ -195,17 +200,20 @@ describe('submit-error.util（issue #51）', () => {
     });
 
     it('permission-denied（firestore/ 前綴）→ 同樣為 reload 呈現', () => {
-      const presentation = evaluationSubmitErrorPresentation({
-        code: 'firestore/permission-denied',
-        message: 'denied',
-      });
+      const presentation = evaluationSubmitErrorPresentation(
+        { code: 'firestore/permission-denied', message: 'denied' },
+        BEFORE_DEADLINE,
+      );
       expect(presentation.action).toBe('reload');
       expect(presentation.actionLabel).toBe('重新整理');
     });
 
     it('service 層驗證錯誤 → 原訊息＋「關閉」＋一般顯示時間（行為不變）', () => {
       expect(
-        evaluationSubmitErrorPresentation(new Error('此考評指派已逾期，無法提交或修改')),
+        evaluationSubmitErrorPresentation(
+          new Error('此考評指派已逾期，無法提交或修改'),
+          BEFORE_DEADLINE,
+        ),
       ).toEqual({
         message: '此考評指派已逾期，無法提交或修改',
         actionLabel: '關閉',
@@ -217,6 +225,7 @@ describe('submit-error.util（issue #51）', () => {
     it('已知 Firebase code → 中文映射訊息＋「關閉」（issue #55；action 與顯示時間不變）', () => {
       const presentation = evaluationSubmitErrorPresentation(
         firestoreError('unavailable', 'The service is unavailable.'),
+        BEFORE_DEADLINE,
       );
       expect(presentation.message).toBe('連線暫時無法使用，請確認網路連線後再試一次。');
       expect(presentation.action).toBe('dismiss');
@@ -226,6 +235,7 @@ describe('submit-error.util（issue #51）', () => {
     it('deadline-exceeded → 中文映射訊息＋「關閉」＋一般顯示時間（issue #55）', () => {
       const presentation = evaluationSubmitErrorPresentation(
         firestoreError('deadline-exceeded', 'Deadline exceeded.'),
+        BEFORE_DEADLINE,
       );
       expect(presentation.message).toBe('連線逾時，請確認網路連線後再試一次。');
       expect(presentation.action).toBe('dismiss');
@@ -235,14 +245,38 @@ describe('submit-error.util（issue #51）', () => {
     it('未映射的 Firebase 錯誤 → 原訊息透傳＋「關閉」', () => {
       const presentation = evaluationSubmitErrorPresentation(
         firestoreError('internal', 'Internal error.'),
+        BEFORE_DEADLINE,
       );
       expect(presentation.message).toBe('Internal error.');
       expect(presentation.action).toBe('dismiss');
     });
 
     it('非 Error → 通用文字＋「關閉」', () => {
-      const presentation = evaluationSubmitErrorPresentation(null);
+      const presentation = evaluationSubmitErrorPresentation(null, BEFORE_DEADLINE);
       expect(presentation.message).toBe(GENERIC_SUBMIT_ERROR_MESSAGE);
+      expect(presentation.action).toBe('dismiss');
+    });
+
+    it('週期已截止的 permission-denied → 截止說明＋「關閉」＋一般顯示時間', () => {
+      expect(
+        evaluationSubmitErrorPresentation(
+          firestoreError('permission-denied', 'Missing or insufficient permissions.'),
+          AFTER_DEADLINE,
+        ),
+      ).toEqual({
+        message: DEADLINE_PASSED_SUBMIT_MESSAGE,
+        actionLabel: DISMISS_ACTION_LABEL,
+        action: 'dismiss',
+        durationMs: SUBMIT_ERROR_DURATION_MS,
+      });
+    });
+
+    it('週期已截止但非 permission-denied → 仍依錯誤本身呈現', () => {
+      const presentation = evaluationSubmitErrorPresentation(
+        firestoreError('unavailable', 'The service is unavailable.'),
+        AFTER_DEADLINE,
+      );
+      expect(presentation.message).toBe('連線暫時無法使用，請確認網路連線後再試一次。');
       expect(presentation.action).toBe('dismiss');
     });
   });

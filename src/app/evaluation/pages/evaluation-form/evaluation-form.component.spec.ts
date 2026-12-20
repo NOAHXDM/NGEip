@@ -5,10 +5,12 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { EMPTY, Observable, of } from 'rxjs';
 
 import { EvaluationFormComponent } from './evaluation-form.component';
-import { EvaluationAssignment } from '../../models/evaluation.models';
+import { EvaluationAssignment, EvaluationCycle } from '../../models/evaluation.models';
 import { EvaluationFormService } from '../../services/evaluation-form.service';
 import { EvaluationCycleService } from '../../services/evaluation-cycle.service';
 import {
+  DEADLINE_PASSED_SUBMIT_MESSAGE,
+  DISMISS_ACTION_LABEL,
   PERMISSION_DENIED_SUBMIT_DURATION_MS,
   PERMISSION_DENIED_SUBMIT_MESSAGE,
   RELOAD_ACTION_LABEL,
@@ -113,6 +115,48 @@ describe('EvaluationFormComponent.submit（#51／#54）', () => {
     await component.submit();
 
     expect(reloadSpy).toHaveBeenCalledTimes(1);
+  });
+
+  function setCycleDeadline(component: EvaluationFormComponent, deadline: Date): void {
+    component.cycle.set({
+      id: 'cycle-1',
+      deadline: { toDate: () => deadline },
+    } as Partial<EvaluationCycle> as EvaluationCycle);
+  }
+
+  it('週期已截止時遭 permission-denied → 顯示截止說明與「關閉」，不提供重新整理', async () => {
+    const component = createComponent();
+    setCycleDeadline(component, new Date(Date.now() - 60_000));
+    actionSource = of(undefined);
+    const reloadSpy = spyOnReloadPage(component);
+    submitForm.and.rejectWith(
+      firestoreError('permission-denied', 'Missing or insufficient permissions.'),
+    );
+
+    await component.submit();
+
+    expect(snackBarOpen).toHaveBeenCalledWith(DEADLINE_PASSED_SUBMIT_MESSAGE, DISMISS_ACTION_LABEL, {
+      duration: 6000,
+      panelClass: ['snack-error'],
+    });
+    expect(onActionCallCount).toBe(0);
+    expect(reloadSpy).not.toHaveBeenCalled();
+  });
+
+  it('週期未截止時遭 permission-denied → 維持重新整理提示', async () => {
+    const component = createComponent();
+    setCycleDeadline(component, new Date(Date.now() + 60_000));
+    submitForm.and.rejectWith(
+      firestoreError('permission-denied', 'Missing or insufficient permissions.'),
+    );
+
+    await component.submit();
+
+    expect(snackBarOpen).toHaveBeenCalledWith(
+      PERMISSION_DENIED_SUBMIT_MESSAGE,
+      RELOAD_ACTION_LABEL,
+      jasmine.any(Object),
+    );
   });
 
   it('一般錯誤 → 不訂閱 snackBar action，點擊也不重新整理頁面', async () => {

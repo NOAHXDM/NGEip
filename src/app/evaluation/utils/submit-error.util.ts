@@ -17,6 +17,8 @@
 export const PERMISSION_DENIED_SUBMIT_MESSAGE =
   '權限已被拒絕，可能是頁面版本過舊，請重新整理頁面後再試一次（重新整理將清除目前填寫內容，可先複製評語留存）。';
 
+export const DEADLINE_PASSED_SUBMIT_MESSAGE = '本考評週期已截止，無法提交或修改。';
+
 /** 無法取得可用訊息時的通用提交失敗文字（與元件原有 fallback 相同） */
 export const GENERIC_SUBMIT_ERROR_MESSAGE = '提交失敗，請稍後再試。';
 
@@ -155,19 +157,26 @@ export interface SubmitErrorPresentation {
 /**
  * 依錯誤分類回傳 snackBar 呈現設定（issue #54）。
  *
- * - permission-denied → 重新整理提示＋「重新整理」action＋加長顯示（10 秒）。
+ * - permission-denied（週期已截止）→ 截止說明＋「關閉」action＋一般顯示時間。
+ * - permission-denied（週期未截止）→ 重新整理提示＋「重新整理」action＋加長顯示（10 秒）。
  *   注意：重新整理會遺失填寫中的分數與評語（無草稿保存）；但遭 Rules 拒絕時
  *   舊頁面本就無法完成提交，內容無論如何都需於重整後重新填寫，且 snackBar
  *   顯示期間頁面內容仍可見、可先複製評語，故不另加確認步驟。
- *   已知限制：permission-denied 也可能是真正的權限不足（週期已截止、指派狀態
- *   已變等），目前無法與「舊版頁面被新 Rules 拒絕」區分，文案以「可能」措辭
- *   因應；日後若有可比對的前端版本資訊，再收斂 reload action 的出現條件。
  * - 其他錯誤 → 原訊息＋「關閉」action＋一般顯示時間（6 秒），行為與既往相同；
  *   不提供重新整理 action，因重整對一般錯誤無助於解題且同樣會遺失輸入。
  */
 export function evaluationSubmitErrorPresentation(
   error: unknown,
+  { deadlinePassed }: { deadlinePassed: boolean },
 ): SubmitErrorPresentation {
+  if (isPermissionDeniedError(error) && deadlinePassed) {
+    return {
+      message: DEADLINE_PASSED_SUBMIT_MESSAGE,
+      actionLabel: DISMISS_ACTION_LABEL,
+      action: 'dismiss',
+      durationMs: SUBMIT_ERROR_DURATION_MS,
+    };
+  }
   if (isPermissionDeniedError(error)) {
     return {
       message: PERMISSION_DENIED_SUBMIT_MESSAGE,
