@@ -169,21 +169,20 @@ export function evaluationSubmitErrorPresentation(
   error: unknown,
   { deadlinePassed }: { deadlinePassed: boolean },
 ): SubmitErrorPresentation {
-  if (isPermissionDeniedError(error) && deadlinePassed) {
-    return {
-      message: DEADLINE_PASSED_SUBMIT_MESSAGE,
-      actionLabel: DISMISS_ACTION_LABEL,
-      action: 'dismiss',
-      durationMs: SUBMIT_ERROR_DURATION_MS,
-    };
-  }
   if (isPermissionDeniedError(error)) {
-    return {
-      message: PERMISSION_DENIED_SUBMIT_MESSAGE,
-      actionLabel: RELOAD_ACTION_LABEL,
-      action: 'reload',
-      durationMs: PERMISSION_DENIED_SUBMIT_DURATION_MS,
-    };
+    return deadlinePassed
+      ? {
+          message: DEADLINE_PASSED_SUBMIT_MESSAGE,
+          actionLabel: DISMISS_ACTION_LABEL,
+          action: 'dismiss',
+          durationMs: SUBMIT_ERROR_DURATION_MS,
+        }
+      : {
+          message: PERMISSION_DENIED_SUBMIT_MESSAGE,
+          actionLabel: RELOAD_ACTION_LABEL,
+          action: 'reload',
+          durationMs: PERMISSION_DENIED_SUBMIT_DURATION_MS,
+        };
   }
   return {
     // 已確認非 permission-denied，走「已知 code 映射、其餘透傳」分支，不重複分類判斷

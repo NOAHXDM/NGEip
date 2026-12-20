@@ -816,7 +816,7 @@ export class EvaluationFormComponent implements OnInit {
 
   private isDeadlinePassedNow(): boolean {
     const deadline = this.cycle()?.deadline.toDate();
-    return deadline !== undefined && deadline < new Date();
+    return deadline !== undefined && deadline <= new Date();
   }
 
   /** 重新整理頁面（獨立成 method 供測試攔截，避免測試真的重整） */

@@ -143,6 +143,29 @@ describe('EvaluationFormComponent.submit（#51／#54）', () => {
     expect(reloadSpy).not.toHaveBeenCalled();
   });
 
+  it('送出當下恰為截止時間 → 與 Rules 的 deadline > request.time 一致，視為已截止', async () => {
+    const component = createComponent();
+    const deadline = new Date('2026-12-31T23:59:59.000Z');
+    setCycleDeadline(component, deadline);
+    jasmine.clock().install();
+    jasmine.clock().mockDate(deadline);
+    submitForm.and.rejectWith(
+      firestoreError('permission-denied', 'Missing or insufficient permissions.'),
+    );
+
+    try {
+      await component.submit();
+    } finally {
+      jasmine.clock().uninstall();
+    }
+
+    expect(snackBarOpen).toHaveBeenCalledWith(
+      DEADLINE_PASSED_SUBMIT_MESSAGE,
+      DISMISS_ACTION_LABEL,
+      jasmine.any(Object),
+    );
+  });
+
   it('週期未截止時遭 permission-denied → 維持重新整理提示', async () => {
     const component = createComponent();
     setCycleDeadline(component, new Date(Date.now() + 60_000));
