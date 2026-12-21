@@ -12,3 +12,11 @@ setGlobalOptions({
 
 export { getGoogleDocPlainText } from "./jsm-google-doc-description/http";
 export { sendJsmWeeklyReport } from "./jsm-weekly-report/http";
+export {
+  deleteUserProfile,
+  syncMonthlyDuty,
+  syncMonthlyDutyDaily,
+  updateUserAdvancedProfile,
+  updateUserProfile,
+} from "./duty-roster/http";
+export { notifyDutyOnCallDaily } from "./duty-notify/http";

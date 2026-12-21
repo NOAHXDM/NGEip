@@ -249,23 +249,10 @@ export class SubsidyListComponent {
         startDate,
         endDate,
       );
-    } else if (this.selectedType !== null) {
-      // 只有類型過濾，沒有日期範圍：使用當月資料並過濾類型
-      const now = new Date();
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-      const startOfNextMonth = new Date(
-        now.getFullYear(),
-        now.getMonth() + 1,
-        1,
-      );
-      observable = this.subsidyService.searchByTypeAndDate(
-        this.selectedType,
-        startOfMonth,
-        startOfNextMonth,
-      );
     } else {
-      // 沒有任何過濾：顯示當月所有資料
-      observable = this.subsidyService.getCurrentMonthApplications();
+      observable = this.subsidyService.getCurrentMonthApplications(
+        this.selectedType,
+      );
     }
 
     this.allApplicationsList$ = this.withUserNames(observable);

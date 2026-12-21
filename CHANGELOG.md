@@ -9,7 +9,95 @@
 
 ### 變更
 
-- 2027 年補助上限調整（spec 015）：自 2027-01-01 起，Training + AI Tool 共用上限由 24,000 調整為 48,000（目前週年期間直接套用，已核准金額照常計入）；Health Check 每滿一年加額由 6,000 調整為 7,500、餘額上限由 12,000 調整為 15,000，並從到職日起全部依新規則重算。額度政策依生效日自動切換，部署時間不影響數值；既有資料不變，申請與核准時仍不阻擋超額。
+- 2027 年補助上限調整（spec 017）：自 2027-01-01 起，Training + AI Tool 共用上限由 24,000 調整為 48,000（目前週年期間直接套用，已核准金額照常計入）；Health Check 每滿一年加額由 6,000 調整為 7,500、餘額上限由 12,000 調整為 15,000，並從到職日起全部依新規則重算。額度政策依生效日自動切換，部署時間不影響數值；既有資料不變，申請與核准時仍不阻擋超額。
+
+## [4.10.1] - 2026-12-19
+
+### 變更
+
+- 出勤與申請「自訂日期範圍」解除只能選今天前後 2 個月的限制，可查任何期間；起訖皆須填寫且開始日不晚於結束日。是否顯示仍由系統設定「時間篩選範圍」控制（#74）。功能說明新增「申請紀錄期間篩選」一節。
+- Cloud Functions 升級 `firebase-functions` 7.4.0 與 `firebase-admin` 14.6.0；根目錄 devDependencies 明確宣告相同版本，讓 `tools/` 腳本與 functions 共用同一份套件（#71）。
+
+### 修正
+
+- 頁面保持開啟跨過午夜或月份交界後，相對日期不再停在上一期（issue #72）：出勤與申請「今天／本週／本月／上個月」、首頁值班面板與 `/Duty` 的「今天」、出勤統計「本期」標籤／快選月份／離職過濾基準日、補助清單「當月」（含只篩類型）、餐費清單「本週／本月」。新增 `ClockService`，每分鐘與分頁切回前景時檢查日期，區間改變才重新查詢並退訂舊的 Firestore 監聽。出勤統計跨月時，若正在檢視的月份被移出快選清單，會改回本期並重新載入、停用結算。
+- 出勤清單的相對日期查詢在離開頁面 5 分鐘後關閉 Firestore 監聽，不再整個 session 常駐；5 分鐘內切回沿用既有監聽，不重新讀取。
+
+## [4.10.0] - 2026-12-15
+
+### 新增
+
+- 016 下月 On-call 班表 Telegram 通知：新增每天 09:00 的 `notifyDutyOnCallDaily`，月底發送下個月指定職能（預設 Quality Assurance、Project Manager）的月曆圖片＋說明文字到 JSM 週報同一群組；之後每天重新同步並比對，今天以後的名單有異動才送「【更新】」。任何失敗隔天再試，月底沒送成時隔月初補送。預設停用（`DUTY_NOTIFY_ENABLED=false`），新增 `dutyNotifyState` 集合（Rules 拒絕前端讀寫）與部署 runbook。
+
+### 變更
+
+- 每月值班下月預同步由「每月最後一天」改為「每月最後 7 天每天執行」。
+- 手機 `/Duty` 逐日清單改為 7 欄迷你月曆（人數徽章依篩選計算、方向鍵移動、Enter 選取），當日詳情固定在下方；移除「回到日期清單」。桌機不變。
+- Telegram 用戶端移到 `functions/src/shared/telegram.ts` 供 JSM 週報與值班通知共用，JSM 週報行為不變。
+
+### 部署
+
+- 016 後端與前端已部署到正式環境；通知維持停用，待隔離專案驗收後開啟。新增值班通知 Function／Scheduler 兩條 Email 告警。
+
+### 修正
+
+- 既有「NGEIP－週報 Function 失敗」告警的 `service_name` 誤填完整資源路徑而從未觸發，已改為短名稱。值班與 JSM 週報 runbook 補註 `service_name` 寫法、`.env` 須預寫 `DUTY_NOTIFY_JOB_TITLES` 並保留檔尾換行，以及停用狀態下手動執行 job 驗證排程。
+
+## [4.9.4] - 2026-12-14
+
+### 修正
+
+- 每月值班同步：DM on-call 日曆事件標題只有一個暱稱（如「Kevin」）時不再被略過，改為接受一至兩位暱稱並照常對應；未對應時列入同步結果的未對應暱稱。三人以上、空白成員（如 `Kevin/`）與空標題仍略過並提示，提示文字改為「標題不是一至兩人」。只認半形 `/`，全形 `／` 不切分。
+- spec（新增 AC-29a）、plan、設計稿、功能說明與來源驗證 runbook 同步更新。
+
+## [4.9.3] - 2026-12-13
+
+### 修正
+
+- `/Duty` 當日詳情：On-call 外框與下一列「休／假」的分隔線重疊，改為 On-call 外框前後一列都不畫分隔線。
+- 當日詳情班別標題「休／假／例會」改為「休／假」（例會不會對應到同仁）；spec、plan 與設計稿同步更新。
+
+## [4.9.2] - 2026-12-13
+
+### 變更
+
+- `/Duty` 月曆格與手機逐日清單：每個職能（含 Infrastructure，不再有外框卡片）改為左側色條區塊並加大區塊間距；「未對應」為虛線色條＋淡字、以頓號串接，分組一眼可辨。
+- 人員顯示改為「暱稱＋次要色姓名」，姓名不再用膠囊 badge（原樣式易被誤認為另一個人）：桌機月曆已對應者一人一行；手機清單與首頁「今日值班」摘要列行內排列時姓名加全形括號、人員以頓號分隔（如「Tom（蔡宗翰）、Fen（劉淑芬）」）。首頁今日值班面板的人員 chip 同步改用此寫法。
+- 每月值班設計稿與 DESIGN.md 同步更新。
+
+## [4.9.1] - 2026-12-13
+
+### 修正
+
+- 手機 `/Duty` 當日詳情的「回到日期清單」原本顯示為瀏覽器預設灰底方角按鈕，改為設計語言的透明底膠囊文字按鈕（主色字、字重 500、高 48px，hover 顯示 tonal 底，鍵盤聚焦顯示主色外框）；移除只在 banner 內生效的 `text-btn` class。
+- 值班與暱稱 callable 儲存暱稱回 500（「The default Firebase app does not exist」）：firebase-functions 驗證登入時會先建立命名內部 App，原本以 `getApps().length` 判斷而跳過預設 App。新增共用 `adminFirestore()` 以預設 App 名稱判斷，值班與 JSM 週報共用（PR #65；值班函式已於 2026-12-13 部署）。
+
+### 測試
+
+- `npm run test:duty-roster` 新增 callable 端到端整合測試（`tools/duty-callable-integration-tests.cjs`）：經 onCall 包裝、以 Auth Emulator ID token 驗證登入，涵蓋暱稱儲存、非管理員同步、未登入與 CORS；在修正前的寫法下會失敗。
+- `adminFirestore()` 的單元測試移至獨立檔 `functions/test/admin-app.test.cjs`，不受其他測試先建立預設 App 影響。
+
+## [4.9.0] - 2026-12-13
+
+### 新增
+
+- 每月值班／On-call（015）：Cloud Function `syncMonthlyDuty`（管理員手動）與 `syncMonthlyDutyDaily`（每日 00:05 Asia/Taipei，月底預同步下月）以專用執行帳號 ADC 讀取值班試算表（Sheets API）與 DM 日曆（Calendar API），整月單一交易寫入 `dutyRosterDays`／`dutySyncState`；月級租約鎖避免並行，來源失敗或空結果不覆蓋既有資料。
+- `/Duty` 月視圖：桌面月曆／手機逐日清單、職能複選篩選、當日詳情、未對應名單、同步狀態與管理員同步；放假日依政府行事曆標示。
+- 個人資料「暱稱」欄位：在職同仁間唯一（`dutyNicknameClaims` 保留），離職釋放、復職重新保留；盤點工具 `tools/duty-nickname-reconcile.cjs`。
+- `npm run test:duty-roster`：同步、暱稱與 Rules 的 Firestore Emulator 整合測試，納入 CI。
+
+### 變更
+
+- 首頁今日值班面板改讀同步後的 Firestore 資料並顯示其他職能 On-call，移除前端 gviz JSONP 讀取（`DutyRosterService`）。
+- 基本資料與進階資料改經 callable（`updateUserProfile`、`updateUserAdvancedProfile`）儲存；Rules 禁止用戶端直接變更暱稱、持有暱稱者的離職日與刪除持有暱稱的使用者。部署順序見 `docs/runbooks/duty-roster.md`。
+
+### 修正
+
+- 值班函式改用完整執行帳號 email（`duty-roster-sync@<project>.iam.gserviceaccount.com`）：Firebase CLI 會把 `serviceAccount` 原樣放進 Cloud Scheduler job 的 OIDC 設定，簡寫使 `syncMonthlyDutyDaily` 排程建立失敗（HTTP 400）；取不到專案 ID 時改為部署分析階段即拋錯，不再退回簡寫。
+- `/Duty` 同步中切換月份時，同步結果、失敗提示與「重試」只出現在原月份，重試只同步原月份；他月同步完成不再讓目前月份已關閉的警告重新出現。
+- 手機 `/Duty` 點選日期後自動捲到當日詳情並移動焦點（尊重減少動態效果偏好），詳情底部新增「回到日期清單」。
+
+## [4.8.0] - 2026-12-11
 
 ### 新增
 
@@ -17,6 +105,7 @@
 
 ### 修正
 
+- 使用者註冊與角色權限 Rules 收斂：`users` 建立改為欄位白名單與固定初始值，管理員角色僅限系統第一位註冊者（同 batch 建立 `systemConfig/adminBootstrap` 標記），其後由管理員指派；註冊 Email 統一轉小寫（與 Firebase Auth 一致），姓名限 1～50 字。既有環境須先建立 `systemConfig/adminBootstrap` 標記（`adminUid` 指向一位既有管理員）再部署 Rules；正式環境已於本版部署前完成，一次性補建工具 `tools/seed-admin-bootstrap.cjs` 已於本版移除。
 - 評鑑表單提交的其他 Firebase 錯誤訊息中文化（issue #55）：`submit-error.util` 新增 code 映射，`unavailable`（連線）、`unauthenticated`（重新登入）、`deadline-exceeded`（逾時）、`resource-exhausted`（稍後再試）改顯示中文可行動訊息（含 `firestore/` 前綴形式），不再露出 SDK 英文原文；未映射的 code 與 service 層驗證錯誤維持原訊息透傳。
 - 評鑑表單 `permission-denied` 提示加上「重新整理」操作（issue #54）：該類錯誤的 snackBar 改提供「重新整理」action（點擊後重整頁面）並加長顯示至 10 秒，提示文案加註重新整理將清除目前填寫內容、可先複製評語留存；一般錯誤維持「關閉」與 6 秒。呈現設定由 `submit-error.util` 的 `evaluationSubmitErrorPresentation` 依錯誤分類回傳。
 - 評鑑表單提交遇 `permission-denied` 時提示重新整理頁面（issue #51）：提交錯誤改經 `submit-error.util` 分類，Firestore 權限拒絕（例如部署窗口內舊版頁面被新 Rules 拒絕）不再顯示 SDK 原始英文訊息（Missing or insufficient permissions），改提示可能是頁面版本過舊、請重新整理後再試；service 層驗證錯誤（字數、極端分數說明、指派狀態等中文訊息）與其他錯誤維持原訊息透傳。

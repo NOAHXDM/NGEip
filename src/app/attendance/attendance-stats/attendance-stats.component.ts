@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { AsyncPipe } from '@angular/common';
@@ -11,6 +12,7 @@ import { Timestamp } from '@angular/fire/firestore';
 import { format } from 'date-fns';
 import {
   catchError,
+  combineLatest,
   finalize,
   map,
   Observable,
@@ -36,6 +38,8 @@ import { UserService } from '../../services/user.service';
 import { TimezoneService } from '../../services/timezone.service';
 import { FirestoreTimestampPipe } from '../../pipes/firestore-timestamp.pipe';
 import { AttendanceSettleConfirmComponent } from './attendance-settle-confirm.component';
+import { ClockService } from '../../services/clock.service';
+import { isSameInstant, monthOf } from '../../utils/date-range';
 
 @Component({
   selector: 'app-attendance-stats',
@@ -68,6 +72,15 @@ export class AttendanceStatsComponent {
   readonly isAdmin$: Observable<boolean>;
   readonly userNamePipe = inject(UserNamePipe);
   private readonly dialog = inject(MatDialog);
+  private readonly clock = inject(ClockService);
+  private readonly currentMonthStart$ = this.clock.select(
+    (now) => monthOf(now).start,
+    isSameInstant,
+  );
+  readonly currentMonth = toSignal(
+    this.currentMonthStart$.pipe(map((start) => format(start, 'yyyy/MM'))),
+    { requireSync: true },
+  );
   /** 最近一次載入的列；下載 CSV 直接使用，避免重新讀取 Firestore。 */
   private lastRows: UserAttendanceStatsModel[] | null = null;
 
@@ -87,10 +100,14 @@ export class AttendanceStatsComponent {
         (item) => AttendanceType[item.value],
       ),
     ];
-    this.quickPickOptions$ = this.systemConfigService.license$.pipe(
-      map((license) =>
+    this.quickPickOptions$ = combineLatest([
+      this.systemConfigService.license$,
+      this.currentMonthStart$,
+    ]).pipe(
+      map(([license, currentMonthStart]) =>
         this.attendanceStatsService.getAllMonthsFromYear(
-          license.initialSettlementYear || new Date().getFullYear(),
+          license.initialSettlementYear || currentMonthStart.getFullYear(),
+          currentMonthStart,
         ),
       ),
       map((options) =>
@@ -103,11 +120,8 @@ export class AttendanceStatsComponent {
             AttendanceStatsComponent.CURRENT_QUICK_PICK_OPTION &&
             !options.includes(this.quickPickOption))
         ) {
-          this.quickPickOption =
-            AttendanceStatsComponent.CURRENT_QUICK_PICK_OPTION;
-          this.clientPreferencesService.setPreference(
-            'statQuickPickOption',
-            this.quickPickOption,
+          this.quickPickChanged(
+            AttendanceStatsComponent.CURRENT_QUICK_PICK_OPTION,
           );
         }
       }),
@@ -117,7 +131,6 @@ export class AttendanceStatsComponent {
     );
   }
 
-  readonly currentMonth = format(new Date(), 'yyyy/MM');
   loadError = false;
   ngOnInit() {
     this.quickPickOptions$
@@ -180,7 +193,7 @@ export class AttendanceStatsComponent {
   get periodLabel(): string {
     return !this.quickPickOption ||
       this.quickPickOption === AttendanceStatsComponent.CURRENT_QUICK_PICK_OPTION
-      ? `${this.currentMonth} 本期`
+      ? `${this.currentMonth()} 本期`
       : this.quickPickOption.replace('-', '/');
   }
 

@@ -23,6 +23,7 @@ import {
   updateDoc,
   where,
 } from '@angular/fire/firestore';
+import { Functions, httpsCallable } from '@angular/fire/functions';
 import { subMonths, subYears } from 'date-fns';
 import {
   catchError,
@@ -42,6 +43,13 @@ import { TimezoneService } from './timezone.service';
 
 export const TELEGRAM_USERNAME_PATTERN = /^@?[A-Za-z0-9_]{5,32}$/;
 
+export const USER_NAME_MAX_LENGTH = 50;
+
+// Firebase Auth 會將 Email 去除前後空白並轉小寫；users 文件與重複檢查需使用相同形式，Rules 也以此比對。
+export function normalizeRegistrationEmail(value: string | null | undefined): string {
+  return (value || '').trim().toLowerCase();
+}
+
 export function normalizeTelegramUsername(value: string | null | undefined): string {
   return (value || '').trim().replace(/^@/, '');
 }
@@ -51,6 +59,14 @@ export function telegramProfileUrl(value: string | null | undefined): string | n
   return TELEGRAM_USERNAME_PATTERN.test(username)
     ? `https://t.me/${username}`
     : null;
+}
+
+/** Firestore Timestamp（或 Date）轉毫秒；空值為 null。 */
+export function toMillis(value: unknown): number | null {
+  if (!value) return null;
+  if (value instanceof Date) return value.getTime();
+  const candidate = value as { toMillis?: () => number };
+  return typeof candidate.toMillis === 'function' ? candidate.toMillis() : null;
 }
 
 @Injectable({
@@ -104,9 +120,11 @@ export class UserService {
    * Firestore 模組層級函式的 seam：以 instance 屬性持有，供單元測試直接覆寫攔截，
    * 規避 ES module 匯出 non-configurable 無法 spyOn 的限制（與 evaluation 服務同策略）。
    */
-  readonly _fn = { doc, updateDoc };
+  readonly _fn = { doc, updateDoc, httpsCallable };
 
-  createUser(email: string, password: string, name: string) {
+  createUser(rawEmail: string, password: string, rawName: string) {
+    const email = normalizeRegistrationEmail(rawEmail);
+    const name = (rawName || '').trim();
     let totalUsers = 0;
     let activeUserCount = 0;
     return from(
@@ -148,6 +166,7 @@ export class UserService {
             }
             // Create user
             let uid: string;
+            let authEmail: string | null;
             try {
               const userCredential = await createUserWithEmailAndPassword(
                 this.auth,
@@ -155,12 +174,15 @@ export class UserService {
                 password
               );
               uid = userCredential.user.uid;
+              authEmail = userCredential.user.email;
             } catch (error: any) {
               throw new Error(error.message);
             }
             // Add a new document with a uid
             const user: User = {
-              email,
+              email: normalizeRegistrationEmail(
+                authEmail ?? email
+              ),
               name,
               remainingLeaveHours: 0,
               remoteWorkEligibility: 'N/A',
@@ -169,23 +191,38 @@ export class UserService {
               startDate: serverTimestamp(),
             };
             transaction.set(doc(this.firestore, 'users', uid), user);
+            // Rules 只允許系統第一位註冊者成為管理員，且必須同 batch 建立唯一的 adminBootstrap 標記；
+            // 之後的註冊者一律為 user，管理員身分只能由既有管理員指派。
+            if (user.role === 'admin') {
+              transaction.set(doc(this.firestore, 'systemConfig', 'adminBootstrap'), {
+                adminUid: uid,
+                createdAt: serverTimestamp(),
+              });
+            }
           })
         )
       )
     );
   }
 
+  /**
+   * 基本資料（含暱稱）經 `updateUserProfile` callable 於同一交易儲存，
+   * 由伺服器驗證本人／管理員權限、欄位白名單與暱稱唯一性（Rules 禁止前端直接寫 nickname）。
+   */
   updateUser(user: User) {
-    const docRef = this._fn.doc(this.firestore, 'users', user.uid!);
     const data = {
+      uid: user.uid!,
       name: user.name,
-      phone: user.phone,
-      remoteWorkEligibility: user.remoteWorkEligibility,
-      remoteWorkRecommender: user.remoteWorkRecommender,
-      birthday: user.birthday,
+      phone: user.phone ?? '',
+      birthday: toMillis(user.birthday),
       telegramUsername: normalizeTelegramUsername(user.telegramUsername),
+      remoteWorkEligibility: user.remoteWorkEligibility,
+      remoteWorkRecommender: user.remoteWorkRecommender ?? [],
+      nickname: (user.nickname ?? '').trim(),
     };
-    return from(this._fn.updateDoc(docRef, data));
+    return from(this.callable<typeof data, { nickname: string }>('updateUserProfile')(data)).pipe(
+      map((result) => result.data)
+    );
   }
 
   updateUserPhotoUrl(user: User) {
@@ -196,30 +233,34 @@ export class UserService {
     return from(this._fn.updateDoc(docRef, data));
   }
 
+  /**
+   * 進階資料經 `updateUserAdvancedProfile` callable 儲存：離職釋放暱稱、復職重新取得，
+   * 衝突時整筆拒絕。離職時伺服器一併清除頭像參照，成功後再刪除 Storage 頭像檔
+   * （孤兒檔清理第二道防線；清理失敗不影響離職流程，留待 storage-orphan-audit 兜底）。
+   */
   updateUserAdvanced(user: User) {
-    const docRef = this._fn.doc(this.firestore, 'users', user.uid!);
     const data = {
-      jobRank: user.jobRank,
-      jobTitle: user.jobTitle,
+      uid: user.uid!,
+      jobRank: user.jobRank ?? '',
+      jobTitle: user.jobTitle ?? '',
       role: user.role,
-      startDate: user.startDate,
-      exitDate: user.exitDate,
+      startDate: toMillis(user.startDate),
+      exitDate: toMillis(user.exitDate),
     };
-
-    if (!data.exitDate) {
-      return from(this._fn.updateDoc(docRef, data));
-    }
-
-    // 離職：一併清除頭像參照，並於更新成功後刪除 Storage 頭像檔
-    // （孤兒檔清理第二道防線）。清理失敗不影響離職流程，
-    // 留待 storage-orphan-audit 稽核腳本兜底。
-    return from(this._fn.updateDoc(docRef, { ...data, photoUrl: '' })).pipe(
-      switchMap(() =>
-        this.storageService
-          .deleteAvatar(user.uid!)
-          .pipe(catchError(() => of(void 0)))
+    return from(
+      this.callable<typeof data, { avatarCleared: boolean }>('updateUserAdvancedProfile')(data)
+    ).pipe(
+      switchMap((result) =>
+        result.data.avatarCleared
+          ? this.storageService.deleteAvatar(user.uid!).pipe(catchError(() => of(void 0)))
+          : of(void 0)
       )
     );
+  }
+
+  private callable<Req, Res>(name: string) {
+    // 延後取得 Functions，未用到 callable 的頁面與測試不需提供。
+    return this._fn.httpsCallable<Req, Res>(this.injector.get(Functions), name);
   }
 
   updateRemainingLeaveHours(data: LeaveTransaction) {
@@ -312,6 +353,7 @@ export interface User {
   role: 'admin' | 'user';
   startDate?: Timestamp | FieldValue; // 到職日
   telegramUsername?: string; // Telegram 使用者名稱（不含 @）
+  nickname?: string; // 暱稱（選填）：在職同仁唯一，只能經 updateUserProfile callable 寫入
   exitDate?: Timestamp | FieldValue; // 離職日
   uid?: string;
 }

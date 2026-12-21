@@ -6,7 +6,7 @@ import { AttendanceFilterComponent } from './attendance-filter.component';
 import { UserNamePipe } from '../../pipes/user-name.pipe';
 
 describe('AttendanceFilterComponent draft', () => {
-  it('does not mutate applied values and rejects incomplete, reversed or out-of-range dates', () => {
+  it('does not mutate applied values, rejects incomplete or reversed dates, accepts any forward span', () => {
     const data = {
       period: '2',
       start: null,
@@ -15,8 +15,6 @@ describe('AttendanceFilterComponent draft', () => {
       callouts: [],
       sort: 'date-desc',
       allowCustom: true,
-      min: new Date(2026, 9, 1, 12, 30),
-      max: new Date(2026, 11, 31, 12, 30),
     };
     const close = jasmine.createSpy();
     TestBed.configureTestingModule({
@@ -48,22 +46,15 @@ describe('AttendanceFilterComponent draft', () => {
     });
     expect(component.valid).toBeFalse();
     component.form.patchValue({
-      start: new Date(2026, 8, 1),
+      start: new Date(2026, 10, 1, 12, 30),
       end: new Date(2026, 10, 1),
     });
-    expect(component.valid).toBeFalse();
+    expect(component.valid).toBeTrue();
     component.form.patchValue({
-      start: new Date(2026, 10, 1),
-      end: new Date(2026, 10, 10),
-    });
-    component.form.patchValue({
-      start: new Date(2026, 9, 1),
-      end: new Date(2026, 11, 31),
+      start: new Date(2020, 0, 1),
+      end: new Date(2030, 11, 31),
     });
     expect(component.valid).toBeTrue();
-    component.form.patchValue({ end: new Date(2027, 0, 1) });
-    expect(component.valid).toBeFalse();
-    component.form.patchValue({ end: new Date(2026, 11, 31) });
     component.apply();
     expect(close).toHaveBeenCalledOnceWith(component.form.getRawValue());
   });
@@ -73,7 +64,7 @@ describe('AttendanceFilterComponent 加班通報（v13）', () => {
   it('帶入既有條件、選項置頂「我」並標示已離職，套用時回傳 callouts', async () => {
     const data = {
       period: '2', start: null, end: null, requesters: [], callouts: ['gone'],
-      sort: 'date-desc', allowCustom: false, min: new Date(2026, 9, 1), max: new Date(2026, 11, 31),
+      sort: 'date-desc', allowCustom: false,
     };
     const close = jasmine.createSpy();
     const users = [

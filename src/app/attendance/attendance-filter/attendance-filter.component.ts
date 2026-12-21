@@ -68,8 +68,6 @@ export interface AttendanceFilters {
             ><mat-date-range-input
               [formGroup]="form"
               [rangePicker]="picker"
-              [min]="data.min"
-              [max]="data.max"
               ><input
                 aria-label="開始日期"
                 matStartDate
@@ -150,7 +148,7 @@ export interface AttendanceFilters {
 })
 export class AttendanceFilterComponent {
   readonly data = inject<
-    AttendanceFilters & { allowCustom: boolean; min: Date; max: Date }
+    AttendanceFilters & { allowCustom: boolean }
   >(MAT_DIALOG_DATA);
   readonly ref = inject(MatDialogRef<AttendanceFilterComponent>);
   private readonly userService = inject(UserService);
@@ -186,10 +184,7 @@ export class AttendanceFilterComponent {
         !!(
           v.start &&
           v.end &&
-          // 日期選擇器以日為單位，邊界不得保留父元件建立時的時分秒。
-          startOfDay(v.start) <= startOfDay(v.end) &&
-          startOfDay(v.start) >= startOfDay(this.data.min) &&
-          startOfDay(v.end) <= startOfDay(this.data.max)
+          startOfDay(v.start) <= startOfDay(v.end)
         ))
     );
   }

@@ -1,8 +1,8 @@
-import { getApps, initializeApp } from "firebase-admin/app";
-import { getFirestore } from "firebase-admin/firestore";
+import { adminFirestore } from "../admin-app";
 import { logger } from "firebase-functions";
 import { defineBoolean, defineSecret, defineString } from "firebase-functions/params";
 import { onRequest } from "firebase-functions/v2/https";
+import { telegramChatId as chatId, telegramToken } from "../shared/telegram-params";
 import { TelegramClient } from "./delivery";
 import { JiraClient } from "./jira";
 import { ReportError, requireValue } from "./model";
@@ -26,13 +26,10 @@ const invokerAccount = defineString("JSM_WEEKLY_INVOKER_SERVICE_ACCOUNT", {
   } },
 });
 const jiraToken = defineSecret("JSM_WEEKLY_JIRA_TOKEN");
-const telegramToken = defineSecret("JSM_WEEKLY_TELEGRAM_TOKEN");
-const chatId = defineSecret("JSM_WEEKLY_TELEGRAM_CHAT_ID");
 
 function dependencies(): Dependencies {
-  if (!getApps().length) initializeApp();
   return {
-    store: new FirestoreReportStore(getFirestore()),
+    store: new FirestoreReportStore(adminFirestore()),
     // 設定驗證在 claim 後執行，錯誤才會留下可補跑的原期間；人工確認不依賴 Jira 設定。
     jira: { report: async (start, end) => {
       requireValue(workflowVerified.value(), "JIRA_WORKFLOW_NOT_VERIFIED", 503);

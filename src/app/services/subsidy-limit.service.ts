@@ -32,7 +32,7 @@ export interface SubsidyLimitPolicy {
 /**
  * 依生效日遞增排序的額度政策，為額度數值的唯一來源。
  * 調整上限時新增一筆政策，不要修改既有項目；第一筆為 2027 年以前的基準政策。
- * 詳見 specs/015-subsidy-limits-2027。
+ * 詳見 docs/specs/017-subsidy-limits-2027。
  */
 export const SUBSIDY_LIMIT_POLICIES: readonly SubsidyLimitPolicy[] = [
   {

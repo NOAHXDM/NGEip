@@ -11,7 +11,7 @@
  *  - 預設 dry-run，僅列出孤兒檔；加 `--delete` 才實際刪除。
  *  - 比對基準為「Firestore 仍引用的 Storage 路徑集合」。
  *
- * 前置：同 migrate-avatars-to-storage.js
+ * 前置：設定 Firebase Admin SDK 服務帳號憑證
  *   export GOOGLE_APPLICATION_CREDENTIALS=/path/to/serviceAccount.json
  *
  * 用法：

@@ -1,11 +1,13 @@
 {
   "name": "angular-eip",
-  "version": "4.7.6",
+  "version": "4.10.1",
   "workspaces": [
     "functions"
   ],
   "scripts": {
     "generate:messaging-sw": "node tools/generate-firebase-messaging-sw.mjs",
+    "docs:check": "node tools/docs-check.mjs",
+    "test:docs-check": "node --test tools/docs-check.test.mjs",
     "prestart": "npm run functions:build",
     "prebuild": "npm run generate:messaging-sw",
     "prewatch": "npm run generate:messaging-sw",
@@ -16,12 +18,16 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test --browsers=ChromeHeadlessNoSandbox",
     "functions:test": "npm --prefix functions test",
+    "functions:lock": "node tools/functions-lockfile.mjs",
+    "functions:lock:check": "node tools/functions-lockfile.mjs --check",
     "test:jsm-weekly-deployment": "npm run functions:build && node --test tools/jsm-weekly-deployment-tests.cjs",
     "test:jsm-weekly": "npm run functions:build && firebase emulators:exec --config firebase.weekly-test.json --project demo-jsm-weekly --only firestore \"node --test tools/jsm-weekly-emulator-tests.cjs\"",
+    "test:duty-roster": "npm run functions:build && firebase emulators:exec --config firebase.weekly-test.json --project demo-duty-roster --only firestore,auth \"node --test --test-concurrency=1 tools/duty-roster-emulator-tests.cjs tools/duty-notify-emulator-tests.cjs tools/duty-callable-integration-tests.cjs\"",
     "test:debug": "ng test --browsers=Chrome",
     "test:attachment-audit": "node --test tools/request-attachment-orphan-audit.test.js",
     "test:journey-audit": "node --test tools/journey-event-attachment-orphan-audit.test.js",
     "test:attachment-rules": "firebase emulators:exec --config firebase.local.json --project demo-request-attachments --only firestore,storage \"node tools/request-attachment-emulator-tests.cjs\"",
+    "test:users-rules": "firebase emulators:exec --config firebase.local.json --project demo-users-rules --only firestore \"node tools/users-rules-emulator-tests.cjs\"",
     "test:system-config-rules": "firebase emulators:exec --config firebase.local.json --project demo-system-config-rules --only firestore \"node tools/system-config-rules-emulator-tests.cjs\"",
     "test:attendance-rules": "firebase emulators:exec --config firebase.local.json --project demo-attendance-permission --only firestore \"node tools/attendance-permission-emulator-tests.cjs\"",
     "test:journey-rules": "firebase emulators:exec --config firebase.local.json --project demo-user-journey --only firestore,storage \"node tools/journey-event-emulator-tests.cjs\"",
@@ -30,11 +36,18 @@
     "audit:request-attachments:local": "node tools/request-attachment-orphan-audit.js --fixture src/app/attachments/testing/orphan-audit-fixture.json",
     "audit:journey-attachments": "node tools/journey-event-attachment-orphan-audit.js",
     "audit:journey-attachments:local": "node tools/journey-event-attachment-orphan-audit.js --fixture src/app/journey-timeline/testing/orphan-audit-fixture.json",
-    "test:evaluation-integration": "firebase emulators:exec --config firebase.local.json --project demo-evaluation-angular --only firestore \"npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox --include='src/app/evaluation/testing/*.spec.ts' --karma-config=karma.evaluation-integration.conf.cjs\""
+    "test:evaluation-integration": "firebase emulators:exec --config firebase.local.json --project demo-evaluation-angular --only firestore \"npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox --include='src/app/evaluation/testing/*.spec.ts' --karma-config=karma.evaluation-integration.conf.cjs\"",
+    "test:functions-lock": "node --test tools/functions-lockfile.test.mjs"
   },
   "overrides": {
     "exceljs": {
       "uuid": "11.1.1"
+    },
+    "@firebase/database": {
+      "websocket-driver": "^0.8.3"
+    },
+    "jsonwebtoken": {
+      "semver": "^7.8.6"
     }
   },
   "private": true,
@@ -68,6 +81,8 @@
     "@firebase/rules-unit-testing": "^5.0.0",
     "@types/jasmine": "~5.1.0",
     "@types/node": "^25.5.0",
+    "firebase-admin": "^14.6.0",
+    "firebase-functions": "^7.4.0",
     "jasmine-core": "~5.2.0",
     "karma": "~6.4.0",
     "karma-chrome-launcher": "~3.2.0",

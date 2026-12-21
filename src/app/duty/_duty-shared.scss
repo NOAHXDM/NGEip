@@ -1,0 +1,412 @@
+// 015 每月值班（/Duty）共用樣式：人員 chip、班別列、狀態 banner 與手機迷你月曆（016）。
+// 以元件標籤限定範圍載入於全域樣式（styles.scss），避免單一元件樣式超過 anyComponentStyle 預算。
+app-duty-monthly {
+  // ── 狀態 banner（沿用 attendance-list .list-notice） ──
+  .banner {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 16px;
+    padding: 8px 8px 8px 16px;
+    border-radius: 16px;
+    font-size: 14px;
+  }
+  .banner mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+  .banner .msg {
+    flex: 1;
+    min-width: 200px;
+  }
+  .banner.err {
+    background: #ffdad6;
+    color: var(--app-error);
+  }
+  .banner.warn {
+    background: var(--app-pending-bg);
+    color: var(--app-pending);
+  }
+  .banner.info {
+    background: var(--app-tonal);
+    color: var(--app-primary);
+  }
+  .banner .text-btn {
+    min-height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 20px;
+    background: transparent;
+    color: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .warning-list {
+    margin-top: 4px;
+    padding-left: 20px;
+    list-style: disc;
+  }
+  .app-empty {
+    background: var(--app-background);
+    border-radius: 24px;
+    strong {
+      display: block;
+      color: var(--app-text);
+      font-size: 18px;
+      margin-bottom: 4px;
+    }
+  }
+
+  --app-group-bar: color-mix(in srgb, var(--app-primary) 45%, transparent);
+  --app-group-bar-muted: color-mix(in srgb, var(--app-secondary) 45%, transparent);
+
+  // ── 月曆格內分組 ──
+  // 每個職能／未對應各自成一區塊：左側色條＋區塊間距，一眼分出分組；
+  // Infrastructure 與其他職能同樣式（實線色條），未對應為虛線色條＋淡字。
+  .grp {
+    display: block;
+    padding: 1px 0 1px 8px;
+    border-left: 3px solid var(--app-group-bar);
+    .gl {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--app-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+    // 已對應人員一人一行，避免「暱稱＋姓名」並排時被讀成兩個人
+    .names {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+  }
+  // 未對應只有暱稱：以頓號串接、淡字，與已對應的職能區塊明顯不同
+  .grp.unmapped {
+    border-left-style: dashed;
+    border-left-color: var(--app-group-bar-muted);
+    .names {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 0;
+      color: var(--app-secondary);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .pn {
+      column-gap: 0;
+    }
+    .pn:not(:last-child)::after {
+      content: "、";
+    }
+  }
+
+  // ── 人員顯示：暱稱為主、姓名為同一人的淡色附註（不加框，避免看起來像另一個人） ──
+  .pn {
+    display: inline-flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: 4px;
+    min-width: 0;
+  }
+  .name-badge {
+    color: var(--app-secondary);
+    font-size: 12px;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  // ── 當日詳情：沿用 ops-duty-panel 班別與人員 chip ──
+  .detail {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--app-divider);
+    scroll-margin-top: 16px;
+    &:focus {
+      outline: none;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--app-primary);
+      outline-offset: 4px;
+    }
+  }
+  .detail-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+    h2 {
+      flex: 1;
+      font-size: 20px;
+      font-weight: 600;
+    }
+  }
+  .header-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--app-tonal);
+    color: var(--app-primary);
+  }
+  .dayoff-chip {
+    padding: 2px 10px;
+    border-radius: 12px;
+    background: var(--app-dayoff-bg);
+    color: var(--app-error);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .shift {
+    padding: 12px 0;
+  }
+  // On-call 自帶外框，前後一列都不畫分隔線，避免與外框疊在一起
+  .shift + .shift:not(.shift-oncall):not(.shift-oncall + .shift) {
+    border-top: 1px solid var(--app-divider);
+  }
+  .shift-oncall {
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px solid var(--app-divider);
+    border-radius: 16px;
+    background: var(--app-background);
+  }
+  .shift-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    color: var(--app-secondary);
+    font-size: 12px;
+    mat-icon {
+      width: 18px;
+      height: 18px;
+      font-size: 18px;
+    }
+    h3 {
+      flex: 1;
+      color: var(--app-text);
+      font-size: 14px;
+      font-weight: 500;
+    }
+  }
+  .shift-oncall .shift-heading mat-icon {
+    color: var(--app-primary);
+  }
+  .shift-empty,
+  .detail-hint {
+    color: var(--app-secondary);
+    font-size: 14px;
+  }
+  .detail-hint {
+    margin-top: 8px;
+  }
+  .people {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .person {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 4px 12px 4px 4px;
+    border: 1px solid var(--app-divider);
+    border-radius: 20px;
+    background: var(--app-surface);
+    color: var(--app-text);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .avatar {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--app-tonal);
+    color: var(--app-primary);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .person-link {
+    color: var(--app-primary);
+    &:hover {
+      background: var(--app-tonal);
+      border-color: var(--app-tonal);
+    }
+  }
+  .person-action {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+  .person.nick {
+    border-style: dashed;
+    color: var(--app-secondary);
+    .avatar {
+      background: var(--app-background);
+      color: var(--app-secondary);
+    }
+  }
+  .role-tag {
+    color: var(--app-secondary);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  // ── 手機迷你月曆（016）：7 欄、格高固定，人數徽章只算符合篩選的 on-call ──
+  .mini-head,
+  .mini-row {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .mini-head span {
+    padding: 4px 0;
+    color: var(--app-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+  }
+  .mini-grid {
+    display: grid;
+    gap: 4px;
+  }
+  .mini {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 2px;
+    min-width: 0;
+    min-height: 50px;
+    padding: 6px 0 4px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--app-text);
+    cursor: pointer;
+    .n {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .c {
+      min-width: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--app-background);
+      color: var(--app-secondary);
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 14px;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--app-primary);
+      outline-offset: 2px;
+    }
+  }
+  .mini.dayoff {
+    background: var(--app-dayoff-bg);
+  }
+  // 今天同時是放假日時以 tonal 底為準（同 015 桌機格）。
+  .mini.today {
+    background: var(--app-tonal);
+    .c {
+      background: var(--app-surface);
+      color: var(--app-primary);
+    }
+  }
+  .mini.sel {
+    box-shadow: inset 0 0 0 2px var(--app-primary);
+  }
+  .mini.blank {
+    visibility: hidden;
+    cursor: default;
+  }
+  .mini-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 8px;
+    color: var(--app-secondary);
+    font-size: 11px;
+    i {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 4px;
+      border-radius: 3px;
+      vertical-align: -1px;
+    }
+    .lg-today {
+      background: var(--app-tonal);
+    }
+    .lg-dayoff {
+      background: var(--app-dayoff-bg);
+    }
+    .lg-sel {
+      box-shadow: inset 0 0 0 2px var(--app-primary);
+    }
+  }
+}
+
+// 首頁今日值班面板（015 改讀同步資料）新增的狀態與人員顯示。
+app-ops-duty-panel {
+  .panel-message {
+    padding: 16px 8px 8px;
+    color: var(--app-secondary);
+    font-size: 14px;
+    text-align: center;
+    strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--app-text);
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .retry-button {
+      margin-top: 12px;
+    }
+  }
+  .panel-notice {
+    margin-top: 8px;
+  }
+  .panel-hint {
+    margin: 8px 0;
+    color: var(--app-secondary);
+    font-size: 14px;
+  }
+  .retry-button[disabled] {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  // 人員顯示（同 /Duty）：姓名為同一人的淡色附註、不加框；摘要列為行內，姓名加括號
+  .name-badge {
+    color: var(--app-secondary);
+    font-size: 12px;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  .summary-name .name-badge {
+    font-size: 13px;
+    &::before {
+      content: "（";
+    }
+    &::after {
+      content: "）";
+    }
+  }
+}

@@ -42,6 +42,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check Cloud Functions lockfile
+        run: npm run test:functions-lock && npm run functions:lock:check
+
+      - name: Check documentation
+        run: npm run test:docs-check && npm run docs:check
+
       - name: Install Firebase CLI
         run: npm install -g firebase-tools@${FIREBASE_TOOLS_VERSION}
 
@@ -60,6 +66,9 @@ jobs:
       - name: Test JSM weekly report deployment IAM configuration
         run: npm run test:jsm-weekly-deployment
 
+      - name: Test monthly duty roster sync, nicknames and rules
+        run: npm run test:duty-roster
+
       - name: Run headless Karma tests
         run: npm test -- --watch=false
 
@@ -77,6 +86,9 @@ jobs:
 
       - name: Test attachment rules
         run: npm run test:attachment-rules
+
+      - name: Test users registration rules
+        run: npm run test:users-rules
 
       - name: Test attendance rules
         run: npm run test:attendance-rules

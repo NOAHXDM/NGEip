@@ -36,8 +36,8 @@ describe('AttendanceListComponent v11 列操作', () => {
         {
           provide: AttendanceService,
           useValue: {
-            getCurrentDay: of(rows),
-            getCurrentWeek: of(rows),
+            currentDay$: of(rows),
+            currentWeek$: of(rows),
             typeList: [
               { value: 3, text: '加班' },
               { value: 4, text: '特休' },
@@ -179,8 +179,8 @@ describe('AttendanceListComponent v10 篩選列與回饋', () => {
         {
           provide: AttendanceService,
           useValue: {
-            getCurrentDay: of([log({})]),
-            getCurrentWeek: of([log({})]),
+            currentDay$: of([log({})]),
+            currentWeek$: of([log({})]),
             typeList: [{ value: 4, text: '特休' }],
           },
         },
@@ -279,9 +279,9 @@ describe('AttendanceListComponent v13 加班通報篩選', () => {
         {
           provide: AttendanceService,
           useValue: {
-            getCurrentDay: of(data),
-            getCurrentWeek: of(data),
-            getCurrentMonth: of(data),
+            currentDay$: of(data),
+            currentWeek$: of(data),
+            currentMonth$: of(data),
             typeList: [
               { value: 3, text: '加班' },
               { value: 4, text: '特休' },
