@@ -54,6 +54,7 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 | 014 | 加班通報人與核准權限 | [014-overtime-callout-approval](specs/014-overtime-callout-approval/spec.md) |
 | 015 | 每月值班／On-call。⚠ 下月預同步已由 016 改為月底前 7 日每天執行；手機逐日清單已由 016 改為迷你月曆 | [015-monthly-duty-roster](specs/015-monthly-duty-roster/spec.md) |
 | 016 | 下月 On-call 班表 Telegram 通知與手機月班表精簡（迷你月曆） | [016-duty-oncall-telegram-notice](specs/016-duty-oncall-telegram-notice/spec.md) |
+| 017 | 2027 年補助上限調整（Training + AI Tool 共用上限與 Health Check 加額，依生效日切換） | [017-subsidy-limits-2027](specs/017-subsidy-limits-2027/spec.md) |
 
 ## 功能操作說明
 
@@ -62,7 +63,7 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 | 文件 | 相關規格 |
 | --- | --- |
 | [出勤申請與審核](features/attendance.md) | 007、010、014 |
-| [補助](features/subsidy.md) | 004 |
+| [補助](features/subsidy.md) | 004、017 |
 | [申請附件](features/request-attachments.md) | 005 |
 | [使用者歷程時間軸](features/user-journey-timeline.md) | 006 |
 | [評量考核系統](features/peer-evaluation.md) | 002 |
