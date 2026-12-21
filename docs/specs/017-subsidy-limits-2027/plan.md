@@ -24,7 +24,7 @@ supersedes: []
 
 `SubsidyLimitService` 原本的固定欄位 `subsidyLimits` 改為 `buildSubsidyLimits(policy)`。`getUserSubsidyLimitStatus` 在資料到達時取得當下政策，並傳給：
 
-- `calculateTrainingAiSharedQuota(training, aiTool, totalLimit)`：新增 `totalLimit` 參數，預設為當下政策值。
+- `calculateTrainingAiSharedQuota(training, aiTool, totalLimit)`：新增必填的 `totalLimit` 參數。
 - `calculateHealthCheckBalance(..., yearlyIncrement, maxAvailable, today)`：新增 `today` 參數，讓計算基準日可測試；水桶模型以當下政策從到職日起全部重算（FR-003）。
 
 移除原本的 `TRAINING_AI_SHARED_LIMIT` 常數；卡片說明文字改用計算結果的 `totalLimit`。`profile-view.ts` 的 `limitRuleNote` 本來就讀取 `totalLimit`／`annualLimit`，不需修改。

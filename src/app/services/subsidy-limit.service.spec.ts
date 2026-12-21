@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 import {
   calculateTrainingAiSharedQuota,
   getSubsidyLimitPolicy,
+  SUBSIDY_LIMIT_POLICIES,
   SubsidyLimitService,
   UserSubsidyLimitStatus,
 } from './subsidy-limit.service';
@@ -29,6 +30,11 @@ describe('Subsidy limit policy by effective date', () => {
         healthCheckMaxAvailable: 12000,
       })
     );
+  });
+
+  it('lists policies in ascending effective date order', () => {
+    const times = SUBSIDY_LIMIT_POLICIES.map((policy) => policy.effectiveFrom.getTime());
+    expect(times).toEqual([...times].sort((a, b) => a - b));
   });
 
   it('switches to the 2027 limits at 2027-01-01 00:00 local time', () => {

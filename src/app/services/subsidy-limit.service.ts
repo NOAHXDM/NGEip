@@ -63,13 +63,11 @@ export function getSubsidyLimitPolicy(at: Date = new Date()): SubsidyLimitPolicy
 /**
  * 計算 Training + AI Tool 共用池狀態。
  * 兩種類型沒有個別子上限，任一類型皆可使用全部剩餘額度。
- *
- * @param totalLimit 共用池上限，預設為現在生效政策的 `trainingAiSharedLimit`
  */
 export function calculateTrainingAiSharedQuota(
   trainingUsedAmount: number,
   aiToolUsedAmount: number,
-  totalLimit: number = getSubsidyLimitPolicy().trainingAiSharedLimit
+  totalLimit: number
 ): TrainingAiSharedQuota {
   const usedAmount = trainingUsedAmount + aiToolUsedAmount;
 
