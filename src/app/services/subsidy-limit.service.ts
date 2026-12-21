@@ -106,8 +106,6 @@ export class SubsidyLimitService {
         requiresFullYear: true,
         requiresProbationEnd: false,
         canCarryOver: false,
-        yearlyIncrement: policy.healthCheckYearlyIncrement,
-        maxAvailable: policy.healthCheckMaxAvailable,
         lifetimeCumulative: true,
         displayName: 'Health Check',
       },
@@ -472,11 +470,11 @@ export class SubsidyLimitService {
               const applications = lifetimeHealthCheck?.applications || [];
 
               // 使用水桶模型模擬：逐年加額、扣除使用量、超過上限拋棄
-              const maxCap = config.maxAvailable ?? policy.healthCheckMaxAvailable;
+              const maxCap = policy.healthCheckMaxAvailable;
               availableAmount = this.calculateHealthCheckBalance(
                 startDateObj,
                 applications,
-                config.yearlyIncrement ?? config.annualLimit,
+                policy.healthCheckYearlyIncrement,
                 maxCap,
                 today
               );
@@ -595,8 +593,6 @@ export interface SubsidyLimitConfig {
   requiresProbationEnd: boolean;
   canCarryOver: boolean;
   maxCarryOver?: number;
-  yearlyIncrement?: number;
-  maxAvailable?: number;
   lifetimeCumulative?: boolean;
   displayName: string;
 }

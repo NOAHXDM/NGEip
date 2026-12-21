@@ -235,20 +235,22 @@ describe('SubsidyLimitService.getUserSubsidyLimitStatus', () => {
     expect(healthCheck?.availableAmount).toBe(15000);
   });
 
+  it('leaves no health check balance on 2026-12-31 after 12,000 was approved', async () => {
+    const applications = [healthCheckApplication(new Date(2026, 5, 1), 12000)];
+    const status = await loadStatus(BEFORE_2027, applications);
+    const healthCheck = status.subsidies.find((s) => s.type === SubsidyType.HealthCheck);
+
+    expect(healthCheck?.availableAmount).toBe(0);
+    expect(healthCheck?.eligible).toBeFalse();
+  });
+
   it('recomputes the health check balance with the 2027 policy', async () => {
     const applications = [healthCheckApplication(new Date(2026, 5, 1), 12000)];
+    const status = await loadStatus(FROM_2027, applications);
+    const healthCheck = status.subsidies.find((s) => s.type === SubsidyType.HealthCheck);
 
-    const before = await loadStatus(BEFORE_2027, applications);
-    TestBed.resetTestingModule();
-    const after = await loadStatus(FROM_2027, applications);
-
-    const healthBefore = before.subsidies.find((s) => s.type === SubsidyType.HealthCheck);
-    const healthAfter = after.subsidies.find((s) => s.type === SubsidyType.HealthCheck);
-
-    expect(healthBefore?.availableAmount).toBe(0);
-    expect(healthBefore?.eligible).toBeFalse();
-    expect(healthAfter?.availableAmount).toBe(3000);
-    expect(healthAfter?.usedAmount).toBe(12000);
-    expect(healthAfter?.eligible).toBeTrue();
+    expect(healthCheck?.availableAmount).toBe(3000);
+    expect(healthCheck?.usedAmount).toBe(12000);
+    expect(healthCheck?.eligible).toBeTrue();
   });
 });
