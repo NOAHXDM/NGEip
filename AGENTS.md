@@ -78,7 +78,7 @@ firebase login
 
 ## 遺留項目提醒
 
-- Cloudinary 已全面移植至 Firebase Storage 並完成清理（v3.0.20）；不得再引入 Cloudinary 或其他第三方後端。`tools/storage-orphan-audit.js` 註解中對 Cloudinary 的字串引用僅為歷史說明，非新功能依賴。
+- 不得引入 Cloudinary 或其他第三方後端。`tools/storage-orphan-audit.js` 註解中的 Cloudinary 字串不是功能依賴。
 - `angular.json` 的 `skipTests` 為歷史設定，不代表可略過測試要求。
 
 ## Git 工作流程
