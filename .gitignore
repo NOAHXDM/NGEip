@@ -59,3 +59,6 @@ tools/eipImages.json
 # Firestore backup
 firestore-backup/
 .gstack/
+
+# Local agent skills
+/.agents/
