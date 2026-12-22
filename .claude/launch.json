@@ -1,0 +1,42 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "emulators-local",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH npx firebase emulators:start --config firebase.local.json --only auth,firestore,storage --project noahxdm-eip"
+      ],
+      "port": 4000
+    },
+    {
+      "name": "emulators-auth",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "firebase",
+        "emulators:start",
+        "--config",
+        "firebase.local.json",
+        "--only",
+        "auth",
+        "--project",
+        "noahxdm-eip"
+      ],
+      "port": 9099
+    },
+    {
+      "name": "ng-serve",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "ng",
+        "serve",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "4200"
+      ],
+      "port": 4200
+    }
+  ]
+}
