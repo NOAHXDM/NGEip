@@ -39,8 +39,11 @@ NGEip 是一套以 Angular 21 與 Firebase 為基礎的企業資訊入口網站�
 npm start
 npm run build
 npm run watch
-npm test
+npm test -- --watch=false
 ```
+
+代理人執行測試時一律加上 `--watch=false`，否則程序會停在監聽模式並持續佔用記憶體；只改到單一範圍時先用 `--include='src/app/<功能>/**/*.spec.ts'`，提交前再跑一次全部。
+Emulator 測試需要 JDK 21 以上，執行前確認 `java -version`。
 
 ### 部署
 
