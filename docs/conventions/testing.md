@@ -25,13 +25,14 @@ PR 與 `main` push 會同時執行以下 job（見 [`.github/workflows/ci.yml`](
 - `test`（不需要 Emulator）：
   1. Functions lockfile 檢查、文件檢查（`npm run test:docs-check`、`npm run docs:check`）
   2. TypeScript spec typecheck
-  3. Cloud Functions build 與單元測試（`npm run functions:test`）、JSM 週報部署 IAM 設定（`npm run test:jsm-weekly-deployment`）
+  3. Cloud Functions build 與單元測試（`npm run functions:test`）
   4. headless Karma（`npm test -- --watch=false`）與 production build
   5. 附件孤兒稽核（`npm run test:attachment-audit`）
 - `emulator-test (evaluation)`：評量考核整合測試（`npm run test:evaluation-integration`）
 - `emulator-test (duty)`：
   - 每月值班同步、暱稱與 Rules、016 值班 Telegram 通知對帳（假 Telegram＋可控時鐘），以及經 onCall 包裝與 Auth Emulator 驗證登入的 callable 端到端測試（`npm run test:duty-roster`）
   - JSM 週報交易與 Rules（`npm run test:jsm-weekly`）
+  - JSM 週報部署 IAM 設定（`npm run test:jsm-weekly-deployment`；會載入全域 Firebase CLI 的模組，因此放在有安裝 CLI 的 job）
 - `emulator-test (rules)`：使用者歷程 Rules 與整合測試（`npm run test:journey-rules`、`npm run test:journey-integration`）、附件 Rules（`npm run test:attachment-rules`）、使用者註冊 Rules（`npm run test:users-rules`）、系統設定與考核週期 Rules（`npm run test:system-config-rules`）、出勤 Rules（`npm run test:attendance-rules`）
 
 同組套件其中一套失敗時，其餘仍會跑完，並在 job 摘要標出失敗的套件。新增 Emulator 套件時加入其中一組的 `suites`。
