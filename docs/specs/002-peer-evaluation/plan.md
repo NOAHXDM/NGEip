@@ -160,10 +160,11 @@ userAttributeSnapshots/{cycleId}_{userId}
     1. 讀取所有 evaluationForms（where cycleId==）
     2. ZScoreCalculatorService.compute() → 校正分數、職業原型、異常標記
     3. Firestore batch():
-       - evaluationCycles 更新（status: 'closed', closedAt）
        - 每位受評者的 userAttributeSnapshots 更新（status: 'final'，Z-score 校正後 attributes/totalScore，同步寫入 rawAttributes/rawTotalScore 原始平均分；overallComments 由該受評者的 forms 重新彙整，與 validEvaluatorCount 同源於 evaluateeForms，保證 overallComments.length === validEvaluatorCount，並清除預覽期可能殘留的孤兒評語）
-       - 更新有異常標記的 evaluationForms（anomalyFlags）
+       - 更新有異常標記或標記已不成立的 evaluationForms（anomalyFlags）
        - 逾期任務的 evaluationAssignments 更新（status: 'overdue'）
+       - 最後一筆才更新 evaluationCycles（status: 'closed', closedAt）
+       - 每批最多 490 筆，超過時依序分批提交，批次之間不具原子性；中途失敗時週期仍未關閉，重跑會由 forms 重新計算並補齊
 ```
 
 ### 讀寫成本分析
