@@ -2,7 +2,7 @@
 title: 測試要求
 type: convention
 status: active
-updated: 2026-12-14
+updated: 2026-12-25
 related:
   - karma.conf.js
   - karma.evaluation-integration.conf.cjs
@@ -40,4 +40,5 @@ PR 與 `main` push 會依序執行（見 [`.github/workflows/ci.yml`](../../.git
 `npm run test:evaluation-integration` 以隔離 demo project 執行評鑑 Rules 與 US1–US4；一般 `npm test -- --watch=false` 仍略過這些 emulator 案例。
 附件的兩份 Karma rules spec 保留為契約參考，實際權限矩陣由 `npm run test:attachment-rules` 執行（含 Firestore／Storage、覆寫與清理佇列）。
 Cloud Functions callable 不可只以「直接呼叫 handler」的測試驗證：firebase-functions 驗證登入時會先建立命名內部 App，直呼 handler 會漏掉這類初始化問題（見 PR #65）。callable 至少需有一個經 onCall 包裝、以 Auth Emulator 真實 ID token 呼叫，且在獨立 process 執行的整合測試，例如 `tools/duty-callable-integration-tests.cjs`。
+Karma 以 esbuild（`angular.json` 的 `builderMode: application`）建置；整合測試所需的 `firestore.rules` 由 `test` 的 `assets` 提供，路徑為 `/firestore.rules`。
 Karma 使用預設 sourcemap；若遇到瀏覽器載入逾時，可用 `--source-map=false` 作為診斷對照，不能以此取代原因調查。

@@ -38,7 +38,7 @@ export async function initTestEnv(): Promise<RulesTestEnvironment> {
   const browserGlobal = globalThis as unknown as { process?: { env?: Record<string, string> } };
   browserGlobal.process ??= {};
   browserGlobal.process.env ??= {};
-  const response = await fetch('/base/firestore.rules');
+  const response = await fetch('/firestore.rules');
   if (!response.ok) throw new Error(`Unable to load firestore.rules: ${response.status}`);
   const rules = await response.text();
   testEnv = await initializeTestEnvironment({

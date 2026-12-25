@@ -118,12 +118,9 @@ export function authenticatedJourneyContext(uid: string): RulesTestContext {
 }
 
 async function loadFirestoreRules(): Promise<string> {
-  const response = await fetch('/base/firestore.rules');
+  const response = await fetch('/firestore.rules');
   if (!response.ok) {
-    throw new Error(
-      `Unable to load firestore.rules for journey integration tests (HTTP ${response.status}). ` +
-      'Run with --karma-config=karma.journey-integration.conf.cjs to serve this file.'
-    );
+    throw new Error(`Unable to load firestore.rules for journey integration tests (HTTP ${response.status}).`);
   }
   return response.text();
 }
