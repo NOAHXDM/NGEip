@@ -6,8 +6,40 @@ on:
     branches:
       - main
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
+  find-tested-tree:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      tested: ${{ steps.compare.outputs.tested }}
+    steps:
+      - name: Checkout merge commit and its parents
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Compare with the tested pull request head
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tested=false
+          if head=$(git rev-parse -q --verify 'HEAD^2') && [ "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse "$head^{tree}")" ]; then
+            passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$head&event=pull_request&status=success" --jq .total_count)
+            [ "$passed" -gt 0 ] && tested=true
+          fi
+          echo "tested=$tested" >> "$GITHUB_OUTPUT"
+
   test:
+    needs: find-tested-tree
+    if: ${{ !cancelled() && needs.find-tested-tree.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

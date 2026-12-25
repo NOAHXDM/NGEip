@@ -33,6 +33,8 @@ PR 與 `main` push 會依序執行（見 [`.github/workflows/ci.yml`](../../.git
 9. 評量考核整合測試（`npm run test:evaluation-integration`）
 10. 每月值班同步、暱稱與 Rules、016 值班 Telegram 通知對帳（假 Telegram＋可控時鐘），以及經 onCall 包裝與 Auth Emulator 驗證登入的 callable 端到端測試（`npm run test:duty-roster`）
 
+同一 PR 有新 commit 時會取消舊的執行。`main` 的 merge commit 若與 PR head 的 git tree 完全相同，且該 head 的 PR CI 已通過，就不重跑（PR CI 測的是 head 與當時 `main` 的合併結果，若之後 `main` 又前進，兩者理論上可能不同，此殘餘風險可接受）；直接 push、內容不同或查詢失敗時一律照常執行。
+
 若本機 Firebase CLI 遇到 Hosting web framework 設定，需使用支援 `FIREBASE_CLI_EXPERIMENTS=webframeworks` 的 Firebase CLI 版本。
 
 ## Emulator 整合測試注意事項
