@@ -12,7 +12,7 @@ export const TYPES = new Set([
 ]);
 export const STATUSES = new Set(['draft', 'active', 'shipped', 'superseded']);
 export const REQUIRED = ['title', 'type', 'status', 'updated'];
-const IGNORED_PREFIXES = ['.agents/', 'node_modules/', 'dist/'];
+const IGNORED_PREFIXES = ['.agents/', 'node_modules/', 'dist/', 'evals/variants/'];
 
 /** 解析檔首 YAML frontmatter 的頂層 `key: value`；沒有 frontmatter 回傳 null。 */
 export function parseFrontmatter(text) {

@@ -62,3 +62,4 @@ firestore-backup/
 
 # Local agent skills
 /.agents/
+/evals/results/
