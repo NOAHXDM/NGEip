@@ -41,6 +41,7 @@
     "audit:journey-attachments:local": "node tools/journey-event-attachment-orphan-audit.js --fixture src/app/journey-timeline/testing/orphan-audit-fixture.json",
     "test:evaluation-integration": "node tools/run-with-emulators.mjs demo-evaluation-angular firestore \"npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox --include='src/app/evaluation/testing/*.spec.ts' --karma-config=karma.evaluation-integration.conf.cjs\"",
     "test:functions-lock": "node --test tools/functions-lockfile.test.mjs",
+    "test:re2js-stub": "node --test tools/re2js-stub.test.mjs",
     "test:emulator-runner": "node --test tools/run-with-emulators.test.mjs tools/verify.test.mjs tools/hosting-headers.test.mjs",
     "verify": "node tools/verify.mjs"
   },
@@ -53,7 +54,8 @@
     },
     "jsonwebtoken": {
       "semver": "^7.8.6"
-    }
+    },
+    "re2js": "$re2js"
   },
   "private": true,
   "dependencies": {
@@ -75,6 +77,7 @@
     "date-fns": "^3.6.0",
     "date-fns-tz": "^3.2.0",
     "firebase": "^12.19.0",
+    "re2js": "file:tools/re2js-stub",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.15.0"

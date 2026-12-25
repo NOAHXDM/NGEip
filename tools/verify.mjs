@@ -27,6 +27,7 @@ const independentTasks = [
   'test:journey-audit',
   'test:functions-lock',
   'functions:lock:check',
+  'test:re2js-stub',
   'test:docs-check',
   'docs:check',
   'test:emulator-runner',
