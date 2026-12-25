@@ -44,6 +44,7 @@ import {
   BehaviorSubject,
   catchError,
   concatMap,
+  distinctUntilChanged,
   filter,
   map,
   Observable,
@@ -202,6 +203,7 @@ export class UserProfileComponent {
   readonly targetResigned = signal(false);
   readonly leaveTransactionHistory$: Observable<MatTableDataSource<any>>;
   readonly subsidyLimitStatus$: Observable<UserSubsidyLimitStatus | null>;
+  readonly startDateMissing$: Observable<boolean>;
   displayedColumns: string[] = ['date', 'hours', 'reason', 'actionBy'];
   myProfileMode = true;
   title = 'My Profile';
@@ -332,20 +334,24 @@ export class UserProfileComponent {
     );
 
     this.leaveTransactionHistory$ = readyUsers$.pipe(
-      switchMap((users) =>
-        this.userService.leaveTransactionHistory(
-          this.myProfileMode ? users[0].uid : this.data.user.uid
-        )
-      ),
+      map((users) => (this.myProfileMode ? users[0].uid : this.data.user.uid)),
+      distinctUntilChanged(),
+      switchMap((uid) => this.userService.leaveTransactionHistory(uid)),
       map((data) => new MatTableDataSource(data))
     );
 
-    this.subsidyLimitStatus$ = this.userList$.pipe(
-      switchMap((users) => {
-        const targetUser = this.myProfileMode
+    const subsidyTargetUser$ = readyUsers$.pipe(
+      map((users) =>
+        this.myProfileMode
           ? users[0]
-          : users.find((u) => u.uid === this.data.user.uid);
-
+          : users.find((u) => u.uid === this.data.user.uid)
+      )
+    );
+    this.startDateMissing$ = subsidyTargetUser$.pipe(
+      map((targetUser) => !targetUser?.startDate)
+    );
+    this.subsidyLimitStatus$ = subsidyTargetUser$.pipe(
+      switchMap((targetUser) => {
         if (!targetUser?.startDate) {
           return of(null);
         }

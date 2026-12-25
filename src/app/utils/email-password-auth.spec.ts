@@ -15,7 +15,6 @@ import {
 } from '@angular/fire/auth';
 
 import { appConfig } from '../app.config';
-import { SystemConfigService } from '../services/system-config.service';
 import { authPersistence, initializeEmailPasswordAuth } from './email-password-auth';
 
 const iPhoneUserAgent =
@@ -59,13 +58,7 @@ describe('initializeEmailPasswordAuth', () => {
 
   it('App 的 Auth provider 在手機上不載入 popup 所需的 Google 腳本', async () => {
     TestBed.configureTestingModule({
-      providers: [
-        ...appConfig.providers,
-        {
-          provide: SystemConfigService,
-          useValue: { createLicenseIfNotExists: () => Promise.resolve() },
-        },
-      ],
+      providers: appConfig.providers,
     });
 
     await TestBed.inject(Auth).authStateReady();

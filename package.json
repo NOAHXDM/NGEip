@@ -41,7 +41,7 @@
     "audit:journey-attachments:local": "node tools/journey-event-attachment-orphan-audit.js --fixture src/app/journey-timeline/testing/orphan-audit-fixture.json",
     "test:evaluation-integration": "node tools/run-with-emulators.mjs demo-evaluation-angular firestore \"npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox --include='src/app/evaluation/testing/*.spec.ts' --karma-config=karma.evaluation-integration.conf.cjs\"",
     "test:functions-lock": "node --test tools/functions-lockfile.test.mjs",
-    "test:emulator-runner": "node --test tools/run-with-emulators.test.mjs tools/verify.test.mjs",
+    "test:emulator-runner": "node --test tools/run-with-emulators.test.mjs tools/verify.test.mjs tools/hosting-headers.test.mjs",
     "verify": "node tools/verify.mjs"
   },
   "overrides": {
