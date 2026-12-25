@@ -10,7 +10,7 @@ import { ClientPreferencesService } from '../services/client-preferences.service
 describe('Avatar fallback for incomplete profiles', () => {
   for (const name of [undefined, null, '']) {
     it(`renders layout and colleague avatars for name=${name}`, async () => {
-      const user = { uid: 'codelab-user', email: 'test@example.test', role: 'user', name } as unknown as User;
+      const user = { uid: 'nameless-user', email: 'test@example.test', role: 'user', name } as unknown as User;
       await TestBed.configureTestingModule({
         imports: [LayoutComponent, UserCardEasyComponent],
         providers: [provideRouter([]),

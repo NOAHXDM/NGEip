@@ -4,6 +4,7 @@ import {
   User as FirebaseUser,
   authState,
   createUserWithEmailAndPassword,
+  deleteUser,
   signInWithEmailAndPassword,
   signOut,
 } from '@angular/fire/auth';
@@ -120,89 +121,65 @@ export class UserService {
    * Firestore 模組層級函式的 seam：以 instance 屬性持有，供單元測試直接覆寫攔截，
    * 規避 ES module 匯出 non-configurable 無法 spyOn 的限制（與 evaluation 服務同策略）。
    */
-  readonly _fn = { doc, updateDoc, httpsCallable };
+  readonly _fn = {
+    collection,
+    createUserWithEmailAndPassword,
+    deleteUser,
+    doc,
+    getDocs,
+    httpsCallable,
+    runTransaction,
+    updateDoc,
+  };
 
   createUser(rawEmail: string, password: string, rawName: string) {
     const email = normalizeRegistrationEmail(rawEmail);
     const name = (rawName || '').trim();
-    let totalUsers = 0;
-    let activeUserCount = 0;
-    return from(
-      (async () => {
-        // Check users has the duplicate email
-        const emailQuery = query(
-          collection(this.firestore, 'users'),
-          where('email', '==', email)
-        );
-        const usersCollection = collection(this.firestore, 'users');
+    return defer(async () => {
+      const { user } = await this._fn.createUserWithEmailAndPassword(this.auth, email, password);
+      try {
+        await this.registerProfile(user.uid, normalizeRegistrationEmail(user.email ?? email), name);
+      } catch (error) {
+        await this._fn.deleteUser(user).catch(() => undefined);
+        throw error;
+      }
+    });
+  }
 
-        const [emailSnapshot, usersSnapshot] = await Promise.all([
-          getDocs(emailQuery),
-          getDocs(usersCollection),
-        ]);
+  private async registerProfile(uid: string, email: string, name: string) {
+    const snapshot = await this._fn.getDocs(this._fn.collection(this.firestore, 'users'));
+    const users = snapshot.docs.map((userDoc) => userDoc.data() as User);
+    if (users.some((user) => user.email === email)) {
+      throw new Error('電子郵件已存在');
+    }
+    const activeUserCount = users.filter((user) => !user.exitDate).length;
 
-        if (!emailSnapshot.empty) {
-          throw new Error('電子郵件已存在');
-        }
-
-        totalUsers = usersSnapshot.size;
-        activeUserCount = usersSnapshot.docs.filter(
-          (userDoc) => !(userDoc.data() as User).exitDate
-        ).length;
-      })()
-    ).pipe(
-      switchMap(() =>
-        from(
-          runTransaction(this.firestore, async (transaction) => {
-            // License capacity is derived from active users, not a stored counter.
-            const systemConfigDoc = await transaction.get(
-              doc(this.firestore, 'systemConfig', 'license')
-            );
-            const systemConfig = systemConfigDoc.data() as License;
-            if (activeUserCount >= systemConfig.maxUsers) {
-              throw new Error(
-                '已達到最大使用者數量。請聯繫您的系統管理員。'
-              );
-            }
-            // Create user
-            let uid: string;
-            let authEmail: string | null;
-            try {
-              const userCredential = await createUserWithEmailAndPassword(
-                this.auth,
-                email,
-                password
-              );
-              uid = userCredential.user.uid;
-              authEmail = userCredential.user.email;
-            } catch (error: any) {
-              throw new Error(error.message);
-            }
-            // Add a new document with a uid
-            const user: User = {
-              email: normalizeRegistrationEmail(
-                authEmail ?? email
-              ),
-              name,
-              remainingLeaveHours: 0,
-              remoteWorkEligibility: 'N/A',
-              remoteWorkRecommender: [],
-              role: totalUsers ? 'user' : 'admin', // First user is admin, others are user
-              startDate: serverTimestamp(),
-            };
-            transaction.set(doc(this.firestore, 'users', uid), user);
-            // Rules 只允許系統第一位註冊者成為管理員，且必須同 batch 建立唯一的 adminBootstrap 標記；
-            // 之後的註冊者一律為 user，管理員身分只能由既有管理員指派。
-            if (user.role === 'admin') {
-              transaction.set(doc(this.firestore, 'systemConfig', 'adminBootstrap'), {
-                adminUid: uid,
-                createdAt: serverTimestamp(),
-              });
-            }
-          })
-        )
-      )
-    );
+    await this._fn.runTransaction(this.firestore, async (transaction) => {
+      const license = (
+        await transaction.get(this._fn.doc(this.firestore, 'systemConfig', 'license'))
+      ).data() as License;
+      if (activeUserCount >= license.maxUsers) {
+        throw new Error('已達到最大使用者數量。請聯繫您的系統管理員。');
+      }
+      const user: User = {
+        email,
+        name,
+        remainingLeaveHours: 0,
+        remoteWorkEligibility: 'N/A',
+        remoteWorkRecommender: [],
+        role: users.length ? 'user' : 'admin',
+        startDate: serverTimestamp(),
+      };
+      transaction.set(this._fn.doc(this.firestore, 'users', uid), user);
+      // Rules 只允許系統第一位註冊者成為管理員，且必須同 batch 建立唯一的 adminBootstrap 標記；
+      // 之後的註冊者一律為 user，管理員身分只能由既有管理員指派。
+      if (user.role === 'admin') {
+        transaction.set(this._fn.doc(this.firestore, 'systemConfig', 'adminBootstrap'), {
+          adminUid: uid,
+          createdAt: serverTimestamp(),
+        });
+      }
+    });
   }
 
   /**

@@ -26,7 +26,10 @@ related:
 - Attendance 內容維持較嚴格邊界：申請人本人與該申請的代理人可編輯 pending 申請。代理人不可改派代理人、變更申請人或管理附件。
 - 已核准／已拒絕的申請不提供編輯入口，須先退回待審再編輯。這同時保證特休餘額正確：退回待審會退還原時數，重新核准再依新時數扣除。Rules 層的 admin 權限不受狀態限制，但畫面一律走「退回待審 → 編輯 → 重新核准」。
 - 附件邊界比內容更窄：僅申請人本人（pending）與管理員可管理附件，代理人為唯讀。
-- AnnualLeave 從 pending 核准時會扣除申請人的剩餘特休時數，從 approved 退回 pending 時會補回；這項餘額異動必須與同一筆 attendance status transition 原子提交，並由 Firestore Rules 驗證。
+- AnnualLeave 從 pending 核准時會扣除申請人的剩餘特休時數，從 approved 退回 pending 時會補回；這項餘額異動必須與同一筆 attendance status transition 原子提交，並由 Firestore Rules 驗證，管理員亦同，且該次更新只能變更狀態；已核准與已拒絕之間不可直接互轉。
+- 所有 attendance 申請只能以 pending 建立。
+- 本人不可直接修改自己的剩餘特休時數；特休異動紀錄僅能由管理員，或隨上述審核異動建立。
+- 出勤統計（`attendanceStats`）登入者可讀，僅管理員可寫。
 
 ## 申請紀錄期間篩選
 

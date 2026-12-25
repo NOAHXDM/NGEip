@@ -37,7 +37,15 @@ async function main() {
     await assertFails(updateDoc(doc(other.firestore(), 'attendanceLogs', 'pending'), { attachments: [] }));
     await assertSucceeds(updateDoc(doc(ownerDb, 'attendanceLogs', 'pending'), { reason: 'non-attachment regression' }));
 
-    await assertSucceeds(setDoc(doc(ownerDb, 'attendanceLogs', 'approved'), {
+    await assertFails(setDoc(doc(ownerDb, 'attendanceLogs', 'approved'), {
+      userId: ownerUid, status: 'approved', attachments: [],
+    }));
+    for (const context of [owner, admin]) {
+      await assertFails(setDoc(doc(context.firestore(), 'subsidyApplications', 'self-approved'), {
+        userId: ownerUid, status: 'approved', approvedAmount: 24000, attachments: [],
+      }));
+    }
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'attendanceLogs', 'approved'), {
       userId: ownerUid, status: 'approved', attachments: [],
     }));
     await assertFails(updateDoc(doc(ownerDb, 'attendanceLogs', 'approved'), { attachments: [attachment] }));
