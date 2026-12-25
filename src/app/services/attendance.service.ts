@@ -10,6 +10,7 @@ import {
   collectionData,
   doc,
   getDocsFromServer,
+  limit,
   or,
   orderBy,
   query,
@@ -45,6 +46,8 @@ import {
 import { serverCollectionData } from '../utils/server-snapshots';
 
 export const RELATIVE_RANGE_LISTENER_GRACE_MS = 5 * 60_000;
+
+const LIMIT_TO_AVOID_SHARING_LISTENER_CACHE = 10_000;
 
 @Injectable({
   providedIn: 'root',
@@ -211,7 +214,11 @@ export class AttendanceService {
   }
 
   searchFromServer(startDateTime: Date, endDateTime: Date) {
-    return from(getDocsFromServer(this.overlappingLogs(startDateTime, endDateTime))).pipe(
+    const unsharedQuery = query(
+      this.overlappingLogs(startDateTime, endDateTime),
+      limit(LIMIT_TO_AVOID_SHARING_LISTENER_CACHE),
+    );
+    return from(getDocsFromServer(unsharedQuery)).pipe(
       map((snapshot) => snapshot.docs.map((log) => log.data())),
     );
   }

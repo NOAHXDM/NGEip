@@ -115,11 +115,30 @@ describeWithEmulator('重新結算過去月份（Firestore Emulator）', () => {
   const savedStats = async () =>
     (await getDocFromServer(doc(firestore, 'attendanceStats/2026-11'))).data()!['stats'] as typeof previousStats;
 
+  const savedSickLeaveHours = async () =>
+    (await savedStats()).find(({ userId }) => userId === 'member')!
+      .attendances.find(({ type }) => type === AttendanceType.SickLeave)!.hours;
+
   it('十二月清單已載入跨月假時，仍計入十一月的全部紀錄', async () => {
     await settleNovember();
 
-    const member = (await savedStats()).find((stat) => stat.userId === 'member')!;
-    expect(member.attendances.find(({ type }) => type === AttendanceType.SickLeave)!.hours).toBe(88);
+    expect(await savedSickLeaveHours()).toBe(88);
+  });
+
+  it('十一月清單仍在監聽時，每次結算都計入他人剛核准的紀錄', async () => {
+    await keepOpen(TestBed.inject(AttendanceService).previousMonth$, (logs) => logs.length === 11);
+    const approved = sickLeave(new Date(2026, 10, 20, 9), new Date(2026, 10, 20, 18));
+    const expectedHours: number[] = [];
+    const settledHours: number[] = [];
+
+    for (let round = 1; round <= 30; round++) {
+      await seed({ [`attendanceLogs/approvedByOther${round}`]: approved });
+      await settleNovember();
+      expectedHours.push(88 + 8 * round);
+      settledHours.push(await savedSickLeaveHours());
+    }
+
+    expect(settledHours).toEqual(expectedHours);
   });
 
   it('離線時結算失敗，恢復連線後仍保留原本的結算結果', async () => {
