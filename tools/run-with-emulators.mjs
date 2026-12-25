@@ -46,9 +46,9 @@ async function main([project, only, command]) {
     const ports = await findFreePorts(['firestore', 'websocket', 'auth', 'storage', 'hub', 'logging']);
     const configPath = path.join(configDir, 'firebase.json');
     writeFileSync(configPath, JSON.stringify(emulatorConfig(ports)));
-    const child = spawn('firebase', ['emulators:exec', '--config', configPath, '--project', project, '--only', only, `cd "${root}" && ${command}`], {
+    const child = spawn('firebase', ['emulators:exec', '--config', configPath, '--project', project, '--only', only, `cd "$EMULATOR_COMMAND_CWD" && ${command}`], {
       cwd: configDir,
-      env: { ...process.env, TMPDIR: configDir },
+      env: { ...process.env, TMPDIR: configDir, EMULATOR_COMMAND_CWD: root },
       stdio: 'inherit',
     });
     for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal));

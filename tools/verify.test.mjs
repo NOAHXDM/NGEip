@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
-import { runAll, runTask } from './verify.mjs';
+import { allTasks, runAll, runTask } from './verify.mjs';
 
 const logDir = mkdtempSync(path.join(tmpdir(), 'ngeip-verify-test-'));
 after(() => rmSync(logDir, { recursive: true, force: true }));
@@ -29,6 +29,14 @@ test('runTask 主程序結束後不等待殘留的子程序', async () => {
   assert.equal(result.passed, false);
   assert.equal(result.timedOut, false);
   assert.ok(result.seconds < 5);
+});
+
+test('package.json 的測試指令都納入 verify', () => {
+  const { scripts } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  const expected = Object.keys(scripts)
+    .filter((name) => name.startsWith('test:') && !name.endsWith(':prebuilt') && name !== 'test:debug');
+  const covered = new Set(allTasks.map((task) => task.name));
+  assert.deepEqual(expected.filter((name) => !covered.has(name)), []);
 });
 
 test('runAll 執行全部工作且不超過並行上限', async () => {

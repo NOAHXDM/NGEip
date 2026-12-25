@@ -21,6 +21,7 @@ const independentTasks = [
   'test:system-config-rules',
   'test:attendance-rules',
   'test:attachment-audit',
+  'test:journey-audit',
   'test:functions-lock',
   'functions:lock:check',
   'test:docs-check',
@@ -36,6 +37,8 @@ const tasksUsingFunctionsBuild = [
   { name: 'functions:test', command: 'npm --prefix functions run test:prebuilt' },
   { name: 'test:jsm-weekly-deployment', command: 'npm run test:jsm-weekly-deployment:prebuilt' },
 ];
+
+export const allTasks = [functionsBuild, ...tasksUsingFunctionsBuild, ...independentTasks, typecheck];
 
 export function runTask({ name, command }, logDir, timeoutMs = TASK_TIMEOUT_MS) {
   const logPath = path.join(logDir, `${name.replaceAll(':', '-')}.log`);
@@ -60,6 +63,7 @@ export function runTask({ name, command }, logDir, timeoutMs = TASK_TIMEOUT_MS) 
     child.stdout.pipe(log, { end: false });
     child.stderr.pipe(log, { end: false });
     let exitCode = null;
+    child.once('error', (error) => log.write(`無法啟動：${error.message}\n`));
     child.once('exit', (code) => {
       exitCode = code;
       killGroup('SIGKILL');

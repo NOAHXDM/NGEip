@@ -83,7 +83,7 @@ jobs:
         run: npm run build
 
       - name: Test attachment audit
-        run: npm run test:attachment-audit
+        run: npm run test:attachment-audit && npm run test:journey-audit
 
   emulator-test:
     name: emulator-test (${{ matrix.group }})

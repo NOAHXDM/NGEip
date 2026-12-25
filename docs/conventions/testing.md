@@ -35,7 +35,7 @@ PR 與 `main` push 會同時執行以下 job（見 [`.github/workflows/ci.yml`](
   2. TypeScript spec typecheck
   3. Cloud Functions build 與單元測試（`npm run functions:test`）
   4. headless Karma（`npm test -- --watch=false`）與 production build
-  5. 附件孤兒稽核（`npm run test:attachment-audit`）
+  5. 附件孤兒稽核（`npm run test:attachment-audit`、`npm run test:journey-audit`）
 - `emulator-test (evaluation)`：評量考核整合測試（`npm run test:evaluation-integration`）
 - `emulator-test (duty)`：
   - 每月值班同步、暱稱與 Rules、016 值班 Telegram 通知對帳（假 Telegram＋可控時鐘），以及經 onCall 包裝與 Auth Emulator 驗證登入的 callable 端到端測試（`npm run test:duty-roster`）
