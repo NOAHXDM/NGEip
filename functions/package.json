@@ -8,7 +8,8 @@
   },
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && node --test test/*.test.cjs",
+    "test": "npm run build && npm run test:prebuilt",
+    "test:prebuilt": "node --test test/*.test.cjs",
     "serve": "npm run build && firebase emulators:start --config ../firebase.local.json --only functions",
     "deploy": "firebase deploy --config ../firebase.prod.json --only functions",
     "logs": "firebase functions:log"

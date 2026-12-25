@@ -7,6 +7,8 @@ related:
   - karma.conf.js
   - karma.evaluation-integration.conf.cjs
   - karma.journey-integration.conf.cjs
+  - tools/verify.mjs
+  - tools/run-with-emulators.mjs
   - .github/workflows/ci.yml
 ---
 
@@ -18,6 +20,12 @@ related:
 - 若既有 Angular schematics 設定會略過測試檔產生，開發者仍必須手動補齊測試
 - 功能未完成測試前，不應視為可合併或可交付
 
+## 本機完整驗證
+
+`npm run verify` 並行執行與 CI 相同的檢查、測試與 production build，逐項列出結果；失敗時顯示該項紀錄的結尾與完整路徑。單項超過 90 秒會終止並視為失敗，避免卡死的程序一直占用終端機。需要 JDK 21 以上。
+
+各 `test:*` Emulator 指令透過 `tools/run-with-emulators.mjs` 取得隨機 port 與獨立暫存目錄，因此可以同時執行，也不會與執行中的 `npm start` 衝突。新增 Emulator 套件時沿用同一個包裝，並加入 `tools/verify.mjs` 的清單與 CI。需要先編譯 Functions 的套件另有 `:prebuilt` 版本，供已編譯過的流程直接呼叫。這兩支工具的測試為 `npm run test:emulator-runner`，同樣在 CI 執行。
+
 ## CI
 
 PR 與 `main` push 會同時執行以下 job（見 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)），每個 job 上限 10 分鐘：
@@ -27,7 +35,7 @@ PR 與 `main` push 會同時執行以下 job（見 [`.github/workflows/ci.yml`](
   2. TypeScript spec typecheck
   3. Cloud Functions build 與單元測試（`npm run functions:test`）
   4. headless Karma（`npm test -- --watch=false`）與 production build
-  5. 附件孤兒稽核（`npm run test:attachment-audit`）
+  5. 附件孤兒稽核（`npm run test:attachment-audit`、`npm run test:journey-audit`）
 - `emulator-test (evaluation)`：評量考核整合測試（`npm run test:evaluation-integration`）
 - `emulator-test (duty)`：
   - 每月值班同步、暱稱與 Rules、016 值班 Telegram 通知對帳（假 Telegram＋可控時鐘），以及經 onCall 包裝與 Auth Emulator 驗證登入的 callable 端到端測試（`npm run test:duty-roster`）

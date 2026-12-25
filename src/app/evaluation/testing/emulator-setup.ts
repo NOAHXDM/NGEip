@@ -14,15 +14,13 @@ import {
   RulesTestContext,
   TokenOptions,
 } from '@firebase/rules-unit-testing';
+import { firestoreEmulatorAddress } from '../../testing/firestore-emulator-address';
 
 // =====================
 // 全域測試環境實例
 // =====================
 
-const emulatorConfig = {
-  projectId: 'demo-evaluation-angular',
-  firestore: { host: '127.0.0.1', port: 8080 },
-};
+const PROJECT_ID = 'demo-evaluation-angular';
 
 let testEnv: RulesTestEnvironment | null = null;
 let rulesLoaded: Promise<void> | null = null;
@@ -37,8 +35,8 @@ async function loadRules(): Promise<void> {
   if (!response.ok) throw new Error(`Unable to load firestore.rules: ${response.status}`);
   const rules = await response.text();
   const env = await initializeTestEnvironment({
-    ...emulatorConfig,
-    firestore: { ...emulatorConfig.firestore, rules },
+    projectId: PROJECT_ID,
+    firestore: { ...firestoreEmulatorAddress(), rules },
   });
   await env.cleanup();
 }
@@ -61,7 +59,10 @@ export async function initTestEnv(): Promise<RulesTestEnvironment> {
   browserGlobal.process ??= {};
   browserGlobal.process.env ??= {};
   await loadRulesOnce();
-  testEnv = await initializeTestEnvironment(emulatorConfig);
+  testEnv = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: firestoreEmulatorAddress(),
+  });
   return testEnv;
 }
 
