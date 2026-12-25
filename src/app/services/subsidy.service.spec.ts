@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 
 import {
   calculateLaptopSubsidyPlan,
+  countRecordedInstallments,
   hasOutstandingLaptopInstallments,
   SubsidyService,
   SubsidyType,
@@ -29,6 +30,38 @@ describe('laptop subsidy installments', () => {
 
   it('does not show applications without a payable laptop subsidy', () => {
     expect(hasOutstandingLaptopInstallments(0, 0)).toBeFalse();
+  });
+});
+
+describe('由最後幾期推算已記錄筆數', () => {
+  const PLAN_LENGTHS = Array.from({ length: 36 }, (_, index) => index + 1);
+
+  function isSettled(numbers: number[], planLength: number) {
+    const lastNumbers = numbers.filter((installmentNumber) => installmentNumber >= planLength - 1);
+    return countRecordedInstallments(lastNumbers) >= planLength;
+  }
+
+  it('依序記錄或任一期被兩人同時記錄時，結清與否都與筆數一致', () => {
+    const mismatches: string[] = [];
+    for (const planLength of PLAN_LENGTHS) {
+      for (let recorded = 0; recorded <= 36; recorded++) {
+        for (let duplicatedAt = 1; duplicatedAt <= Math.max(recorded, 1); duplicatedAt++) {
+          const numbers = Array.from({ length: recorded }, (_, index) => index + 1)
+            .map((position) => position === duplicatedAt && position > 1 ? position - 1 : position);
+          if (isSettled(numbers, planLength) !== recorded >= planLength) {
+            mismatches.push(`${planLength} 期已記錄 ${recorded} 筆，第 ${duplicatedAt} 筆重號`);
+          }
+        }
+      }
+    }
+    expect(mismatches).toEqual([]);
+  });
+
+  it('三人同時記錄倒數第三期時視為未結清', () => {
+    const numbers = [...Array.from({ length: 34 }, (_, index) => index + 1), 34, 34];
+
+    expect(numbers.length).toBe(36);
+    expect(isSettled(numbers, 36)).toBeFalse();
   });
 });
 
