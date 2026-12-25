@@ -2,7 +2,7 @@
 title: 正式部署檢查清單
 type: runbook
 status: active
-updated: 2026-12-19
+updated: 2026-12-25
 related:
   - firebase.prod.json
   - firestore.rules
@@ -28,6 +28,13 @@ related:
 ```bash
 npm run deploy     # 建置並部署至 Firebase（使用 firebase.prod.json）
 ```
+
+`npm run deploy` 會同時部署前端、Rules 與索引，但索引在部署指令結束後仍需時間建立。前端若依賴新的索引或 Rules，須分兩階段：
+
+1. 先單獨部署：`firebase deploy --config firebase.prod.json --only firestore:rules,firestore:indexes`
+2. 在 Firebase Console 的 Firestore「索引」頁（含「單一欄位」）確認建立完成，再部署前端。回滾時先退前端，再退 Rules 與索引。
+
+Firestore Emulator 不檢查索引，缺少索引只會在正式專案出現 `failed-precondition` 錯誤。
 
 個別 Function 的部署步驟見各功能 runbook：[每月值班](duty-roster.md)、[JSM 週報](jsm-weekly-report.md)、[Jira Google Docs 描述同步](jsm-google-doc-description.md)。
 

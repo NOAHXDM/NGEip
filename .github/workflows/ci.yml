@@ -108,7 +108,7 @@ jobs:
           - group: duty
             suites: duty-roster jsm-weekly jsm-weekly-deployment
           - group: rules
-            suites: journey-rules journey-integration meal-integration attachment-rules users-rules system-config-rules attendance-rules
+            suites: journey-rules journey-integration meal-integration attachment-rules users-rules system-config-rules attendance-rules subsidy-rules
     env:
       FIREBASE_CLI_EXPERIMENTS: webframeworks
       FIREBASE_TOOLS_VERSION: 14.27.0
