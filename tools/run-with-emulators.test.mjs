@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
-import { emulatorConfig, findFreePorts } from './run-with-emulators.mjs';
+import { emulatorConfig, findFreePorts, removeExpiredConfigDirs } from './run-with-emulators.mjs';
 
 test('findFreePorts 為每個名稱配置不同的 port', async () => {
   const ports = await findFreePorts(['firestore', 'auth', 'hub']);
@@ -13,4 +16,24 @@ test('emulatorConfig 只綁定本機並套用指定 port', () => {
   assert.deepEqual(emulators.firestore, { host: '127.0.0.1', port: 1, websocketPort: 2 });
   assert.deepEqual(emulators.hub, { host: '127.0.0.1', port: 5 });
   for (const name of ['firestore', 'auth', 'storage', 'hub', 'logging']) assert.equal(emulators[name].host, '127.0.0.1');
+});
+
+test('removeExpiredConfigDirs 只刪除超過 24 小時的 Emulator 暫存資料夾', (t) => {
+  const parentDir = mkdtempSync(path.join(tmpdir(), 'run-with-emulators-test-'));
+  t.after(() => rmSync(parentDir, { recursive: true, force: true }));
+  const now = Date.now();
+  const addDir = (name, ageHours) => {
+    const dir = path.join(parentDir, name);
+    mkdirSync(dir);
+    writeFileSync(path.join(dir, 'firestore-debug.log'), '');
+    const modifiedAt = new Date(now - ageHours * 60 * 60 * 1000);
+    utimesSync(dir, modifiedAt, modifiedAt);
+  };
+  addDir('ngeip-emulators-expired', 25);
+  addDir('ngeip-emulators-recent', 23);
+  addDir('other-expired', 25);
+
+  removeExpiredConfigDirs(parentDir, now);
+
+  assert.deepEqual(readdirSync(parentDir).sort(), ['ngeip-emulators-recent', 'other-expired']);
 });
