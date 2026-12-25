@@ -186,6 +186,123 @@ describe('UserListComponent 遠距工作推薦關係（v14 整合）', () => {
     expect(rowNames().length).toBe(5);
   });
 
+  describe('隱藏已離職', () => {
+    const toggleOf = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('.hide-resigned-toggle')!;
+    const emptyOf = (el: HTMLElement) => el.querySelector<HTMLElement>('.filter-empty');
+    const iconOf = (el: HTMLElement) => toggleOf(el).querySelector('mat-icon')!.textContent?.trim();
+
+    it('預設關閉並顯示全部，桌機與手機共用同一顆按鈕', async () => {
+      const { el, rowNames, count } = await setup();
+      expect(el.querySelectorAll('.hide-resigned-toggle').length).toBe(1);
+      expect(toggleOf(el).offsetParent).not.toBeNull();
+      expect(toggleOf(el).textContent).toContain('隱藏已離職');
+      expect(toggleOf(el).getAttribute('aria-pressed')).toBe('false');
+      expect(toggleOf(el).classList).not.toContain('is-applied');
+      expect(rowNames()).toContain('張雅婷');
+      expect(count()).toBe('5 人');
+    });
+
+    it('單獨開啟即生效並更新人數與狀態，再按一次恢復且寬度不變', async () => {
+      const { fixture, el, rowNames, count } = await setup();
+      const width = toggleOf(el).offsetWidth;
+      const idleIcon = iconOf(el);
+
+      toggleOf(el).click();
+      fixture.detectChanges();
+      expect(rowNames()).toEqual(['林志豪', '王小明', '舊資料', '陳怡君']);
+      expect(count()).toBe('4 人');
+      expect(toggleOf(el).getAttribute('aria-pressed')).toBe('true');
+      expect(toggleOf(el).classList).toContain('is-applied');
+      expect(toggleOf(el).textContent).toContain('隱藏已離職');
+      expect(iconOf(el)).toBe('check');
+      expect(idleIcon).not.toBe('check');
+      expect(toggleOf(el).offsetWidth).toBe(width);
+      expect(el.querySelector('.filter-chip')).toBeNull();
+
+      toggleOf(el).click();
+      fixture.detectChanges();
+      expect(rowNames().length).toBe(5);
+      expect(count()).toBe('5 人');
+      expect(toggleOf(el).getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('與推薦人篩選為 AND；清除推薦人篩選後仍隱藏已離職', async () => {
+      const { fixture, el, component, rowNames, count } = await setup();
+      component.toggleRecommender('me');
+      toggleOf(el).click();
+      fixture.detectChanges();
+      expect(rowNames()).toEqual(['陳怡君']);
+      expect(count()).toBe('1 人');
+
+      el.querySelector<HTMLButtonElement>('.clear-filter')!.click();
+      fixture.detectChanges();
+      expect(component.hideResigned).toBeTrue();
+      expect(rowNames()).toEqual(['林志豪', '王小明', '舊資料', '陳怡君']);
+    });
+
+    it('推薦人選單仍列出已離職推薦人，且可用來篩選在職同仁', async () => {
+      const { fixture, el, rowNames } = await setup();
+      toggleOf(el).click();
+      fixture.detectChanges();
+      const resigned = openMenu(el, fixture)().find((item) => item.textContent?.includes('張雅婷'))!;
+      expect(resigned.textContent).toContain('已離職');
+
+      resigned.click();
+      fixture.detectChanges();
+      expect(rowNames()).toEqual(['陳怡君']);
+    });
+
+    it('即時更新：同仁設定離職日後從清單移除', async () => {
+      const { fixture, el, rowNames, count } = await setup();
+      toggleOf(el).click();
+      list$.next(baseUsers.map((user) => (user.uid === 'b' ? { ...user, exitDate: exited } : user)));
+      fixture.detectChanges();
+      expect(rowNames()).toEqual(['王小明', '舊資料', '陳怡君']);
+      expect(count()).toBe('3 人');
+    });
+
+    it('全員離職時的空狀態可恢復顯示，焦點回到切換按鈕', async () => {
+      const { fixture, el, rowNames, count } = await setup(baseUsers.map((user) => ({ ...user, exitDate: exited })));
+      toggleOf(el).click();
+      fixture.detectChanges();
+      expect(count()).toBe('0 人');
+      expect(emptyOf(el)?.textContent).toContain('沒有在職同仁');
+      const action = emptyOf(el)!.querySelector('button')!;
+      expect(action.textContent?.trim()).toBe('顯示已離職同仁');
+
+      action.click();
+      fixture.detectChanges();
+      expect(rowNames().length).toBe(5);
+      expect(emptyOf(el)).toBeNull();
+      expect(document.activeElement).toBe(toggleOf(el));
+    });
+
+    it('兩個條件並用無結果時，一次清除所有篩選', async () => {
+      const users = baseUsers.map((user) => ({ ...user, remoteWorkRecommender: user.uid === 'c' ? ['me'] : [] }));
+      const { fixture, el, component, rowNames } = await setup(users);
+      component.toggleRecommender('me');
+      toggleOf(el).click();
+      fixture.detectChanges();
+      expect(emptyOf(el)?.textContent).toContain('沒有符合推薦人條件的在職同仁');
+      const action = emptyOf(el)!.querySelector('button')!;
+      expect(action.textContent?.trim()).toBe('清除所有篩選');
+
+      action.click();
+      fixture.detectChanges();
+      expect(component.hideResigned).toBeFalse();
+      expect(component.hasRecommenderFilter).toBeFalse();
+      expect(rowNames().length).toBe(5);
+    });
+
+    it('沒有任何同仁資料時維持原空狀態', async () => {
+      const { fixture, el } = await setup([]);
+      toggleOf(el).click();
+      fixture.detectChanges();
+      expect(emptyOf(el)).toBeNull();
+      expect(el.querySelector('.app-empty')?.textContent).toContain('目前沒有同仁資料');
+    });
+  });
+
   it('依遠距資格排序：WFH4.5 → WFH2 → N/A，同資格依姓名', async () => {
     const { fixture, component, rowNames } = await setup();
     component.changeSort('remoteWork', 'asc');

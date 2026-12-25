@@ -16,6 +16,7 @@ import { openUserDetail } from '../user-detail/open-user-detail';
 import {
   hasRemoteEligibility,
   indexUsers,
+  isResigned,
   matchesRecommenderFilter,
   NO_RECOMMENDER,
   RecommenderFilterOptions,
@@ -80,6 +81,7 @@ export class UserListComponent implements AfterViewInit {
   currentUid: string | null = null;
   /** 推薦人篩選（本機篩選，不寫入偏好；離開頁面即重設）。 */
   selectedRecommenders: ReadonlySet<string> = new Set();
+  hideResigned = false;
   filterOptions: RecommenderFilterOptions = { self: null, active: [], resigned: [] };
   /** 選單分組：我 → 在職推薦人 → 已離職推薦人 → 未設定推薦人（各組以分隔線隔開）。 */
   recommenderGroups: RecommenderMenuItem[][] = [];
@@ -88,7 +90,8 @@ export class UserListComponent implements AfterViewInit {
 
   constructor() {
     this.dataSource.sortingDataAccessor = userSortValue;
-    this.dataSource.filterPredicate = (user) => matchesRecommenderFilter(user, this.selectedRecommenders);
+    this.dataSource.filterPredicate = (user) =>
+      matchesRecommenderFilter(user, this.selectedRecommenders) && !(this.hideResigned && isResigned(user));
     this.userService.list$.pipe(takeUntilDestroyed()).subscribe({
       next: (userList) => {
         this.currentUid = userList[0]?.uid ?? null;
@@ -139,7 +142,7 @@ export class UserListComponent implements AfterViewInit {
   }
 
   get visibleCount(): number {
-    return this.hasRecommenderFilter ? this.dataSource.filteredData.length : this.dataSource.data.length;
+    return this.dataSource.filteredData.length;
   }
 
   isRecommenderSelected(uid: string): boolean {
@@ -164,6 +167,16 @@ export class UserListComponent implements AfterViewInit {
     target?.focus();
   }
 
+  toggleHideResigned() {
+    this.hideResigned = !this.hideResigned;
+    this.refreshFilter();
+  }
+
+  clearAllFilters() {
+    this.hideResigned = false;
+    this.clearRecommenderFilter();
+  }
+
   /** 手機以共用底部面板呈現推薦人篩選；勾選仍即時套用，「完成」只關閉面板。 */
   openRecommenderSheet(template: TemplateRef<unknown>) {
     this.dialog.open(template, {
@@ -177,8 +190,12 @@ export class UserListComponent implements AfterViewInit {
 
   private applyRecommenderFilter(selected: ReadonlySet<string>) {
     this.selectedRecommenders = selected;
-    // filter 字串只用來觸發重算；實際條件由 filterPredicate 讀取 selectedRecommenders。
-    this.dataSource.filter = [...selected].sort().join('|');
+    this.refreshFilter();
+  }
+
+  private refreshFilter() {
+    // filter 字串只用來觸發重算；實際條件由 filterPredicate 讀取元件狀態。
+    this.dataSource.filter = [`hideResigned:${this.hideResigned}`, ...this.selectedRecommenders].join('|');
   }
 
   /** 推薦人從名單消失（例如對方取消推薦）時移除該條件，避免看不到卻仍生效。 */

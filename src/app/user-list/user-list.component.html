@@ -34,6 +34,17 @@
       >
         <mat-icon>filter_list</mat-icon>推薦人 · <span class="filter-value">{{ recommenderSummary }}</span>
       </button>
+      <button
+        #hideResignedToggle
+        mat-button
+        type="button"
+        class="filter-trigger hide-resigned-toggle"
+        [class.is-applied]="hideResigned"
+        [attr.aria-pressed]="hideResigned"
+        (click)="toggleHideResigned()"
+      >
+        <mat-icon>{{ hideResigned ? "check" : "person_off" }}</mat-icon>隱藏已離職
+      </button>
     </div>
     <div class="toolbar-status">
       @if (hasRecommenderFilter) {
@@ -254,10 +265,20 @@
       <p class="app-empty" role="status">載入中…</p>
     } @else if (dataSource.data.length === 0) {
       <p class="app-empty" role="status">目前沒有同仁資料。</p>
-    } @else if (hasRecommenderFilter && dataSource.filteredData.length === 0) {
+    } @else if (dataSource.filteredData.length === 0) {
       <div class="app-empty filter-empty" role="status">
-        <p>沒有符合推薦人條件的同仁</p>
-        <button mat-button type="button" (click)="clearRecommenderFilter()">清除推薦人篩選</button>
+        @if (hasRecommenderFilter && hideResigned) {
+          <p>沒有符合推薦人條件的在職同仁</p>
+          <button mat-button type="button" (click)="clearAllFilters()">清除所有篩選</button>
+        } @else if (hasRecommenderFilter) {
+          <p>沒有符合推薦人條件的同仁</p>
+          <button mat-button type="button" (click)="clearRecommenderFilter()">清除推薦人篩選</button>
+        } @else {
+          <p>沒有在職同仁</p>
+          <button mat-button type="button" (click)="toggleHideResigned(); hideResignedToggle.focus()">
+            顯示已離職同仁
+          </button>
+        }
       </div>
     }
   </div>
