@@ -3,7 +3,7 @@ title: "實作計畫：評量考核系統"
 type: plan
 id: "002"
 status: shipped
-updated: 2026-12-06
+updated: 2026-12-25
 ---
 
 # 實作計畫：評量考核系統
