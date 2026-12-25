@@ -1,9 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { of } from 'rxjs';
 
 import { AttendanceListComponent } from './attendance-list.component';
-import { AttendanceService } from '../../services/attendance.service';
+import { AttendanceService, AttendanceType } from '../../services/attendance.service';
 import { ClientPreferencesService } from '../../services/client-preferences.service';
 import { SystemConfigService } from '../../services/system-config.service';
 import { TimezoneService } from '../../services/timezone.service';
@@ -388,8 +389,7 @@ describe('AttendanceListComponent v13 加班通報篩選', () => {
     await render({ filterCallouts: JSON.stringify(['u1']) });
     expect(rowIds()).toEqual(['ot-me']);
     expect(component.activeFilterCount).toBe(1);
-    expect(text('.filter-badge')).toBe('1');
-    expect(host().querySelector('.filter-trigger')?.getAttribute('aria-label')).toBe('篩選，已套用 1 個條件');
+    expect(text('.filter-badge')).toBe('，已套用 1 個條件');
     expect(text('.filter-chip')).toContain('加班通報：我');
     (host().querySelector('.filter-chip') as HTMLButtonElement).click();
     await refresh();
@@ -415,5 +415,224 @@ describe('AttendanceListComponent v13 加班通報篩選', () => {
     expect(component.filterRequesterSet.size).toBe(0);
     expect(component.filterCalloutSet.size).toBe(0);
     expect(rowIds().length).toBe(4);
+  });
+});
+
+describe('AttendanceListComponent 類型篩選', () => {
+  let fixture: ComponentFixture<AttendanceListComponent>;
+  let component: AttendanceListComponent;
+  let prefs: Record<string, string>;
+  let dialogResult: unknown;
+  let dialogData: any;
+
+  const { SickLeave, PersonalLeave, Overtime, AnnualLeave } = AttendanceType;
+  const rows = [
+    log({ id: 'sick', userId: 'u1', type: SickLeave }),
+    log({ id: 'personal', userId: 'u2', type: PersonalLeave }),
+    log({ id: 'overtime', userId: 'u2', type: Overtime, callout: 'u1' }),
+    log({ id: 'annual', userId: 'u1', type: AnnualLeave }),
+  ];
+  const users = [
+    { uid: 'u1', name: '陳怡君', role: 'admin' },
+    { uid: 'u2', name: '林子安', role: 'user' },
+  ];
+
+  async function render(saved: Record<string, string> = {}, data = rows) {
+    prefs = { ...saved };
+    dialogResult = undefined;
+    await TestBed.configureTestingModule({
+      imports: [AttendanceListComponent],
+      providers: [
+        provideNoopAnimations(),
+        {
+          provide: AttendanceService,
+          useValue: {
+            currentDay$: of(data),
+            currentMonth$: of(data),
+            typeList: [
+              { value: SickLeave, text: '病假' },
+              { value: PersonalLeave, text: '事假' },
+              { value: Overtime, text: '加班' },
+              { value: AnnualLeave, text: '特休' },
+            ],
+          },
+        },
+        {
+          provide: ClientPreferencesService,
+          useValue: {
+            getPreference: (key: string) => prefs[key] ?? null,
+            setPreference: (key: string, value: string) => (prefs[key] = value),
+          },
+        },
+        { provide: SystemConfigService, useValue: { license$: of({ timeFilterRange: false }) } },
+        { provide: TimezoneService, useValue: { convertDateByClientTimezone: (t: any) => t.toDate() } },
+        {
+          provide: UserService,
+          useValue: {
+            list$: of(users),
+            currentUser$: of(users[0]),
+            getUsersWithinExitWindow: () => of(users),
+          },
+        },
+      ],
+    })
+      .overrideProvider(MatDialog, {
+        useValue: {
+          open: (_: unknown, config: any) => {
+            dialogData = config.data;
+            return { afterClosed: () => of(dialogResult) };
+          },
+        },
+      })
+      .compileComponents();
+    fixture = TestBed.createComponent(AttendanceListComponent);
+    component = fixture.componentInstance;
+    await refresh();
+  }
+
+  const host = () => fixture.nativeElement as HTMLElement;
+  const rowIds = () =>
+    Array.from(host().querySelectorAll('.row-menu')).map((el) => el.getAttribute('data-row-id'));
+  const text = (selector: string) =>
+    (host().querySelector(selector)?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  const refresh = async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+  const actions = () =>
+    Array.from(host().querySelectorAll<HTMLButtonElement>('.state-actions button'));
+  const actionLabels = () => actions().map((el) => el.textContent?.trim());
+
+  afterEach(() => {
+    document.querySelectorAll('.cdk-overlay-container').forEach((el) => (el.innerHTML = ''));
+  });
+
+  it('從選單勾選事假與病假，關閉選單後才套用並記住條件', async () => {
+    await render();
+    (host().querySelector('.type-trigger') as HTMLButtonElement).click();
+    await refresh();
+    const items = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('.app-type-menu [mat-menu-item]'),
+    );
+    expect(items.map((el) => el.querySelector('span span, .mat-mdc-menu-item-text')?.textContent?.trim()))
+      .toEqual(['所有類型', '病假', '事假', '加班', '特休']);
+    items[2].click();
+    items[1].click();
+    await refresh();
+    expect(items.map((el) => el.getAttribute('aria-checked')))
+      .toEqual(['false', 'true', 'true', 'false', 'false']);
+    expect(rowIds().length).toBe(4);
+    (document.querySelector('.cdk-overlay-backdrop') as HTMLElement).click();
+    await refresh();
+    expect(rowIds().sort()).toEqual(['personal', 'sick']);
+    expect(JSON.parse(prefs['filterTypes']).sort()).toEqual([SickLeave, PersonalLeave]);
+    expect(text('.type-trigger')).toContain('類型 · 2 種');
+    expect(text('.filter-summary')).toContain('類型：病假、事假');
+    expect(text('.filter-summary')).toContain('共 2 筆');
+  });
+
+  it('偏好只剩已不存在的類型時，視為未篩選並顯示全部紀錄', async () => {
+    await render({ filterTypes: JSON.stringify([99]) });
+    expect(component.activeFilterCount).toBe(0);
+    expect(text('.type-trigger')).toContain('類型 · 全部');
+    expect(rowIds().length).toBe(4);
+  });
+
+  it('與申請人條件為 AND，清除類型保留申請人', async () => {
+    await render({ filterTypes: JSON.stringify([SickLeave, PersonalLeave]) });
+    component.applyFilter(['林子安']);
+    await refresh();
+    expect(rowIds()).toEqual(['personal']);
+    component.clearTypeFilter();
+    await refresh();
+    expect(rowIds().sort()).toEqual(['overtime', 'personal']);
+    expect(prefs['filterTypes']).toBe('[]');
+  });
+
+  it('手機徽章計入類型，條件 chip 可單獨移除', async () => {
+    await render({
+      filterTypes: JSON.stringify([Overtime]),
+      filterCallouts: JSON.stringify(['u1']),
+    });
+    expect(rowIds()).toEqual(['overtime']);
+    expect(text('.filter-badge')).toBe('，已套用 2 個條件');
+    expect(text('.type-chip')).toContain('類型：加班');
+    (host().querySelector('.type-chip') as HTMLButtonElement).click();
+    await refresh();
+    expect(host().querySelector('.type-chip')).toBeNull();
+    expect(host().querySelector('.callout-chip')).not.toBeNull();
+    expect(text('.filter-badge')).toBe('，已套用 1 個條件');
+  });
+
+  it('篩選面板帶入目前類型並套用回傳值', async () => {
+    await render({ filterTypes: JSON.stringify([SickLeave]) });
+    dialogResult = {
+      period: '0', start: null, end: null, requesters: [], types: [AnnualLeave],
+      callouts: [], sort: 'date-desc',
+    };
+    component.openFilterDialog();
+    await refresh();
+    expect(dialogData.types).toEqual([SickLeave]);
+    expect(rowIds()).toEqual(['annual']);
+    expect(prefs['filterTypes']).toBe(JSON.stringify([AnnualLeave]));
+  });
+
+  it('切換期間後類型條件仍然有效', async () => {
+    await render({ filterTypes: JSON.stringify([AnnualLeave]) });
+    component.dateRangeChange('2');
+    await refresh();
+    expect(rowIds()).toEqual(['annual']);
+  });
+
+  it('類型無結果時說明期間與類型並提供復原動作', async () => {
+    await render({ filterTypes: JSON.stringify([PersonalLeave]) }, [rows[0]]);
+    expect(text('.list-state h3')).toBe('今天沒有事假申請');
+    expect((host().querySelector('.request-header') as HTMLElement).hidden).toBeTrue();
+    expect(actionLabels()).toEqual(['改看本月', '清除類型']);
+    component.applyFilter(['陳怡君']);
+    await refresh();
+    expect(text('.list-state h3')).toBe('沒有符合條件的申請');
+    actions().find((el) => el.textContent?.includes('清除所有條件'))!.click();
+    await refresh();
+    expect(component.activeFilterCount).toBe(0);
+    expect(rowIds()).toEqual(['sick']);
+  });
+
+  it('復原動作移除自身按鈕後，焦點回到可見的對應觸發器', async () => {
+    const applied = {
+      filterTypes: JSON.stringify([PersonalLeave]),
+      filterRequesters: JSON.stringify(['陳怡君']),
+    };
+    await render(applied, [rows[0]]);
+    const expectFocusAfter = async (label: string, desktop: string, mobile: string) => {
+      const action = actions().find((el) => el.textContent?.includes(label))!;
+      action.focus();
+      action.click();
+      await refresh();
+      await new Promise((resolve) => setTimeout(resolve));
+      const target = Array.from(
+        host().querySelectorAll<HTMLElement>(`${desktop}, ${mobile}`),
+      ).find((el) => el.offsetParent !== null);
+      expect(target).toBeDefined();
+      expect(document.activeElement).withContext(label).toBe(target!);
+    };
+    await expectFocusAfter('改看本月', '.period-trigger', '.period-trigger');
+    await expectFocusAfter('清除類型', '.type-trigger', '.filter-trigger');
+    component.applyTypeFilter([PersonalLeave]);
+    await refresh();
+    await expectFocusAfter('清除所有條件', '.requester-trigger', '.filter-trigger');
+  });
+
+  it('類型未含加班又篩選通報人時，說明條件互斥並可擇一清除', async () => {
+    await render({
+      filterTypes: JSON.stringify([SickLeave]),
+      filterCallouts: JSON.stringify(['u1']),
+    });
+    expect(text('.list-state h3')).toBe('類型與加班通報條件互相排除');
+    expect(actionLabels()).toEqual(['清除類型', '清除加班通報']);
+    actions()[1].click();
+    await refresh();
+    expect(rowIds()).toEqual(['sick']);
   });
 });

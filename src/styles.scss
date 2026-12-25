@@ -307,9 +307,8 @@ app-subsidy-list .subsidy-tabs .mdc-tab { min-width: auto; padding-inline: 20px;
 // 停用項目註明原因（例：已關閉週期）
 .app-row-menu .menu-label small { display: block; font-size: 12px; line-height: 1.3; color: var(--app-secondary); }
 
-// v13 首頁加班通報選單：表頭說明篩選範圍；勾選項目以主色勾選框標示。
-.app-callout-menu.mat-mdc-menu-panel { min-width: 280px; max-width: 320px; border-radius: 16px; }
-.app-callout-menu .menu-context {
+.app-filter-menu.mat-mdc-menu-panel { min-width: 280px; max-width: 320px; border-radius: 16px; }
+.app-filter-menu .menu-context {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -319,11 +318,11 @@ app-subsidy-list .subsidy-tabs .mdc-tab { min-width: auto; padding-inline: 20px;
   font-size: 13px;
   color: var(--app-secondary);
 }
-.app-callout-menu .menu-context strong { color: var(--app-text); font-size: 15px; }
-.app-callout-menu [aria-checked="true"] .mat-icon { color: var(--app-primary); }
-.app-callout-menu [aria-checked="true"] .mat-mdc-menu-item-text { font-weight: 600; }
-.app-callout-menu .mat-mdc-menu-item-text { display: flex; align-items: center; width: 100%; }
-.app-callout-menu .menu-hint { margin-left: auto; padding-left: 16px; font-size: 13px; color: var(--app-secondary); }
+.app-filter-menu .menu-context strong { color: var(--app-text); font-size: 15px; }
+.app-filter-menu [aria-checked="true"] .mat-icon { color: var(--app-primary); }
+.app-filter-menu [aria-checked="true"] .mat-mdc-menu-item-text { font-weight: 600; }
+.app-filter-menu .mat-mdc-menu-item-text { display: flex; align-items: center; width: 100%; }
+.app-filter-menu .menu-hint { margin-left: auto; padding-left: 16px; font-size: 13px; color: var(--app-secondary); }
 
 // v11 同仁排序選單：欄位／方向分組
 .user-sort-menu .menu-group {
