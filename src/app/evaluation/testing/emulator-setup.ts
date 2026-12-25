@@ -19,13 +19,35 @@ import {
 // 全域測試環境實例
 // =====================
 
+const emulatorConfig = {
+  projectId: 'demo-evaluation-angular',
+  firestore: { host: '127.0.0.1', port: 8080 },
+};
+
 let testEnv: RulesTestEnvironment | null = null;
+let rulesLoaded: Promise<void> | null = null;
+
+function loadRulesOnce(): Promise<void> {
+  rulesLoaded ??= loadRules();
+  return rulesLoaded;
+}
+
+async function loadRules(): Promise<void> {
+  const response = await fetch('/firestore.rules');
+  if (!response.ok) throw new Error(`Unable to load firestore.rules: ${response.status}`);
+  const rules = await response.text();
+  const env = await initializeTestEnvironment({
+    ...emulatorConfig,
+    firestore: { ...emulatorConfig.firestore, rules },
+  });
+  await env.cleanup();
+}
 
 /**
  * 初始化 Firebase Emulator 測試環境
  * 需在 beforeEach 中呼叫
  *
- * Rules 由專用 Karma runner 提供；每個案例建立及清理自己的 context。
+ * Rules 由專用 Karma runner 提供，整個流程只載入一次；每個案例建立及清理自己的 context。
  */
 export function evaluationIntegrationEnabled(): boolean {
   return globalThis.window?.__karma__?.config?.args?.includes('evaluationIntegration') ?? false;
@@ -38,17 +60,8 @@ export async function initTestEnv(): Promise<RulesTestEnvironment> {
   const browserGlobal = globalThis as unknown as { process?: { env?: Record<string, string> } };
   browserGlobal.process ??= {};
   browserGlobal.process.env ??= {};
-  const response = await fetch('/firestore.rules');
-  if (!response.ok) throw new Error(`Unable to load firestore.rules: ${response.status}`);
-  const rules = await response.text();
-  testEnv = await initializeTestEnvironment({
-    projectId: 'demo-evaluation-angular',
-    firestore: {
-      rules,
-      host: '127.0.0.1',
-      port: 8080,
-    },
-  });
+  await loadRulesOnce();
+  testEnv = await initializeTestEnvironment(emulatorConfig);
   return testEnv;
 }
 
