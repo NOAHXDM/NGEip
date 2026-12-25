@@ -72,12 +72,12 @@ describe('resizeImage', () => {
     expect(bitmap.height).toBe(40);
   });
 
-  it('未指定尺寸時以頭像顯示所需的 160px 為最長邊', async () => {
-    const out = await resizeImage(await makeImageFile(400, 300));
+  it('未指定尺寸時最長邊為 256px，16:9 短邊仍有 72px@2x 所需的 144px', async () => {
+    const out = await resizeImage(await makeImageFile(1600, 900));
 
     const bitmap = await createImageBitmap(out);
-    expect(bitmap.width).toBe(160);
-    expect(bitmap.height).toBe(120);
+    expect(bitmap.width).toBe(256);
+    expect(bitmap.height).toBe(144);
   });
 
   it('非圖片檔應拒絕', async () => {

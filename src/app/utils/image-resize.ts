@@ -7,7 +7,7 @@
  */
 
 export interface ResizeOptions {
-  /** 最長邊的像素上限（等比例縮放）。預設 160。 */
+  /** 最長邊的像素上限（等比例縮放）。預設 256。 */
   maxSize?: number;
   /** webp 壓縮品質，0–1。預設 0.8。 */
   quality?: number;
@@ -16,7 +16,7 @@ export interface ResizeOptions {
 }
 
 export const DEFAULT_RESIZE_OPTIONS: Required<ResizeOptions> = {
-  maxSize: 160,
+  maxSize: 256,
   quality: 0.8,
   mimeType: 'image/webp',
 };
