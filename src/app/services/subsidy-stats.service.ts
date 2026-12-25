@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import {
   collection,
   collectionData,
+  collectionGroup,
   Firestore,
   query,
   where,
@@ -12,6 +13,23 @@ import {
 import { combineLatest, from, map, Observable, forkJoin, of, switchMap } from 'rxjs';
 import { SubsidyApplication, SubsidyType } from './subsidy.service';
 import { UserMealStats } from './meal-subsidy.service';
+import { serverCollectionData, serverSnapshots } from '../utils/server-snapshots';
+
+interface InstallmentTotal {
+  totalAmount: number;
+  installmentCount: number;
+}
+
+const NO_INSTALLMENTS: InstallmentTotal = { totalAmount: 0, installmentCount: 0 };
+
+function receivedInYear(year?: number) {
+  return year
+    ? [
+        where('receivedDate', '>=', Timestamp.fromDate(new Date(year, 0, 1))),
+        where('receivedDate', '<', Timestamp.fromDate(new Date(year + 1, 0, 1))),
+      ]
+    : [];
+}
 
 @Injectable({
   providedIn: 'root',
@@ -209,11 +227,7 @@ export class SubsidyStatsService {
       );
     }
 
-    return (
-      collectionData(query(collectRef, ...constraints), {
-        idField: 'id',
-      }) as Observable<SubsidyApplication[]>
-    ).pipe(
+    return serverCollectionData<SubsidyApplication>(query(collectRef, ...constraints)).pipe(
       switchMap((applications) => {
         // 筆電補助：查詢 installments 子集合（用 receivedDate 過濾年度）
         if (type === SubsidyType.Laptop) {
@@ -229,13 +243,8 @@ export class SubsidyStatsService {
             });
           }
 
-          const installmentQueries = applications.map((app) =>
-            app.id
-              ? this.getLaptopInstallmentsAmount(app.id, year)
-              : of({ totalAmount: 0, installmentCount: 0 })
-          );
-
-          return forkJoin(installmentQueries).pipe(
+          return this.getInstallmentTotals(year).pipe(
+            map((totals) => applications.map((app) => totals.get(app.id) ?? NO_INSTALLMENTS)),
             map((installmentsData) => {
               // 只計算有實際領取記錄的申請
               const applicationsWithInstallments = applications.filter(
@@ -385,16 +394,7 @@ export class SubsidyStatsService {
    * 取得系統整體餐費統計（年度）
    */
   getSystemMealStatsByYear(year: number): Observable<SystemMealStats[]> {
-    const collectRef = collection(this.firestore, 'userMealStats');
-    return from(
-      getDocs(
-        query(
-          collectRef,
-          where('yearMonth', '>=', `${year}-01`),
-          where('yearMonth', '<=', `${year}-12`)
-        )
-      )
-    ).pipe(
+    return serverSnapshots(this.mealStatsOfYear(year)).pipe(
       map((snapshot) => {
         const allStats = snapshot.docs.map(
           (doc) => doc.data() as UserMealStats
@@ -507,11 +507,7 @@ export class SubsidyStatsService {
       );
     }
 
-    return (
-      collectionData(query(collectRef, ...constraints), {
-        idField: 'id',
-      }) as Observable<SubsidyApplication[]>
-    ).pipe(
+    return serverCollectionData<SubsidyApplication>(query(collectRef, ...constraints)).pipe(
       switchMap((applications) => {
         // 筆電補助：需要查詢 installments 子集合（用 receivedDate 過濾年度）
         if (type === SubsidyType.Laptop) {
@@ -519,16 +515,13 @@ export class SubsidyStatsService {
             return of([]);
           }
 
-          // 查詢每個申請的 installments
-          const installmentQueries = applications.map((app) =>
-            app.id
-              ? this.getLaptopInstallmentsAmount(app.id, year).pipe(
-                  map((data) => ({ userId: app.userId, ...data }))
-                )
-              : of({ userId: app.userId, totalAmount: 0, installmentCount: 0 })
-          );
-
-          return forkJoin(installmentQueries).pipe(
+          return this.getInstallmentTotals(year).pipe(
+            map((totals) =>
+              applications.map((app) => ({
+                userId: app.userId,
+                ...(totals.get(app.id) ?? NO_INSTALLMENTS),
+              }))
+            ),
             map((installmentsData) => {
               // 依使用者分組統計
               const userStats = new Map<string, { totalAmount: number; count: number }>();
@@ -595,16 +588,7 @@ export class SubsidyStatsService {
    * 取得餐費補助的 Top 5 使用者排行
    */
   getTopUsersByMeal(year: number, limit: number = 5): Observable<UserRanking[]> {
-    const collectRef = collection(this.firestore, 'userMealStats');
-    return from(
-      getDocs(
-        query(
-          collectRef,
-          where('yearMonth', '>=', `${year}-01`),
-          where('yearMonth', '<=', `${year}-12`)
-        )
-      )
-    ).pipe(
+    return serverSnapshots(this.mealStatsOfYear(year)).pipe(
       map((snapshot) => {
         // 依使用者分組統計
         const userStats = new Map<string, { totalAmount: number; count: number }>();
@@ -635,6 +619,33 @@ export class SubsidyStatsService {
     );
   }
 
+  private mealStatsOfYear(year: number) {
+    return query(
+      collection(this.firestore, 'userMealStats'),
+      where('yearMonth', '>=', `${year}-01`),
+      where('yearMonth', '<=', `${year}-12`)
+    );
+  }
+
+  private getInstallmentTotals(year?: number): Observable<Map<string, InstallmentTotal>> {
+    return serverSnapshots(
+      query(collectionGroup(this.firestore, 'installments'), ...receivedInYear(year))
+    ).pipe(
+      map(({ docs }) => {
+        const totals = new Map<string, InstallmentTotal>();
+        docs.forEach((installment) => {
+          const applicationId = installment.ref.parent.parent!.id;
+          const { totalAmount, installmentCount } = totals.get(applicationId) ?? NO_INSTALLMENTS;
+          totals.set(applicationId, {
+            totalAmount: totalAmount + (installment.get('amount') || 0),
+            installmentCount: installmentCount + 1,
+          });
+        });
+        return totals;
+      })
+    );
+  }
+
   /**
    * 查詢筆電補助的實際領取金額（從 installments 子集合）
    * @private
@@ -642,23 +653,13 @@ export class SubsidyStatsService {
   private getLaptopInstallmentsAmount(
     applicationId: string,
     year?: number
-  ): Observable<{ totalAmount: number; installmentCount: number }> {
+  ): Observable<InstallmentTotal> {
     const installmentsRef = collection(
       doc(this.firestore, 'subsidyApplications', applicationId),
       'installments'
     );
 
-    let constraints = [];
-    if (year) {
-      const startDate = Timestamp.fromDate(new Date(year, 0, 1));
-      const endDate = Timestamp.fromDate(new Date(year + 1, 0, 1));
-      constraints.push(
-        where('receivedDate', '>=', startDate),
-        where('receivedDate', '<', endDate)
-      );
-    }
-
-    return from(getDocs(query(installmentsRef, ...constraints))).pipe(
+    return from(getDocs(query(installmentsRef, ...receivedInYear(year)))).pipe(
       map((snapshot) => {
         const totalAmount = snapshot.docs.reduce(
           (sum, doc) => sum + (doc.data()['amount'] || 0),

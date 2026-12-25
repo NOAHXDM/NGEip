@@ -1,8 +1,9 @@
 import { MealImportDialogComponent } from './meal-import-dialog.component';
 import { AsyncPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, OnInit, Inject, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, Inject, inject } from '@angular/core';
 import {
+  AbstractControl,
   FormArray,
   FormControl,
   FormGroup,
@@ -30,6 +31,7 @@ import { Observable, firstValueFrom, finalize } from 'rxjs';
 
 import {
   DailyMealRecord,
+  MealDateConflictError,
   MealEntry,
   MealSubsidyService,
 } from '../../../services/meal-subsidy.service';
@@ -61,6 +63,8 @@ import { UserNamePipe } from '../../../pipes/user-name.pipe';
 })
 export class MealDailyFormComponent implements OnInit {
   private readonly importDialog = inject(MatDialog);
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  private mealWithAllEmployees?: AbstractControl;
   saving = false;
   saveError = '';
   mealForm = new FormGroup({
@@ -69,6 +73,7 @@ export class MealDailyFormComponent implements OnInit {
   });
 
   readonly userList$: Observable<User[]>;
+  readonly namesByUid$: Observable<ReadonlyMap<string, string>>;
   readonly isAdmin$: Observable<boolean>;
 
   get mealsArray(): FormArray {
@@ -89,6 +94,7 @@ export class MealDailyFormComponent implements OnInit {
     },
   ) {
     this.userList$ = this.userService.list$;
+    this.namesByUid$ = this.userService.namesByUid$;
     this.isAdmin$ = this.userService.isAdmin$;
   }
 
@@ -126,7 +132,7 @@ export class MealDailyFormComponent implements OnInit {
       orderContent: new FormControl(meal?.orderContent || '', [
         Validators.required,
       ]),
-      amount: new FormControl(meal?.amount || null, [
+      amount: new FormControl(meal?.amount ?? null, [
         Validators.required,
         Validators.min(0),
       ]),
@@ -137,6 +143,22 @@ export class MealDailyFormComponent implements OnInit {
 
   removeMeal(index: number) {
     this.mealsArray.removeAt(index);
+  }
+
+  renderAllEmployees(meal: AbstractControl) {
+    if (this.mealWithAllEmployees === meal) return;
+    this.mealWithAllEmployees = meal;
+    this.changeDetector.detectChanges();
+  }
+
+  employeeOptions(
+    meal: AbstractControl,
+    namesByUid: ReadonlyMap<string, string> | null,
+  ): string[] {
+    if (!namesByUid) return [];
+    if (this.mealWithAllEmployees === meal) return [...namesByUid.keys()];
+    const selectedUid = meal.get('userId')?.value;
+    return namesByUid.has(selectedUid) ? [selectedUid] : [];
   }
 
   calculateTotal(): number {
@@ -183,7 +205,7 @@ export class MealDailyFormComponent implements OnInit {
       };
 
     this.mealService
-      .saveDailyMeal(dateId, recordData)
+      .saveDailyMeal(dateId, recordData, this.data.record?.id)
       .pipe(finalize(() => (this.saving = false)))
       .subscribe({
         next: () => {
@@ -192,7 +214,9 @@ export class MealDailyFormComponent implements OnInit {
         error: (error) => {
           console.error('Error saving meal record:', error);
           this.saveError =
-            '儲存餐費記錄失敗，輸入已保留；請確認紀錄狀態後重試。';
+            error instanceof MealDateConflictError
+              ? `${error.dateId} 已有餐費紀錄，輸入已保留；請改選其他日期，或到清單編輯該日紀錄。`
+              : '儲存餐費記錄失敗，輸入已保留；請確認紀錄狀態後重試。';
         },
       });
   }
@@ -259,18 +283,20 @@ export class MealDailyFormComponent implements OnInit {
         return;
       }
 
-      // 清空現有餐點
-      while (this.mealsArray.length > 0) {
-        this.mealsArray.removeAt(0);
+      const { meals, skippedNames } = await this.resolveOrderUsers(matchedOrders);
+      const skippedText = skippedNames.length
+        ? `；略過 ${skippedNames.length} 筆找不到同仁的訂單：${skippedNames.join('、')}`
+        : '';
+
+      if (meals.length > 0) {
+        this.mealsArray.clear();
+        meals.forEach((meal) => this.addMeal(meal));
       }
 
-      // 將訂單填入表單
-      await this.populateFormWithOrders(matchedOrders);
-
       this.snackBar.open(
-        `成功匯入 ${matchedOrders.length} 筆 ${selectedDateStr} 的資料${limitText}`,
-        '',
-        { duration: 3000 },
+        `${meals.length > 0 ? '成功匯入' : '匯入'} ${meals.length} 筆 ${selectedDateStr} 的資料${limitText}${skippedText}`,
+        skippedNames.length ? '關閉' : '',
+        { duration: skippedNames.length ? 10000 : 3000 },
       );
     } catch (error) {
       console.error('匯入失敗:', error);
@@ -470,29 +496,18 @@ export class MealDailyFormComponent implements OnInit {
     return orders;
   }
 
-  /**
-   * 將訂單資料填入表單
-   */
-  private async populateFormWithOrders(
+  private async resolveOrderUsers(
     orders: Array<{ userName: string; orderContent: string; amount: number }>,
   ) {
     const userList = await firstValueFrom(this.userList$);
+    const meals: MealEntry[] = [];
+    const skippedNames: string[] = [];
 
-    for (const order of orders) {
-      // 根據使用者名稱查找 userId
-      const user = userList.find((u) => u.name === order.userName);
-
-      if (!user) {
-        console.warn(`找不到使用者: ${order.userName}`);
-        continue;
-      }
-
-      // 新增餐點到表單
-      this.addMeal({
-        userId: user.uid!,
-        orderContent: order.orderContent,
-        amount: order.amount,
-      });
+    for (const { userName, orderContent, amount } of orders) {
+      const userId = userList.find((user) => user.name === userName)?.uid;
+      if (userId) meals.push({ userId, orderContent, amount });
+      else skippedNames.push(userName || '（未填姓名）');
     }
+    return { meals, skippedNames };
   }
 }

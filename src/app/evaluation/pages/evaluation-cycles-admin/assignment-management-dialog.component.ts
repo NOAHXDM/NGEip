@@ -12,7 +12,13 @@
  *  { cycleId: string; cycleName: string; deadline: Timestamp }
  */
 
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   FormControl,
@@ -21,6 +27,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatOption } from '@angular/material/core';
 import {
   MAT_DIALOG_DATA,
   MatDialogActions,
@@ -34,7 +41,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatListModule } from '@angular/material/list';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
+import { MatSelect, MatSelectModule } from '@angular/material/select';
 import {
   Firestore,
   Timestamp,
@@ -80,6 +87,7 @@ interface AssignmentRow {
 interface PreviewRowView extends RandomAssignmentPreviewRow {
   evaluateeName: string;
   editableEvaluatorUids: string[];
+  collapsedOptionUsers: RandomCandidateUser[];
   lockedEvaluatorNames: string[];
   warningsText: string;
 }
@@ -303,16 +311,31 @@ const ASSIGNMENT_STATUS_LABEL: Record<EvaluationAssignment['status'], string> =
                       </div>
                     }
 
-                    <mat-form-field appearance="outline" class="preview-select">
+                    <mat-form-field
+                      appearance="outline"
+                      class="preview-select"
+                      [floatLabel]="
+                        row.editableEvaluatorUids.length > 0 ? 'always' : 'auto'
+                      "
+                    >
                       <mat-label>可調整評核者</mat-label>
                       <mat-select
+                        #previewSelect
                         multiple
                         [value]="row.editableEvaluatorUids"
+                        (focus)="renderAllCandidatesBeforeOpen(row.evaluateeUid)"
+                        (opened)="highlightInitialOption(previewSelect)"
                         (selectionChange)="
                           updatePreviewEvaluators(row, $event.value)
                         "
                       >
-                        @for (user of randomCandidateUsers(); track user.uid) {
+                        @for (
+                          user of focusedPreviewEvaluateeUid() ===
+                          row.evaluateeUid
+                            ? randomCandidateUsers()
+                            : row.collapsedOptionUsers;
+                          track user.uid
+                        ) {
                           <mat-option
                             [value]="user.uid"
                             [disabled]="
@@ -700,6 +723,7 @@ export class AssignmentManagementDialogComponent {
   readonly data: DialogData = inject(MAT_DIALOG_DATA);
 
   private readonly firestore = inject(Firestore);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
   private readonly assignmentService = inject(EvaluationAssignmentService);
 
   // ── 狀態訊號 ──
@@ -720,6 +744,8 @@ export class AssignmentManagementDialogComponent {
 
   /** 隨機快選預覽 */
   readonly randomPreview = signal<RandomAssignmentPreview | null>(null);
+
+  readonly focusedPreviewEvaluateeUid = signal<string | null>(null);
 
   /** 預覽提示文字 */
   readonly previewMessage = signal('');
@@ -799,17 +825,23 @@ export class AssignmentManagementDialogComponent {
     const usersArr = this.users() as User[];
     const userMap = new Map(usersArr.map((u) => [u.uid!, u.name]));
 
-    return preview.rows.map((row) => ({
-      ...row,
-      evaluateeName: userMap.get(row.evaluateeUid) ?? row.evaluateeUid,
-      editableEvaluatorUids: row.evaluatorUids.filter(
+    return preview.rows.map((row) => {
+      const editableEvaluatorUids = row.evaluatorUids.filter(
         (uid) => !row.lockedEvaluatorUids.includes(uid),
-      ),
-      lockedEvaluatorNames: row.lockedEvaluatorUids.map(
-        (uid) => userMap.get(uid) ?? uid,
-      ),
-      warningsText: row.warnings.join('；'),
-    }));
+      );
+      return {
+        ...row,
+        evaluateeName: userMap.get(row.evaluateeUid) ?? row.evaluateeUid,
+        editableEvaluatorUids,
+        collapsedOptionUsers: this.getCollapsedOptionUsers(
+          editableEvaluatorUids,
+        ),
+        lockedEvaluatorNames: row.lockedEvaluatorUids.map(
+          (uid) => userMap.get(uid) ?? uid,
+        ),
+        warningsText: row.warnings.join('；'),
+      };
+    });
   });
 
   // ── 新增表單 ──
@@ -881,6 +913,18 @@ export class AssignmentManagementDialogComponent {
       console.error('產生隨機快選失敗：', err);
       this.previewMessage.set('產生隨機快選失敗，請重新整理後再試。');
     }
+  }
+
+  renderAllCandidatesBeforeOpen(evaluateeUid: string): void {
+    this.focusedPreviewEvaluateeUid.set(evaluateeUid);
+    this.changeDetectorRef.detectChanges();
+  }
+
+  highlightInitialOption(select: MatSelect): void {
+    const initialOption = select.empty
+      ? select.options.find((option) => !option.disabled)
+      : (select.selected as MatOption[])[0];
+    initialOption?.setActiveStyles();
   }
 
   /** 更新單一受評者的預覽評核者 */
@@ -1009,6 +1053,18 @@ export class AssignmentManagementDialogComponent {
     } finally {
       this.deletingId.set(null);
     }
+  }
+
+  private getCollapsedOptionUsers(
+    selectedUids: string[],
+  ): RandomCandidateUser[] {
+    const candidates = this.randomCandidateUsers();
+    const selected = new Set(selectedUids);
+    const selectedUsers = candidates.filter((user) => selected.has(user.uid));
+    const minimumOptionsToOpenSelect = candidates.slice(0, 1);
+    return selectedUsers.length > 0
+      ? selectedUsers
+      : minimumOptionsToOpenSelect;
   }
 
   private calculatePreviewLoads(

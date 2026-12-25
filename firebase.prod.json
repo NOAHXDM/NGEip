@@ -42,6 +42,24 @@
             "value": "no-cache, no-store, must-revalidate"
           }
         ]
+      },
+      {
+        "regex": "^/([^.]*|index\\.html)$",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "regex": "^/((chunk|main|polyfills|styles)-[A-Z0-9]{8}\\.(js|css)|fonts/material-icons-[0-9a-f]{8}\\.woff2)$",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=604800"
+          }
+        ]
       }
     ],
     "rewrites": [

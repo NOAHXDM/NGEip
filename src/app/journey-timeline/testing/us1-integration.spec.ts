@@ -36,16 +36,12 @@ const VIEWER_CASES = [
 
 describeIfIntegration('US1 Angular 與 Firestore Emulator 整合測試', () => {
   let testEnv: RulesTestEnvironment;
-  let originalTimeout: number;
 
   beforeAll(async () => {
-    originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
-    jasmine.DEFAULT_TIMEOUT_INTERVAL = 30_000;
     testEnv = await initJourneyTimelineTestEnv();
   });
 
   afterAll(async () => {
-    jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
     await teardownJourneyTimelineTestEnv();
   });
 

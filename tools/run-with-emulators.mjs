@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 const HOST = '127.0.0.1';
 const RULES_FILES = ['firestore.rules', 'storage.rules'];
+const CONFIG_DIR_PREFIX = 'ngeip-emulators-';
+const CONFIG_DIR_RETENTION_MS = 24 * 60 * 60 * 1000;
 const MINIMUM_JDK = 21;
 const HOMEBREW_JDK_HOMES = ['/opt/homebrew', '/usr/local'].map((prefix) => `${prefix}/opt/openjdk@${MINIMUM_JDK}`);
 
@@ -50,11 +52,34 @@ export async function findFreePorts(names) {
   return Object.fromEntries(names.map((name, index) => [name, ports[index]]));
 }
 
+export function removeExpiredConfigDirs(parentDir, now = Date.now()) {
+  for (const entry of readdirSync(parentDir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !entry.name.startsWith(CONFIG_DIR_PREFIX)) continue;
+    const dir = path.join(parentDir, entry.name);
+    try {
+      if (now - statSync(dir).mtimeMs > CONFIG_DIR_RETENTION_MS) rmSync(dir, { recursive: true, force: true });
+    } catch (error) {
+      if (error.code !== 'ENOENT') console.error(`無法清除過期的 Emulator 紀錄：${dir}（${error.code}）`);
+    }
+  }
+}
+
+export function killLeftoversWhenThisProcessExits(groupId, commandMarker) {
+  const script = 'cat; kill -s KILL -- "-$1"; pkill -KILL -f -- "$2"';
+  const watcher = spawn('/bin/sh', ['-c', script, 'sh', String(groupId), commandMarker], {
+    detached: true,
+    stdio: ['pipe', 'ignore', 'ignore'],
+  });
+  watcher.unref();
+  watcher.stdin.unref();
+}
+
 async function main([project, only, command]) {
   if (!command) throw new Error('用法：node tools/run-with-emulators.mjs <project> <emulators> <command>');
   const env = withSupportedJdk(process.env);
   const root = process.cwd();
-  const configDir = mkdtempSync(path.join(tmpdir(), 'ngeip-emulators-'));
+  removeExpiredConfigDirs(tmpdir());
+  const configDir = mkdtempSync(path.join(tmpdir(), CONFIG_DIR_PREFIX));
   let exitCode = 1;
   try {
     for (const file of RULES_FILES) copyFileSync(path.join(root, file), path.join(configDir, file));
@@ -65,7 +90,9 @@ async function main([project, only, command]) {
       cwd: configDir,
       env: { ...env, TMPDIR: configDir, EMULATOR_COMMAND_CWD: root },
       stdio: 'inherit',
+      detached: true,
     });
+    if (child.pid) killLeftoversWhenThisProcessExits(child.pid, path.basename(configDir));
     for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal));
     exitCode = await new Promise((resolve, reject) => {
       child.once('error', reject);

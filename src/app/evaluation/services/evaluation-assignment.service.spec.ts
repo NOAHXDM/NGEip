@@ -370,6 +370,73 @@ describe('EvaluationAssignmentService', () => {
     });
   });
 
+  describe('固定亂數序列的預覽結果', () => {
+    function useRandomSequence(seed: number, distinctValues?: number): () => number {
+      let state = seed;
+      let calls = 0;
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          EvaluationAssignmentService,
+          { provide: Firestore, useValue: mockFirestore },
+          { provide: Auth, useValue: mockAuth },
+          { provide: EVALUATION_ASSIGNMENT_FIRESTORE_FNS, useValue: mockFns },
+          {
+            provide: EVALUATION_ASSIGNMENT_RANDOM_FN,
+            useValue: () => {
+              calls += 1;
+              state = (state * 48271) % 2147483647;
+              const value = state / 2147483647;
+              return distinctValues ? Math.floor(value * distinctValues) / distinctValues : value;
+            },
+          },
+        ],
+      });
+      service = TestBed.inject(EvaluationAssignmentService);
+      return () => calls;
+    }
+
+    const users = [
+      makeUser('a', 'A', '工程師'),
+      makeUser('b', 'B', '工程師'),
+      makeUser('c', 'C', ' 工程師 '),
+      makeUser('d', 'D', '設計師'),
+      makeUser('e', 'E', '設計師'),
+      makeUser('f', 'F', ''),
+      makeUser('g', 'G', '工程師'),
+      makeUser('z', 'Z', '工程師', 'admin'),
+    ];
+
+    function evaluatorsByEvaluatee(
+      assignments: EvaluationAssignment[],
+      sameJobTitleMax: number | null,
+    ): string[] {
+      return service
+        .generateRandomAssignmentPreview(CYCLE_ID, users, assignments, { targetEvaluatorCount: 3, sameJobTitleMax })
+        .rows.map((row) => `${row.evaluateeUid}:${row.evaluatorUids.join('')}`);
+    }
+
+    it('依負載、同職稱、亂數的順序挑選，且每位合格候選人只取一次亂數', () => {
+      const randomCalls = useRandomSequence(7);
+
+      expect(evaluatorsByEvaluatee([], null)).toEqual(['a:bcg', 'b:ade', 'c:fga', 'd:ecf', 'e:dgc', 'f:edb', 'g:afb']);
+      expect(randomCalls()).toBe(105);
+    });
+
+    it('同職稱已達上限時，同職稱候選人不參與挑選也不取亂數', () => {
+      const randomCalls = useRandomSequence(7);
+
+      expect(evaluatorsByEvaluatee([makeAssignment('b', 'a', 'completed')], 1)).toEqual(['a:bde', 'b:afd', 'c:gfe', 'd:cag', 'e:cbd', 'f:gba', 'g:cfe']);
+      expect(randomCalls()).toBe(83);
+    });
+
+    it('負載、同職稱與亂數都相同時，選名單中較前面的候選人', () => {
+      useRandomSequence(7, 1);
+
+      expect(evaluatorsByEvaluatee([], null)).toEqual(['a:bcg', 'b:gde', 'c:fab', 'd:ecf', 'e:dga', 'f:bcd', 'g:efa']);
+    });
+  });
+
   describe('createAssignments()', () => {
     it('應只建立實際不存在的指派，並依實際新增數遞增應提交總數', async () => {
       mockTransaction.get.and.callFake((ref: { id: string }) =>

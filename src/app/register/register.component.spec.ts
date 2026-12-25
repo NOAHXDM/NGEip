@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Subject } from 'rxjs';
+import { EMPTY, Subject, defer } from 'rxjs';
 import { UserService } from '../services/user.service';
 import {
   SystemConfigService,
@@ -10,6 +10,39 @@ import {
 import { RegisterComponent } from './register.component';
 
 describe('RegisterComponent license and failure states', () => {
+  it('進入註冊頁會建立授權，建立後即可註冊', () => {
+    const license$ = new Subject<License | undefined>();
+    const created$ = new Subject<void>();
+    const licenseCreation = jasmine.createSpy('licenseCreation');
+    created$.subscribe(() => license$.next({ maxUsers: 10 } as License));
+    TestBed.configureTestingModule({
+      imports: [RegisterComponent],
+      providers: [
+        {
+          provide: SystemConfigService,
+          useValue: {
+            license$,
+            createLicenseIfNotExists: () =>
+              defer(() => {
+                licenseCreation();
+                return created$;
+              }),
+          },
+        },
+        { provide: UserService, useValue: {} },
+        { provide: Router, useValue: {} },
+        { provide: MatSnackBar, useValue: {} },
+      ],
+    }).overrideComponent(RegisterComponent, { set: { template: '' } });
+    const component =
+      TestBed.createComponent(RegisterComponent).componentInstance;
+    expect(licenseCreation).toHaveBeenCalledTimes(1);
+    license$.next(undefined);
+    expect(component.licenseState).toBe('inactive');
+    created$.next();
+    expect(component.licenseState).toBe('active');
+  });
+
   it('distinguishes pending license and releases busy state on error', () => {
     const license$ = new Subject<License>();
     const result = new Subject<void>();
@@ -17,7 +50,7 @@ describe('RegisterComponent license and failure states', () => {
     TestBed.configureTestingModule({
       imports: [RegisterComponent],
       providers: [
-        { provide: SystemConfigService, useValue: { license$ } },
+        { provide: SystemConfigService, useValue: { license$, createLicenseIfNotExists: () => EMPTY } },
         { provide: UserService, useValue: { createUser } },
         { provide: Router, useValue: { navigate: jasmine.createSpy() } },
         { provide: MatSnackBar, useValue: { open: jasmine.createSpy() } },
@@ -47,7 +80,10 @@ describe('RegisterComponent license and failure states', () => {
     TestBed.configureTestingModule({
       imports: [RegisterComponent],
       providers: [
-        { provide: SystemConfigService, useValue: { license$: new Subject<License>() } },
+        {
+          provide: SystemConfigService,
+          useValue: { license$: new Subject<License>(), createLicenseIfNotExists: () => EMPTY },
+        },
         { provide: UserService, useValue: { createUser: jasmine.createSpy() } },
         { provide: Router, useValue: { navigate: jasmine.createSpy() } },
         { provide: MatSnackBar, useValue: { open: jasmine.createSpy() } },

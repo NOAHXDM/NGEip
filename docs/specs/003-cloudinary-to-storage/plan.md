@@ -3,7 +3,7 @@ title: "實作計畫：Cloudinary 移植至 Firebase Storage"
 type: plan
 id: "003"
 status: shipped
-updated: 2026-06-18
+updated: 2026-12-25
 ---
 
 # 實作計畫：Cloudinary 移植至 Firebase Storage
@@ -32,7 +32,7 @@ updated: 2026-06-18
 **測試策略**：Karma/Jasmine 單元測試（縮圖工具、storage.service、刪檔流程）；Firebase Emulator（Auth + Firestore + Storage）整合測試；`@firebase/rules-unit-testing` 驗證 `storage.rules`
 **目標平台**：Firebase Hosting 上的 Angular SPA
 **專案型態**：Angular 20 standalone components（已採用）
-**效能目標**：頭像上傳壓縮後單檔 20–50KB；顯示端沿用既有 `photoUrl` 直連，無額外 Firestore 讀取；頭像帶一週瀏覽器快取以壓低 egress
+**效能目標**：頭像上傳壓縮後單檔約 8–12KB；顯示端沿用既有 `photoUrl` 直連，無額外 Firestore 讀取；頭像帶一週瀏覽器快取以壓低 egress
 **限制條件**：僅可使用 Firebase 官方服務；**不使用 Cloud Functions**（憲章允許清單僅 Auth／Firestore／Storage／Hosting）；外部套件最少化；Security Rules 須同步維護
 **規模／範圍**：唯一使用點為使用者頭像；新增 1 份 `storage.rules`、1 個 service、1 個工具函式、2 支 tools 腳本；受影響元件：`user-profile`、`system-config`；既有頭像一次性搬遷
 
@@ -126,7 +126,7 @@ service firebase.storage {
 |------|------|
 | `storage.rules` | 上述規則 |
 | `src/app/services/storage.service.ts` | 封裝 `uploadBytes` / `getDownloadURL` / `deleteObject`，集中可測試的 Storage 存取（憲章：Firebase 存取集中於服務層） |
-| `src/app/utils/image-resize.ts` | Canvas API 將上傳圖縮到 ≤512px、輸出 webp（quality ~0.8）；不引入第三方套件 |
+| `src/app/utils/image-resize.ts` | Canvas API 將上傳圖縮到最長邊 ≤256px、輸出 webp（quality ~0.8）；不引入第三方套件 |
 | `tools/migrate-avatars-to-storage.js` | 一次性搬遷腳本（見「既有頭像搬遷」） |
 | `tools/storage-orphan-audit.js` | 取代 `cloudinary-cleanup.js`：列出 Storage `avatars/`、比對 Firestore `photoUrl`，預設 dry-run 回報孤兒檔，加 `--delete` 才實刪。作為稽核安全網 |
 
@@ -152,7 +152,7 @@ service firebase.storage {
 
 Firebase Storage 計費＝**儲存量 $0.026/GB/月 + 下載 egress $0.12/GB + 操作數**。頭像本身極小，重點是別讓它無謂長大：
 
-1. **上傳前 Canvas 壓縮**：≤512px webp，每張約 20–50KB（取代 Cloudinary 可能存的數 MB 原圖）。
+1. **上傳前 Canvas 壓縮**：最長邊 ≤256px webp，每張約 8–12KB（取代 Cloudinary 可能存的數 MB 原圖）。
 2. **確定性路徑覆寫**：再怎麼重傳，每人只有一個物件，**儲存量不隨次數成長**。
 3. **`Cache-Control` metadata**：頭像一週瀏覽器快取，顯示端不重複下載 → egress 趨近於零。
 4. **Spark 免費額度**（5GB 儲存 / 1GB 每日下載）對內部 EIP 頭像量綽綽有餘。

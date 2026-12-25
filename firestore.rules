@@ -70,6 +70,37 @@ service cloud.firestore {
         );
     }
 
+    function leaveBalanceAdjusted(attendanceId, attendance, approving) {
+      let before = get(/databases/$(database)/documents/users/$(attendance.userId)).data;
+      let after = getAfter(/databases/$(database)/documents/users/$(attendance.userId)).data;
+      return attendance.hours >= 0
+        && after.get('lastAttendanceLeaveAdjustmentId', '') == attendanceId
+        && after.remainingLeaveHours == before.remainingLeaveHours
+          + (approving ? -attendance.hours : attendance.hours);
+    }
+
+    function annualLeaveStatusChangeValid(attendanceId, before, after) {
+      let approving = before.status == 'pending' && after.status == 'approved';
+      let reopening = before.status == 'approved' && after.status == 'pending';
+      return before.get('type', 0) != 4
+        || before.status == after.status
+        || (before.status != 'approved' && after.status != 'approved')
+        || ((approving || reopening)
+          && after.diff(before).affectedKeys().hasOnly(['status'])
+          && leaveBalanceAdjusted(attendanceId, before, approving));
+    }
+
+    function recordsLeaveAdjustment(userId, history) {
+      let before = get(/databases/$(database)/documents/users/$(userId)).data;
+      let after = getAfter(/databases/$(database)/documents/users/$(userId)).data;
+      return isSignedIn()
+        && history.actionBy == request.auth.uid
+        && history.hours != 0
+        && after.get('lastAttendanceLeaveAdjustmentBy', '') == request.auth.uid
+        && after.get('lastAttendanceLeaveAdjustmentId', '') == history.attendanceId
+        && after.remainingLeaveHours == before.remainingLeaveHours + history.hours;
+    }
+
     // 015 暱稱：nickname 只能經 updateUserProfile callable 交易寫入（含管理員），
     // 以維持 dutyNicknameClaims 唯一性；持有暱稱者的在職狀態（exitDate）亦只能經
     // updateUserAdvancedProfile callable 變更，離職釋放、復職重新取得暱稱。
@@ -126,7 +157,7 @@ service cloud.firestore {
 
     // 管理員對所有 users 有完全權限；attendance 特休審核可由任一已登入者原子調整對方餘額。
     match /users/{userId} {
-      allow read: if true;
+      allow read: if isSignedIn();
       allow create: if isValidRegistration(userId);
 
       allow update: if
@@ -135,8 +166,8 @@ service cloud.firestore {
         (
           // 管理員可以更新任何欄位（含指派其他人為管理員）
           isAdmin() ||
-          // 一般用戶只能更新自己的資料，不可改 role、email
-          (request.auth.uid == userId && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'email'])) ||
+          // 一般用戶只能更新自己的資料，不可改 role、email；特休餘額只能隨審核調整
+          (request.auth.uid == userId && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'email', 'remainingLeaveHours'])) ||
           isAttendanceLeaveAdjustment(userId)
         );
 
@@ -144,17 +175,10 @@ service cloud.firestore {
       allow delete: if isAdmin() && !holdsNickname(resource.data);
     }
 
-    // users 子集合（leaveTransactionHistory 等）維持原行為，本次不調整。
-    match /users/{userId}/{subcollection}/{document=**} {
-      allow read, create: if true;
-      allow update: if
-        isSignedIn() &&
-        (
-          isAdmin() ||
-          (request.auth.uid == userId && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'email'])) ||
-          isAttendanceLeaveAdjustment(userId)
-        );
-      allow delete: if isAdmin();
+    match /users/{userId}/leaveTransactionHistory/{historyId} {
+      allow read: if isSignedIn();
+      allow create: if isAdmin() || recordsLeaveAdjustment(userId, request.resource.data);
+      allow update, delete: if isAdmin();
     }
 
     // 授權設定：註冊流程需在登入前讀取 maxUsers，因此讀取維持公開；
@@ -297,7 +321,8 @@ service cloud.firestore {
 
     match /attendanceLogs/{attendanceId} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn() && validAttachmentCount(request.resource.data)
+      allow create: if isSignedIn() && request.resource.data.status == 'pending'
+        && validAttachmentCount(request.resource.data)
         && overtimeCreateValid(request.resource.data)
         && (!('attachments' in request.resource.data) || request.resource.data.attachments.size() == 0
           || request.resource.data.userId == request.auth.uid || isAdmin());
@@ -305,6 +330,7 @@ service cloud.firestore {
       // 非 admin 僅能在 pending 編輯內容（本人或代理人）與附件（僅本人）；代理人不得改派代理人。
       allow update: if isSignedIn() && validAttachmentCount(request.resource.data)
         && overtimeUpdateValid(resource.data, request.resource.data)
+        && annualLeaveStatusChangeValid(attendanceId, resource.data, request.resource.data)
         && (isAdmin()
           || attendanceContentEditable(resource.data, request.resource.data, request.auth.uid)
           || attendanceStatusEditable(resource.data, request.resource.data));
@@ -321,14 +347,16 @@ service cloud.firestore {
       }
     }
 
-    match /attendanceStats/{document=**} {
-      allow read, write, update: if true;
+    match /attendanceStats/{yearMonth} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
     }
 
     // 統一補助申請集合
     match /subsidyApplications/{applicationId} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn() && validAttachmentCount(request.resource.data)
+      allow create: if isSignedIn() && request.resource.data.status == 'pending'
+        && validAttachmentCount(request.resource.data)
         && (!('attachments' in request.resource.data) || request.resource.data.attachments.size() == 0
           || request.resource.data.userId == request.auth.uid || isAdmin());
       allow update: if isSignedIn() && (
@@ -356,6 +384,10 @@ service cloud.firestore {
               && getAfter(/databases/$(database)/documents/subsidyApplications/$(applicationId)).data.status == 'pending'));
         allow update, delete: if false;
       }
+    }
+
+    match /{path=**}/installments/{installmentId} {
+      allow read: if isSignedIn();
     }
 
     match /requestAttachmentUploadSessions/{sessionId} {

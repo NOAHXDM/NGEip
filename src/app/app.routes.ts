@@ -82,9 +82,4 @@ export const routes: Routes = [
     component: RegisterComponent,
     canActivate: [noAuthGuard],
   },
-  {
-    path: 'CodeLab',
-    loadComponent: () =>
-      import('./codelab/codelab.component').then((c) => c.CodelabComponent),
-  },
 ];

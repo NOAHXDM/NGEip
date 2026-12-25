@@ -36,6 +36,7 @@ describe('AttendanceFilterComponent draft', () => {
           provide: UserService,
           useValue: {
             list$: of([]),
+            namesByUid$: of(new Map()),
             currentUser$: of(null),
             getUsersWithinExitWindow: () => of([]),
           },
@@ -91,6 +92,7 @@ describe('AttendanceFilterComponent 加班通報（v13）', () => {
           provide: UserService,
           useValue: {
             list$: of([...users, { uid: 'gone', name: '吳欣怡' }]),
+            namesByUid$: of(new Map([...users, { uid: 'gone', name: '吳欣怡' }].map((user) => [user.uid, user.name]))),
             currentUser$: of({ uid: 'me' }),
             getUsersWithinExitWindow: () => of(users),
           },
@@ -131,6 +133,7 @@ describe('AttendanceFilterComponent 類型', () => {
           provide: UserService,
           useValue: {
             list$: of([]),
+            namesByUid$: of(new Map()),
             currentUser$: of(null),
             getUsersWithinExitWindow: () => of([]),
           },

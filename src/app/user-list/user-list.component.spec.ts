@@ -73,6 +73,17 @@ describe('UserListComponent 遠距工作推薦關係（v14 整合）', () => {
     expect(cell('舊資料').textContent).toContain('未設定推薦人');
   });
 
+  it('列表頭像延後載入，且 loading 先於 src 設定', async () => {
+    const photoUrl = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+    const { rowOf } = await setup([{ ...baseUsers[0], photoUrl }]);
+    const avatar = rowOf('王小明').querySelector<HTMLImageElement>('img.avatar')!;
+    const attributes = avatar.getAttributeNames();
+
+    expect(avatar.loading).toBe('lazy');
+    expect(avatar.src).toBe(photoUrl);
+    expect(attributes.indexOf('loading')).toBeLessThan(attributes.indexOf('src'));
+  });
+
   it('手機摘要第三行重用同一份遠距資訊', async () => {
     const { rowOf } = await setup();
     expect(rowOf('陳怡君').querySelector('.mobile-remote')?.textContent).toContain('王小明（我）');
@@ -310,6 +321,16 @@ describe('UserListComponent 遠距工作推薦關係（v14 整合）', () => {
     // N/A 三人依姓名（字碼）：張、林、舊
     expect(rowNames()).toEqual(['陳怡君', '王小明', '張雅婷', '林志豪', '舊資料']);
     expect(component.sortLabel).toBe('遠距資格');
+  });
+
+  it('名單更新後沿用既有列並顯示新姓名', async () => {
+    const { fixture, rowOf, rowNames } = await setup();
+    const row = rowOf('陳怡君');
+    list$.next(baseUsers.map((user) => ({ ...user, name: user.uid === 'a' ? '陳怡安' : user.name })));
+    fixture.detectChanges();
+
+    expect(rowOf('陳怡安')).toBe(row);
+    expect(rowNames().length).toBe(baseUsers.length);
   });
 
   it('整列點擊仍開啟詳情', async () => {

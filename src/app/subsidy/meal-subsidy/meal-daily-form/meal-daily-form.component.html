@@ -1,3 +1,4 @@
+@let namesByUid = namesByUid$ | async;
 <h2 mat-dialog-title>{{ data.title }}</h2>
 
 <mat-dialog-content>
@@ -64,12 +65,20 @@
             <div class="row">
               <!-- 員工選擇 -->
               <div class="col-md-4">
-                <mat-form-field appearance="outline" class="w-100">
+                <mat-form-field
+                  appearance="outline"
+                  class="w-100"
+                  (mousedown)="renderAllEmployees(mealControl)"
+                >
                   <mat-label>員工</mat-label>
-                  <mat-select formControlName="userId" required>
-                    @for (user of userList$ | async; track user.uid) {
-                      <mat-option [value]="user.uid!">
-                        {{ user.uid! | userName }}
+                  <mat-select
+                    formControlName="userId"
+                    required
+                    (focus)="renderAllEmployees(mealControl)"
+                  >
+                    @for (uid of employeeOptions(mealControl, namesByUid); track uid) {
+                      <mat-option [value]="uid">
+                        {{ uid | userName }}
                       </mat-option>
                     }
                   </mat-select>

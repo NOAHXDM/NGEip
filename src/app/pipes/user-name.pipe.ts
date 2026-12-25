@@ -11,20 +11,18 @@ import { UserService } from '../services/user.service';
 })
 export class UserNamePipe implements PipeTransform {
   readonly latestMapping$ = new ReplaySubject<boolean>(1);
-  private latestMapping: Map<string, string> = new Map();
+  private namesByUid: ReadonlyMap<string, string> = new Map();
 
   constructor(private userService: UserService) {
-    this.userService.list$.pipe(takeUntilDestroyed()).subscribe({
-      next: (users) => {
+    this.userService.namesByUid$.pipe(takeUntilDestroyed()).subscribe({
+      next: (namesByUid) => {
+        this.namesByUid = namesByUid;
         this.latestMapping$.next(true);
-        this.latestMapping = new Map(
-          users.map((user) => [user.uid!, user.name])
-        );
       },
     });
   }
 
   transform(value: string): string {
-    return this.latestMapping.get(value) || '-';
+    return this.namesByUid.get(value) || '-';
   }
 }

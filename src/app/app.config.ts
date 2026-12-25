@@ -1,15 +1,11 @@
 import { MAT_DIALOG_DEFAULT_OPTIONS } from '@angular/material/dialog';
-import {
-  APP_INITIALIZER,
-  ApplicationConfig,
-  provideZoneChangeDetection,
-} from '@angular/core';
+import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 
 import { routes } from './app.routes';
 import { getApp, initializeApp, provideFirebaseApp } from '@angular/fire/app';
-import { getAuth, provideAuth, connectAuthEmulator } from '@angular/fire/auth';
+import { provideAuth } from '@angular/fire/auth';
 import {
   getFirestore,
   provideFirestore,
@@ -33,7 +29,7 @@ import {
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { environment } from '../environments/environment';
 import firebaseConfig from '../firebase-config.json';
-import { SystemConfigService } from './services/system-config.service';
+import { initializeEmailPasswordAuth } from './utils/email-password-auth';
 import {
   LEAVE_POLICY_CONFIG,
   TAIWAN_POLICY,
@@ -52,15 +48,7 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     provideFirebaseApp(() => initializeApp(firebaseConfig)),
-    environment.useEmulators
-      ? provideAuth(() => {
-          const auth = getAuth();
-          connectAuthEmulator(auth, 'http://localhost:9099', {
-            disableWarnings: true,
-          });
-          return auth;
-        })
-      : provideAuth(() => getAuth()),
+    provideAuth(() => initializeEmailPasswordAuth(environment.useEmulators)),
     environment.useEmulators
       ? provideFirestore(() => {
           const firestore = getFirestore();
@@ -94,14 +82,6 @@ export const appConfig: ApplicationConfig = {
       }
     }),
     provideAnimationsAsync(),
-    {
-      provide: APP_INITIALIZER,
-      deps: [SystemConfigService],
-      useFactory: (systemConfigService: SystemConfigService) => {
-        return () => systemConfigService.createLicenseIfNotExists();
-      },
-      multi: true,
-    },
     { provide: LEAVE_POLICY_CONFIG, useValue: TAIWAN_POLICY },
     provideHttpClient(),
   ],

@@ -7,6 +7,7 @@ module.exports = function (config) {
     failOnEmptyTestSuite: true,
     client: {
       args: ['journeyIntegration', process.env.FIRESTORE_EMULATOR_HOST],
+      jasmine: { timeoutInterval: 30000 },
     },
   });
 };

@@ -7,6 +7,7 @@ related:
   - karma.conf.js
   - karma.evaluation-integration.conf.cjs
   - karma.journey-integration.conf.cjs
+  - karma.meal-integration.conf.cjs
   - tools/verify.mjs
   - tools/run-with-emulators.mjs
   - tools/build.mjs
@@ -27,14 +28,14 @@ related:
 
 `npm run build` 透過 `tools/build.mjs` 執行 Angular CLI，CLI 回傳結果後立即結束程序，避免建置已完成但殘留的 handle 讓 `npm run deploy` 停在建置。
 
-各 `test:*` Emulator 指令透過 `tools/run-with-emulators.mjs` 取得隨機 port 與獨立暫存目錄，因此可以同時執行，也不會與執行中的 `npm start` 衝突。新增 Emulator 套件時沿用同一個包裝，並加入 `tools/verify.mjs` 的清單與 CI。需要先編譯 Functions 的套件另有 `:prebuilt` 版本，供已編譯過的流程直接呼叫。這兩支工具的測試為 `npm run test:emulator-runner`，同樣在 CI 執行。
+各 `test:*` Emulator 指令透過 `tools/run-with-emulators.mjs` 取得隨機 port 與獨立暫存目錄，因此可以同時執行，也不會與執行中的 `npm start` 衝突。執行失敗時會保留暫存目錄供除錯，超過 24 小時的會在下次執行時自動刪除。無論執行正常結束、中斷或被強制終止，Emulator 與測試程序都會一併結束。新增 Emulator 套件時沿用同一個包裝，並加入 `tools/verify.mjs` 的清單與 CI。需要先編譯 Functions 的套件另有 `:prebuilt` 版本，供已編譯過的流程直接呼叫。這兩支工具的測試為 `npm run test:emulator-runner`，同樣在 CI 執行。
 
 ## CI
 
 PR 與 `main` push 會同時執行以下 job（見 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)），每個 job 上限 10 分鐘：
 
 - `test`（不需要 Emulator）：
-  1. Functions lockfile 檢查、文件檢查（`npm run test:docs-check`、`npm run docs:check`）
+  1. Functions lockfile 檢查、`re2js` stub 檢查（`npm run test:re2js-stub`）、圖示子集檢查（`npm run test:material-icons`，見[圖示字型](architecture.md#圖示字型)）、文件檢查（`npm run test:docs-check`、`npm run docs:check`）
   2. TypeScript spec typecheck
   3. Cloud Functions build 與單元測試（`npm run functions:test`）
   4. headless Karma（`npm test -- --watch=false`）與 production build
@@ -44,7 +45,7 @@ PR 與 `main` push 會同時執行以下 job（見 [`.github/workflows/ci.yml`](
   - 每月值班同步、暱稱與 Rules、016 值班 Telegram 通知對帳（假 Telegram＋可控時鐘），以及經 onCall 包裝與 Auth Emulator 驗證登入的 callable 端到端測試（`npm run test:duty-roster`）
   - JSM 週報交易與 Rules（`npm run test:jsm-weekly`）
   - JSM 週報部署 IAM 設定（`npm run test:jsm-weekly-deployment`；會載入全域 Firebase CLI 的模組，因此放在有安裝 CLI 的 job）
-- `emulator-test (rules)`：使用者歷程 Rules 與整合測試（`npm run test:journey-rules`、`npm run test:journey-integration`）、附件 Rules（`npm run test:attachment-rules`）、使用者註冊 Rules（`npm run test:users-rules`）、系統設定與考核週期 Rules（`npm run test:system-config-rules`）、出勤 Rules（`npm run test:attendance-rules`）
+- `emulator-test (rules)`：使用者歷程 Rules 與整合測試（`npm run test:journey-rules`、`npm run test:journey-integration`）、餐費儲存與月統計整合測試（`npm run test:meal-integration`）、附件 Rules（`npm run test:attachment-rules`）、使用者註冊 Rules（`npm run test:users-rules`）、系統設定與考核週期 Rules（`npm run test:system-config-rules`）、出勤 Rules（`npm run test:attendance-rules`）、筆電分期 Rules 與索引設定（`npm run test:subsidy-rules`）
 
 同組套件其中一套失敗時，其餘仍會跑完，並在 job 摘要標出失敗的套件。新增 Emulator 套件時加入其中一組的 `suites`。
 
