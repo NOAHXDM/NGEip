@@ -7,11 +7,14 @@
 
 ## [Unreleased]
 
+## [4.11.3] - 2026-12-25
+
 ### 變更
 
 - `npm run build` 完成後會立即結束程序，不再因殘留的 handle 讓 `npm run deploy` 停在建置（#109）。
 - `npm test` 與 Angular 整合測試跑完後同樣立即結束程序，不再偶發停住而讓 `npm run verify` 誤判逾時（#113）。
 - Emulator 測試在預設 `java` 較舊時自動改用 Homebrew 的 JDK 21，不必先設定 `JAVA_HOME`（#109）。
+- Emulator 測試中斷或被強制終止後，不再殘留 Emulator 與測試程序；失敗時保留的暫存資料夾超過 24 小時會在下次執行時自動刪除（#107）。
 - 新增以真實歷史案例量測代理人表現的評測（`evals/`），並依結果補上註解、設計、PR 審查、合併與發版規範（#109）。
 
 ### 修正

@@ -1,6 +1,6 @@
 {
   "name": "angular-eip",
-  "version": "4.11.2",
+  "version": "4.11.3",
   "workspaces": [
     "functions"
   ],
