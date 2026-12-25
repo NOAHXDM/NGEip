@@ -7,6 +7,7 @@
 
 import {
   Component,
+  DestroyRef,
   ElementRef,
   Input,
   OnInit,
@@ -15,7 +16,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatCardModule } from '@angular/material/card';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -657,6 +658,7 @@ export class UserAttributeReportEmbedComponent implements OnInit {
 
   private readonly snapshotService = inject(UserAttributeSnapshotService);
   private readonly cycleService = inject(EvaluationCycleService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly attributeKeys = ATTRIBUTE_KEYS;
 
@@ -761,6 +763,7 @@ export class UserAttributeReportEmbedComponent implements OnInit {
   ngOnInit(): void {
     this.snapshotService
       .getSnapshotsByUserId(this.userId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((snapshots) => {
         this.isLoading.set(false);
         this.allSnapshots.set(snapshots);

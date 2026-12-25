@@ -1,6 +1,7 @@
 import { MobileTableSortComponent } from '../../shared/mobile-table-sort.component';
 import { AsyncPipe, DecimalPipe, formatDate, NgTemplateOutlet } from '@angular/common';
-import { Component, inject, TemplateRef } from '@angular/core';
+import { Component, DestroyRef, inject, TemplateRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -66,6 +67,7 @@ export class SubsidyListComponent {
   readonly userService = inject(UserService);
   readonly dialog = inject(MatDialog);
   readonly snackBar = inject(MatSnackBar);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly currentUser$ = this.userService.currentUser$;
   readonly isAdmin$ = this.userService.isAdmin$;
@@ -159,13 +161,13 @@ export class SubsidyListComponent {
     // 預設載入當月所有申請
     this.loadAllApplications();
 
-    this.currentUser$.subscribe((user) => {
+    this.currentUser$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((user) => {
       if (user && user.uid) {
         this.loadMyApplications(user.uid);
       }
     });
 
-    this.isAdmin$.subscribe((isAdmin) => {
+    this.isAdmin$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((isAdmin) => {
       if (isAdmin) {
         this.loadPendingApplications();
       }
