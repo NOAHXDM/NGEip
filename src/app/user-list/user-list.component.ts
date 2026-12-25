@@ -72,6 +72,7 @@ export class UserListComponent implements AfterViewInit {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   readonly dataSource = new MatTableDataSource<User>();
+  readonly trackByUid = (_index: number, user: User) => user.uid;
   loaded = false;
   @ViewChild(MatSort) sort?: MatSort;
   @ViewChild('recommenderTrigger', { read: ElementRef }) recommenderTrigger?: ElementRef<HTMLElement>;

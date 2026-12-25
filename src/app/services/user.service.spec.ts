@@ -9,7 +9,9 @@
  */
 
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom, of, throwError } from 'rxjs';
+import { deleteApp, initializeApp } from 'firebase/app';
+import { disableNetwork, doc, initializeFirestore, setDoc, Timestamp } from 'firebase/firestore';
+import { filter, firstValueFrom, of, throwError } from 'rxjs';
 
 import { Auth } from '@angular/fire/auth';
 import { Firestore } from '@angular/fire/firestore';
@@ -219,5 +221,46 @@ describe('normalizeRegistrationEmail', () => {
   it('與 Firebase Auth 相同：去除前後空白並轉小寫', () => {
     expect(normalizeRegistrationEmail('  Mixed.Case@Example.COM ')).toBe('mixed.case@example.com');
     expect(normalizeRegistrationEmail(undefined)).toBe('');
+  });
+});
+
+describe('UserService 共用姓名對照', () => {
+  it('所有訂閱者共用同一份 Map，改名後同步取得新姓名', async () => {
+    const app = initializeApp({ projectId: 'demo-user-names', apiKey: 'demo' }, 'user-names-spec');
+    const firestore = initializeFirestore(app, {});
+    await disableNetwork(firestore);
+    const saveUser = (uid: string, name: string) =>
+      void setDoc(doc(firestore, 'users', uid), { name, startDate: Timestamp.fromMillis(0) });
+    saveUser('u1', '甲');
+    saveUser('u2', '乙');
+    TestBed.configureTestingModule({
+      providers: [
+        UserService,
+        { provide: Firestore, useValue: firestore },
+        { provide: Functions, useValue: {} },
+        {
+          provide: Auth,
+          useValue: {
+            onAuthStateChanged: (next: (user: { uid: string }) => void) => {
+              next({ uid: 'u1' });
+              return () => {};
+            },
+          },
+        },
+        { provide: StorageService, useValue: {} },
+        { provide: TimezoneService, useValue: {} },
+      ],
+    });
+    const service = TestBed.inject(UserService);
+    const nameOf = (uid: string, name: string) =>
+      firstValueFrom(service.namesByUid$.pipe(filter((names) => names.get(uid) === name)));
+
+    const [first, second] = await Promise.all([nameOf('u2', '乙'), nameOf('u2', '乙')]);
+    expect(first).toBe(second);
+    expect([...first]).toEqual([['u1', '甲'], ['u2', '乙']]);
+
+    saveUser('u2', '丙');
+    expect((await nameOf('u2', '丙')).size).toBe(2);
+    await deleteApp(app);
   });
 });

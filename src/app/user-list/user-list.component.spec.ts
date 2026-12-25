@@ -312,6 +312,16 @@ describe('UserListComponent 遠距工作推薦關係（v14 整合）', () => {
     expect(component.sortLabel).toBe('遠距資格');
   });
 
+  it('名單更新後沿用既有列並顯示新姓名', async () => {
+    const { fixture, rowOf, rowNames } = await setup();
+    const row = rowOf('陳怡君');
+    list$.next(baseUsers.map((user) => ({ ...user, name: user.uid === 'a' ? '陳怡安' : user.name })));
+    fixture.detectChanges();
+
+    expect(rowOf('陳怡安')).toBe(row);
+    expect(rowNames().length).toBe(baseUsers.length);
+  });
+
   it('整列點擊仍開啟詳情', async () => {
     const { rowOf } = await setup();
     rowOf('林志豪').click();

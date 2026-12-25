@@ -61,6 +61,7 @@ describe('AttendanceListComponent v11 列操作', () => {
           provide: UserService,
           useValue: {
             list$: of([{ uid: 'u1', name: '陳怡君', role: 'user' }]),
+            namesByUid$: of(new Map([['u1', '陳怡君']])),
             getUsersWithinExitWindow: () =>
               of([
                 { uid: 'u1', name: '陳怡君' },
@@ -195,6 +196,7 @@ describe('AttendanceListComponent v10 篩選列與回饋', () => {
           provide: UserService,
           useValue: {
             list$: of([{ uid: 'u1', name: '陳怡君' }]),
+            namesByUid$: of(new Map([['u1', '陳怡君']])),
             currentUser$: of({ uid: 'u1', role: 'admin' }),
             getUsersWithinExitWindow: () => of([{ uid: 'u1', name: '陳怡君' }]),
           },
@@ -302,6 +304,7 @@ describe('AttendanceListComponent v13 加班通報篩選', () => {
           provide: UserService,
           useValue: {
             list$: of(users),
+            namesByUid$: of(new Map(users.map((user) => [user.uid, user.name]))),
             currentUser$: of(users[0]),
             getUsersWithinExitWindow: () => of(users),
           },
@@ -470,6 +473,7 @@ describe('AttendanceListComponent 類型篩選', () => {
           provide: UserService,
           useValue: {
             list$: of(users),
+            namesByUid$: of(new Map(users.map((user) => [user.uid, user.name]))),
             currentUser$: of(users[0]),
             getUsersWithinExitWindow: () => of(users),
           },

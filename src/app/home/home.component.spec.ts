@@ -58,7 +58,7 @@ describe('HomeComponent 月統計分頁延後載入', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: UserService, useValue: { currentUser$: of(undefined), list$: of([]), isAdmin$: of(false) } },
+        { provide: UserService, useValue: { currentUser$: of(undefined), list$: of([]), namesByUid$: of(new Map()), isAdmin$: of(false) } },
         { provide: AttendanceService, useValue: { typeList: [] } },
         {
           provide: AttendanceStatsService,

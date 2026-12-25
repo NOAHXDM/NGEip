@@ -111,6 +111,10 @@ export class UserService {
     }),
     shareReplay(1)
   );
+  readonly namesByUid$ = this.list$.pipe(
+    map((users) => new Map(users.map((user) => [user.uid!, user.name]))),
+    shareReplay(1)
+  );
   readonly isAdmin$ = this.currentUser$.pipe(
     map((user) => user.role == 'admin')
   );
