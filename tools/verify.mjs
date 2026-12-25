@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 const TASK_TIMEOUT_MS = 90_000;
 const FAILURE_LOG_LINES = 60;
 const MAX_CONCURRENCY = 6;
+const GROUP_ALREADY_EXITING = new Set(['ESRCH', 'EPERM']);
 const CORES_PER_TASK = 2;
 const MEMORY_PER_TASK_BYTES = 5 * 1024 ** 3;
 
@@ -53,7 +54,7 @@ export function runTask({ name, command }, logDir, timeoutMs = TASK_TIMEOUT_MS) 
       try {
         process.kill(-child.pid, signal);
       } catch (error) {
-        if (error.code !== 'ESRCH') throw error;
+        if (!GROUP_ALREADY_EXITING.has(error.code)) throw error;
       }
     };
     const stop = () => killGroup('SIGTERM');
