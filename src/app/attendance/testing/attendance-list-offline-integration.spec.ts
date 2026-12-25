@@ -7,7 +7,7 @@ import { firstValueFrom, of } from 'rxjs';
 
 import { AttachmentService } from '../../services/attachment.service';
 import { AttendanceStatsService } from '../../services/attendance-stats.service';
-import { AttendanceType } from '../../services/attendance.service';
+import { AttendanceService, AttendanceType } from '../../services/attendance.service';
 import { ClientPreferencesService } from '../../services/client-preferences.service';
 import { SystemConfigService } from '../../services/system-config.service';
 import { provideManualClock } from '../../services/testing/manual-clock';
@@ -73,12 +73,12 @@ describeWithEmulator('申請紀錄查詢的離線狀態（Firestore Emulator）'
   const seedLogs = (logs: Record<string, object>) =>
     seed(Object.fromEntries(Object.entries(logs).map(([id, log]) => [`attendanceLogs/${id}`, log])));
 
-  function configure(preferences: Record<string, string> = {}) {
+  function configure(preferences: Record<string, string> = {}, now = new Date(2026, 11, 25, 12)) {
     TestBed.configureTestingModule({
       imports: [AttendanceListComponent],
       providers: [
         provideNoopAnimations(),
-        provideManualClock(new Date(2026, 11, 25, 12)),
+        provideManualClock(now),
         { provide: Firestore, useValue: firestore },
         { provide: AttachmentService, useValue: {} },
         { provide: MatDialog, useValue: {} },
@@ -120,6 +120,12 @@ describeWithEmulator('申請紀錄查詢的離線狀態（Firestore Emulator）'
       if (Date.now() > deadline) throw new Error(`畫面未出現「${text}」：${screen()}`);
       await new Promise((resolve) => setTimeout(resolve, 20));
     }
+  }
+
+  async function settledLeaveHours(yearMonth: string, userId: string) {
+    const settlement = (await getDocFromServer(doc(firestore, 'attendanceStats', yearMonth))).data()!;
+    const { attendances } = settlement['stats'].find((stat: { userId: string }) => stat.userId === userId);
+    return attendances.find(({ type }: { type: number }) => type === AttendanceType.AnnualLeave).hours;
   }
 
   async function expectStillLoading() {
@@ -206,8 +212,26 @@ describeWithEmulator('申請紀錄查詢的離線狀態（Firestore Emulator）'
     await enableNetwork(firestore);
     await settled;
 
-    const settlement = (await getDocFromServer(doc(firestore, 'attendanceStats', '2026-11'))).data()!;
-    const { attendances } = settlement['stats'].find(({ userId }: { userId: string }) => userId === 'u2');
-    expect(attendances.find(({ type }: { type: number }) => type === AttendanceType.AnnualLeave).hours).toBe(1);
+    expect(await settledLeaveHours('2026-11', 'u2')).toBe(1);
+  });
+
+  it('本月清單已載入跨月申請時，結算上個月仍計入全部申請', async () => {
+    const approved = (userId: string, start: Date, end: Date, hours: number) => ({
+      ...request(userId, start), endDateTime: Timestamp.fromDate(end), hours, status: 'approved',
+    });
+    await seedLogs({
+      crossMonth: approved('u1', new Date(2026, 7, 28, 9), new Date(2026, 8, 1, 18), 16),
+      august: approved('u2', new Date(2026, 7, 10, 9), new Date(2026, 7, 10, 18), 8),
+    });
+    configure({}, new Date(2026, 8, 15, 12));
+    const thisMonth = TestBed.inject(AttendanceService).currentMonth$;
+    const subscription = thisMonth.subscribe();
+    expect((await firstValueFrom(thisMonth)).length).toBe(1);
+
+    await firstValueFrom(TestBed.inject(AttendanceStatsService).updateAttendanceStatsMonthly('2026-08'));
+    subscription.unsubscribe();
+
+    expect(await settledLeaveHours('2026-08', 'u1')).toBe(16);
+    expect(await settledLeaveHours('2026-08', 'u2')).toBe(8);
   });
 });
