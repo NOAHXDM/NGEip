@@ -195,6 +195,8 @@ userAttributeSnapshots/{cycleId}_{userId}
 - `RandomAssignmentPreview`：以受評者為單位彙整多列預覽資料，包含受評者、系統建議評核者、已完成且不可動的評核者、目標評核者數、同職稱最大數、以及不足或衝突警示。
 - 預覽階段不寫入 Firestore；只有管理者確認儲存後才建立正式指派。
 - 管理者可在預覽階段移除整位受評者 row；移除後該受評者不會在本次確認儲存中新增 pending 指派，且不影響既有 completed 指派。
+- 預覽列只渲染已選評核者的選項，該列取得焦點時才渲染全部候選人，避免選項元件數隨「受評者 × 候選人」成長；沒有已選者的列保留一個選項，否則 `mat-select` 無法打開。
+- 有已選者的列固定浮動標籤（`floatLabel="always"`），避免每列初始化各觸發一次全 app 變更偵測。
 
 **規則優先序**：
 1. 不可自評：`evaluateeUid !== evaluatorUid`。

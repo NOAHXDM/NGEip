@@ -499,32 +499,29 @@ export class EvaluationAssignmentService {
     sameJobTitleMax: number,
   ): User | undefined {
     const selected = new Set(selectedEvaluatorUids);
-    const evaluateeJobTitle = evaluatee.jobTitle?.trim();
+    const sameJobTitleCount = selectedEvaluatorUids.filter((uid) =>
+      this.isSameJobTitle(evaluatee, userByUid.get(uid)),
+    ).length;
+    const canAddSameJobTitle = sameJobTitleCount < sameJobTitleMax;
+    let best: { user: User; load: number; sameJobTitle: boolean; random: number } | undefined;
 
-    return candidates
-      .filter((candidate) =>
-        candidate.uid &&
-        candidate.uid !== evaluatee.uid &&
-        !selected.has(candidate.uid) &&
-        this.canAddEvaluatorWithinSameJobTitleMax(
-          evaluatee,
-          candidate.uid,
-          selectedEvaluatorUids,
-          userByUid,
-          sameJobTitleMax,
-        )
-      )
-      .map((candidate) => ({
-        user: candidate,
-        load: evaluatorLoads[candidate.uid!] ?? 0,
-        sameJobTitle: Boolean(evaluateeJobTitle && candidate.jobTitle?.trim() === evaluateeJobTitle),
-        random: this.randomFn(),
-      }))
-      .sort((a, b) =>
-        a.load - b.load ||
-        Number(b.sameJobTitle) - Number(a.sameJobTitle) ||
-        a.random - b.random,
-      )[0]?.user;
+    for (const user of candidates) {
+      if (!user.uid || user.uid === evaluatee.uid || selected.has(user.uid)) continue;
+
+      const sameJobTitle = this.isSameJobTitle(evaluatee, user);
+      if (sameJobTitle && !canAddSameJobTitle) continue;
+
+      const load = evaluatorLoads[user.uid] ?? 0;
+      const random = this.randomFn();
+      const comparison = best
+        ? load - best.load ||
+          Number(best.sameJobTitle) - Number(sameJobTitle) ||
+          random - best.random
+        : -1;
+      if (comparison < 0) best = { user, load, sameJobTitle, random };
+    }
+
+    return best?.user;
   }
 
   private resolveSameJobTitleMax(
