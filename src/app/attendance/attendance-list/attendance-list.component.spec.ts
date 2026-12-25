@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { AttendanceListComponent } from './attendance-list.component';
 import { AttendanceService, AttendanceType } from '../../services/attendance.service';
@@ -425,6 +425,7 @@ describe('AttendanceListComponent 類型篩選', () => {
   let fixture: ComponentFixture<AttendanceListComponent>;
   let component: AttendanceListComponent;
   let prefs: Record<string, string>;
+  let getTimeFilter: jasmine.Spy;
   let dialogResult: unknown;
   let dialogData: any;
 
@@ -443,6 +444,7 @@ describe('AttendanceListComponent 類型篩選', () => {
   async function render(saved: Record<string, string> = {}, data = rows) {
     prefs = { ...saved };
     dialogResult = undefined;
+    getTimeFilter = jasmine.createSpy('getTimeFilter').and.returnValue(of(data));
     await TestBed.configureTestingModule({
       imports: [AttendanceListComponent],
       providers: [
@@ -452,6 +454,7 @@ describe('AttendanceListComponent 類型篩選', () => {
           useValue: {
             currentDay$: of(data),
             currentMonth$: of(data),
+            getTimeFilter,
             typeList: [
               { value: SickLeave, text: '病假' },
               { value: PersonalLeave, text: '事假' },
@@ -580,6 +583,46 @@ describe('AttendanceListComponent 類型篩選', () => {
     expect(dialogData.types).toEqual([SickLeave]);
     expect(rowIds()).toEqual(['annual']);
     expect(prefs['filterTypes']).toBe(JSON.stringify([AnnualLeave]));
+  });
+
+  describe('套用自訂日期範圍', () => {
+    const applyRange = async (end: Date, changes: object = {}) => {
+      dialogResult = {
+        period: '4', start: new Date(2026, 10, 1), end, requesters: [], types: [],
+        callouts: [], sort: 'date-desc', ...changes,
+      };
+      component.openFilterDialog();
+      await refresh();
+    };
+
+    it('日期沒變時只套用排序與條件，不重新查詢', async () => {
+      await render();
+      await applyRange(new Date(2026, 10, 30));
+      await applyRange(new Date(2026, 10, 30), { sort: 'date-asc', types: [AnnualLeave] });
+      expect(getTimeFilter).toHaveBeenCalledTimes(1);
+      expect(component.sortOrder).toBe('date-asc');
+      expect(rowIds()).toEqual(['annual']);
+    });
+
+    it('日期改變，或離開後再套用相同日期時重新查詢', async () => {
+      await render();
+      await applyRange(new Date(2026, 10, 30));
+      await applyRange(new Date(2026, 11, 1));
+      expect(getTimeFilter).toHaveBeenCalledTimes(2);
+      component.dateRangeChange('0');
+      await applyRange(new Date(2026, 11, 1));
+      expect(getTimeFilter).toHaveBeenCalledTimes(3);
+    });
+
+    it('載入失敗後套用相同日期會重試', async () => {
+      await render();
+      getTimeFilter.and.returnValues(throwError(() => new Error('offline')), of(rows));
+      await applyRange(new Date(2026, 10, 30));
+      expect(component.loadError).toBeTrue();
+      await applyRange(new Date(2026, 10, 30));
+      expect(component.loadError).toBeFalse();
+      expect(rowIds().length).toBe(rows.length);
+    });
   });
 
   it('切換期間後類型條件仍然有效', async () => {
