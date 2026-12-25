@@ -85,7 +85,9 @@ service cloud.firestore {
       return before.get('type', 0) != 4
         || before.status == after.status
         || (before.status != 'approved' && after.status != 'approved')
-        || ((approving || reopening) && leaveBalanceAdjusted(attendanceId, before, approving));
+        || ((approving || reopening)
+          && after.diff(before).affectedKeys().hasOnly(['status'])
+          && leaveBalanceAdjusted(attendanceId, before, approving));
     }
 
     function recordsLeaveAdjustment(userId, history) {

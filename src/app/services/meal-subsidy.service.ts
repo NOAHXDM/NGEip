@@ -83,9 +83,7 @@ export class MealSubsidyService {
         if (dateId !== previousDateId && snapshots[0].exists()) {
           throw new MealDateConflictError(dateId);
         }
-        const previous = snapshots
-          .find((snapshot) => snapshot.exists())
-          ?.data() as DailyMealRecord | undefined;
+        const previous = snapshots.at(-1)?.data() as DailyMealRecord | undefined;
 
         const affectedStats = new Map<string, { userId: string; yearMonth: string }>();
         const addAffected = (meals: MealEntry[], yearMonth: string) =>

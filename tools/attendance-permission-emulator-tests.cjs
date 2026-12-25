@@ -155,6 +155,16 @@ async function main() {
         userId: uid, status: 'approved', type: 4, hours: 8, attachments: [],
       }));
     }
+    const adminDb = admin.firestore();
+    const approveWith = (changes) => {
+      const batch = writeBatch(adminDb);
+      batch.update(doc(adminDb, 'attendanceLogs', 'waiting'), { status: 'approved', ...changes });
+      batch.update(doc(adminDb, 'users', ownerUid), { remainingLeaveHours: 8, lastAttendanceLeaveAdjustmentId: 'waiting' });
+      return batch.commit();
+    };
+    for (const changes of [{ hours: 80 }, { type: 1 }, { userId: otherUid }]) {
+      await assertFails(approveWith(changes));
+    }
     await assertFails(changeLeave(other, otherUid, { waiting: 'approved' }, 8, {
       actionBy: otherUid, attendanceId: 'waiting', hours: -4,
     }));
