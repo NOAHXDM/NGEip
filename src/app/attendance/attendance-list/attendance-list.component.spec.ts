@@ -532,6 +532,13 @@ describe('AttendanceListComponent 類型篩選', () => {
     expect(text('.filter-summary')).toContain('共 2 筆');
   });
 
+  it('偏好只剩已不存在的類型時，視為未篩選並顯示全部紀錄', async () => {
+    await render({ filterTypes: JSON.stringify([99]) });
+    expect(component.activeFilterCount).toBe(0);
+    expect(text('.type-trigger')).toContain('類型 · 全部');
+    expect(rowIds().length).toBe(4);
+  });
+
   it('與申請人條件為 AND，清除類型保留申請人', async () => {
     await render({ filterTypes: JSON.stringify([SickLeave, PersonalLeave]) });
     component.applyFilter(['林子安']);

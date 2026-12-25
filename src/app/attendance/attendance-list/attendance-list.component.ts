@@ -66,6 +66,7 @@ import {
   matchesCalloutFilter,
 } from '../../utils/attendance-callout-filter';
 import {
+  knownTypes,
   matchesTypeFilter,
   selectedTypeNames,
   typeButtonLabel,
@@ -143,10 +144,11 @@ export class AttendanceListComponent implements OnInit {
         this.clientPreferencesService.getPreference('filterRequesters') || '[]',
       ),
     );
-    this.filterTypeSet = new Set(
+    this.filterTypeSet = knownTypes(
       JSON.parse(
         this.clientPreferencesService.getPreference('filterTypes') || '[]',
       ),
+      this.attendanceService.typeList,
     );
     this.filterCalloutSet = new Set(
       JSON.parse(

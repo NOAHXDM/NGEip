@@ -1,5 +1,6 @@
 import { AttendanceType } from '../services/attendance.service';
 import {
+  knownTypes,
   matchesTypeFilter,
   selectedTypeNames,
   typeButtonLabel,
@@ -22,6 +23,11 @@ describe('attendance type filter', () => {
     expect(matchesTypeFilter({ type: SickLeave }, leaves)).toBeTrue();
     expect(matchesTypeFilter({ type: PersonalLeave }, leaves)).toBeTrue();
     expect(matchesTypeFilter({ type: Overtime }, leaves)).toBeFalse();
+  });
+
+  it('還原偏好時捨棄已不存在的類型', () => {
+    expect([...knownTypes([SickLeave, 99], options)]).toEqual([SickLeave]);
+    expect(knownTypes([99], options).size).toBe(0);
   });
 
   it('名稱依選項順序排列，與勾選先後無關', () => {

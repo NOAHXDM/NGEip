@@ -13,6 +13,13 @@ export function matchesTypeFilter(
   return types.size === 0 || types.has(Number(log.type));
 }
 
+export function knownTypes(
+  saved: readonly number[],
+  options: readonly SelectOption[],
+): Set<number> {
+  return new Set(saved.filter((type) => options.some((o) => o.value === type)));
+}
+
 export function selectedTypeNames(
   types: ReadonlySet<number>,
   options: readonly SelectOption[],
