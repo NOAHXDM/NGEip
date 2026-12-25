@@ -39,15 +39,25 @@ export async function findFreePorts(names) {
 }
 
 export function removeExpiredConfigDirs(parentDir, now = Date.now()) {
-  for (const name of readdirSync(parentDir)) {
-    if (!name.startsWith(CONFIG_DIR_PREFIX)) continue;
-    const dir = path.join(parentDir, name);
+  for (const entry of readdirSync(parentDir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !entry.name.startsWith(CONFIG_DIR_PREFIX)) continue;
+    const dir = path.join(parentDir, entry.name);
     try {
       if (now - statSync(dir).mtimeMs > CONFIG_DIR_RETENTION_MS) rmSync(dir, { recursive: true, force: true });
     } catch (error) {
       if (error.code !== 'ENOENT') console.error(`無法清除過期的 Emulator 紀錄：${dir}（${error.code}）`);
     }
   }
+}
+
+export function killLeftoversWhenThisProcessExits(groupId, commandMarker) {
+  const script = 'cat; kill -KILL -- "-$1"; pkill -KILL -f -- "$2"';
+  const watcher = spawn('/bin/sh', ['-c', script, 'sh', String(groupId), commandMarker], {
+    detached: true,
+    stdio: ['pipe', 'ignore', 'ignore'],
+  });
+  watcher.unref();
+  watcher.stdin.unref();
 }
 
 async function main([project, only, command]) {
@@ -65,7 +75,9 @@ async function main([project, only, command]) {
       cwd: configDir,
       env: { ...process.env, TMPDIR: configDir, EMULATOR_COMMAND_CWD: root },
       stdio: 'inherit',
+      detached: true,
     });
+    if (child.pid) killLeftoversWhenThisProcessExits(child.pid, path.basename(configDir));
     for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal));
     exitCode = await new Promise((resolve, reject) => {
       child.once('error', reject);

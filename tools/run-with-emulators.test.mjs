@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { emulatorConfig, findFreePorts, removeExpiredConfigDirs } from './run-with-emulators.mjs';
 
 test('findFreePorts 為每個名稱配置不同的 port', async () => {
@@ -32,8 +35,40 @@ test('removeExpiredConfigDirs 只刪除超過 24 小時的 Emulator 暫存資料
   addDir('ngeip-emulators-expired', 25);
   addDir('ngeip-emulators-recent', 23);
   addDir('other-expired', 25);
+  writeFileSync(path.join(parentDir, 'ngeip-emulators-file'), '');
+  utimesSync(path.join(parentDir, 'ngeip-emulators-file'), new Date(0), new Date(0));
 
   removeExpiredConfigDirs(parentDir, now);
 
-  assert.deepEqual(readdirSync(parentDir).sort(), ['ngeip-emulators-recent', 'other-expired']);
+  assert.deepEqual(readdirSync(parentDir).sort(), ['ngeip-emulators-file', 'ngeip-emulators-recent', 'other-expired']);
+});
+
+function isRunning(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+test('killLeftoversWhenThisProcessExits 在執行程序被強制終止後清掉群組與其他群組的 Emulator', async (t) => {
+  const marker = `leftover-test-${process.pid}`;
+  const runner = spawn(process.execPath, ['--input-type=module', '-e', `
+    import { spawn } from 'node:child_process';
+    import { killLeftoversWhenThisProcessExits } from ${JSON.stringify(new URL('./run-with-emulators.mjs', import.meta.url).href)};
+    const start = (...args) => spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)', ...args], { detached: true, stdio: 'ignore' }).pid;
+    const pids = [start(), start('${marker}'), start('unrelated')];
+    killLeftoversWhenThisProcessExits(pids[0], '${marker}');
+    console.log(JSON.stringify(pids));
+    setInterval(() => {}, 1000);
+  `], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const [output] = await once(runner.stdout, 'data');
+  const [groupLeader, emulator, unrelated] = JSON.parse(output);
+  t.after(() => [groupLeader, emulator, unrelated].filter(isRunning).forEach((pid) => process.kill(pid, 'SIGKILL')));
+
+  runner.kill('SIGKILL');
+  for (let attempt = 0; attempt < 100 && (isRunning(groupLeader) || isRunning(emulator)); attempt += 1) await delay(50);
+
+  assert.deepEqual([groupLeader, emulator, unrelated].map(isRunning), [false, false, true]);
 });
