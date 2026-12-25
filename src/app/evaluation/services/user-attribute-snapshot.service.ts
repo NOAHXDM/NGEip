@@ -106,7 +106,7 @@ export class UserAttributeSnapshotService {
       orderBy('computedAt', 'desc'),
     );
     return (collectionData(q, { idField: 'id' }) as Observable<UserAttributeSnapshot[]>).pipe(
-      shareReplay(1),
+      shareReplay({ bufferSize: 1, refCount: true }),
     );
   }
 }

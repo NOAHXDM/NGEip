@@ -15,6 +15,7 @@
 
 import {
   Component,
+  DestroyRef,
   ElementRef,
   OnInit,
   ViewChild,
@@ -22,7 +23,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatSelectModule } from '@angular/material/select';
@@ -113,6 +114,7 @@ const ATTRIBUTE_KEYS: AttributeKey[] = [
 export class AttributeReportComponent implements OnInit {
   private readonly snapshotService = inject(UserAttributeSnapshotService);
   private readonly cycleService = inject(EvaluationCycleService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly userService = inject(UserService);
 
   readonly currentUser = toSignal(this.userService.currentUser$);
@@ -245,7 +247,7 @@ export class AttributeReportComponent implements OnInit {
 
   ngOnInit(): void {
     // 監聽快照，自動選擇最新週期
-    this.snapshots$.subscribe((snapshots) => {
+    this.snapshots$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((snapshots) => {
       this.isLoading.set(false);
       if (snapshots.length > 0 && !this.selectedCycleId()) {
         this.selectedCycleId.set(snapshots[0].cycleId);
