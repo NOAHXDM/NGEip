@@ -8,6 +8,7 @@ import {
   and,
   collection,
   collectionData,
+  collectionGroup,
   doc,
   orderBy,
   query,
@@ -15,11 +16,12 @@ import {
   serverTimestamp,
   where,
 } from '@angular/fire/firestore';
-import { combineLatest, from, map, Observable, of, switchMap } from 'rxjs';
+import { from, map, Observable, of, switchMap } from 'rxjs';
 import { AttachmentService } from './attachment.service';
 import { AttachmentMetadata } from '../attachments/attachment.models';
 import { ClockService } from './clock.service';
 import { isSameRange, monthOf } from '../utils/date-range';
+import { serverCollectionData, serverSnapshots } from '../utils/server-snapshots';
 
 export interface SelectOption {
   text: string;
@@ -64,6 +66,16 @@ export function hasOutstandingLaptopInstallments(
     subsidyInfo.totalSubsidy > 0 &&
     recordedInstallmentCount < subsidyInfo.installmentAmounts.length
   );
+}
+
+export function countRecordedInstallments(lastInstallmentNumbers: number[]): number {
+  return [...lastInstallmentNumbers]
+    .sort((a, b) => b - a)
+    .reduce(
+      (count, installmentNumber, laterInstallments) =>
+        Math.max(count, installmentNumber + laterInstallments),
+      0
+    );
 }
 
 @Injectable({
@@ -205,7 +217,7 @@ export class SubsidyService {
 
   getOutstandingLaptopApplications(): Observable<SubsidyApplication[]> {
     const collectRef = collection(this.firestore, 'subsidyApplications');
-    const approvedLaptopApplications$ = collectionData(
+    const approvedLaptopApplications$ = serverCollectionData<SubsidyApplication>(
       query(
         collectRef,
         and(
@@ -213,46 +225,61 @@ export class SubsidyService {
           where('type', '==', SubsidyType.Laptop)
         ),
         orderBy('applicationDate', 'asc')
-      ),
-      { idField: 'id' }
-    ) as Observable<SubsidyApplication[]>;
+      )
+    );
 
     return approvedLaptopApplications$.pipe(
       switchMap((applications) => {
-        const applicationsWithIds = applications.filter(
-          (application): application is SubsidyApplication & { id: string } =>
-            Boolean(application.id)
+        const payableApplications = applications.filter(({ invoiceAmount }) =>
+          hasOutstandingLaptopInstallments(invoiceAmount ?? 0, 0)
         );
 
-        if (applicationsWithIds.length === 0) {
+        if (payableApplications.length === 0) {
           return of([]);
         }
 
-        return combineLatest(
-          applicationsWithIds.map((application) =>
-            this.getInstallments(application.id).pipe(
-              map((installments) => {
-                const isOutstanding = hasOutstandingLaptopInstallments(
-                  application.invoiceAmount ?? 0,
-                  installments.length
-                );
-
-                return isOutstanding ? application : null;
-              })
-            )
+        const shortestPlanLength = Math.min(
+          ...payableApplications.map(
+            ({ invoiceAmount }) =>
+              calculateLaptopSubsidyPlan(invoiceAmount ?? 0).installmentAmounts.length
           )
-        ).pipe(
-          map((results) =>
-            results
-              .filter(
-                (
-                  application
-                ): application is SubsidyApplication & { id: string } =>
-                  application !== null
+        );
+
+        return this.getLastInstallmentNumbers(shortestPlanLength).pipe(
+          map((lastNumbers) =>
+            payableApplications
+              .filter(({ id, invoiceAmount }) =>
+                hasOutstandingLaptopInstallments(
+                  invoiceAmount ?? 0,
+                  countRecordedInstallments(lastNumbers.get(id) ?? [])
+                )
               )
               .reverse()
           )
         );
+      })
+    );
+  }
+
+  private getLastInstallmentNumbers(
+    shortestPlanLength: number
+  ): Observable<Map<string, number[]>> {
+    const installmentsNearCompletion = query(
+      collectionGroup(this.firestore, 'installments'),
+      where('installmentNumber', '>=', shortestPlanLength - 1)
+    );
+    return serverSnapshots(installmentsNearCompletion).pipe(
+      map(({ docs }) => {
+        const numbersByApplication = new Map<string, number[]>();
+        docs.forEach((installment) => {
+          const applicationId = installment.ref.parent.parent!.id;
+          const numbers = numbersByApplication.get(applicationId) ?? [];
+          numbersByApplication.set(applicationId, [
+            ...numbers,
+            installment.get('installmentNumber'),
+          ]);
+        });
+        return numbersByApplication;
       })
     );
   }
@@ -326,10 +353,9 @@ export class SubsidyService {
       applicationId
     );
     const installmentsRef = collection(subsidyDocRef, 'installments');
-    return collectionData(
-      query(installmentsRef, orderBy('installmentNumber', 'asc')),
-      { idField: 'id' }
-    ) as Observable<LaptopInstallment[]>;
+    return serverCollectionData<LaptopInstallment>(
+      query(installmentsRef, orderBy('installmentNumber', 'asc'))
+    );
   }
 
   addAuditTrail(
