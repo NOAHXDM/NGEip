@@ -110,7 +110,7 @@ export class EvaluationFormService {
   // =====================================================================
   // Protected Firebase 操作包裝方法
   //
-  // Angular Fire v20 的模組層級函式（doc, collection, getDoc 等）在 webpack
+  // Angular Fire v20 的模組層級函式（doc, collection, getDoc 等）在
   // 測試包中為 configurable:false 的 getter-only 屬性，無法以 spyOn 攔截。
   // 封裝為 protected 實例方法後，測試可直接使用 spyOn(service, 'methodName')。
   // =====================================================================
