@@ -12,7 +12,7 @@
       <tr><th scope="col">日期</th><th scope="col" class="numeric">金額 NT$</th></tr>
     </thead>
     <tbody>
-      @for (item of details; track item.date) {
+      @for (item of details; track $index) {
         @let day = formatMealDay(item.date);
         <tr>
           <th scope="row">{{ day.date }} <span class="weekday">{{ day.weekday }}</span></th>
