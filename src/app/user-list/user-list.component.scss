@@ -24,6 +24,9 @@
   gap: 8px;
   min-width: 0;
 }
+.toolbar-status {
+  flex-shrink: 0;
+}
 // v14 推薦人篩選觸發器：展開或套用時加 1.5px 主色外框，套用值粗體（沿用 v13 篩選語彙）。
 .filter-trigger {
   background: var(--app-tonal);
@@ -81,6 +84,7 @@
 .result-count {
   color: var(--app-secondary);
   font-size: 14px;
+  white-space: nowrap;
 }
 .table-container {
   overflow-x: auto;
@@ -223,6 +227,13 @@ mat-header-row {
   .list-toolbar {
     padding: 12px 16px 0;
   }
+  .filter-trigger .filter-value {
+    display: inline-block;
+    max-width: 7.5em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+  }
   mat-header-row {
     display: none;
   }
@@ -275,5 +286,23 @@ mat-header-row {
     align-items: center;
     gap: 4px 8px;
     padding-bottom: 4px;
+  }
+}
+
+@media (max-width: 559px) {
+  .list-toolbar {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .toolbar-controls {
+    display: contents;
+  }
+  .toolbar-status {
+    order: 1;
+    margin-left: auto;
+  }
+  .filter-trigger {
+    order: 2;
   }
 }
