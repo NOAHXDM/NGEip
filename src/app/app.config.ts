@@ -5,7 +5,7 @@ import { provideHttpClient } from '@angular/common/http';
 
 import { routes } from './app.routes';
 import { getApp, initializeApp, provideFirebaseApp } from '@angular/fire/app';
-import { getAuth, provideAuth, connectAuthEmulator } from '@angular/fire/auth';
+import { provideAuth } from '@angular/fire/auth';
 import {
   getFirestore,
   provideFirestore,
@@ -29,6 +29,7 @@ import {
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { environment } from '../environments/environment';
 import firebaseConfig from '../firebase-config.json';
+import { initializeEmailPasswordAuth } from './utils/email-password-auth';
 import {
   LEAVE_POLICY_CONFIG,
   TAIWAN_POLICY,
@@ -47,15 +48,7 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     provideFirebaseApp(() => initializeApp(firebaseConfig)),
-    environment.useEmulators
-      ? provideAuth(() => {
-          const auth = getAuth();
-          connectAuthEmulator(auth, 'http://localhost:9099', {
-            disableWarnings: true,
-          });
-          return auth;
-        })
-      : provideAuth(() => getAuth()),
+    provideAuth(() => initializeEmailPasswordAuth(environment.useEmulators)),
     environment.useEmulators
       ? provideFirestore(() => {
           const firestore = getFirestore();
