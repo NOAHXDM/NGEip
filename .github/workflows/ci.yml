@@ -61,6 +61,9 @@ jobs:
       - name: Check Cloud Functions lockfile
         run: npm run test:functions-lock && npm run functions:lock:check
 
+      - name: Test verification tools
+        run: npm run test:emulator-runner
+
       - name: Check documentation
         run: npm run test:docs-check && npm run docs:check
 

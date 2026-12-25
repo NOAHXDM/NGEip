@@ -40,9 +40,10 @@ npm start
 npm run build
 npm run watch
 npm test -- --watch=false
+npm run verify
 ```
 
-代理人執行測試時一律加上 `--watch=false`，否則程序會停在監聽模式並持續佔用記憶體；只改到單一範圍時先用 `--include='src/app/<功能>/**/*.spec.ts'`，提交前再跑一次全部。
+代理人執行測試時一律加上 `--watch=false`，否則程序會停在監聽模式並持續佔用記憶體；只改到單一範圍時先用 `--include='src/app/<功能>/**/*.spec.ts'`，提交前執行 `npm run verify`，一次並行跑完所有檢查、測試與建置，不要逐項序列執行。
 Emulator 測試需要 JDK 21 以上，執行前確認 `java -version`。
 
 ### 部署

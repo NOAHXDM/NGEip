@@ -6,7 +6,7 @@ module.exports = function (config) {
     browserNoActivityTimeout: 120000,
     failOnEmptyTestSuite: true,
     client: {
-      args: ['evaluationIntegration'],
+      args: ['evaluationIntegration', process.env.FIRESTORE_EMULATOR_HOST],
       jasmine: { timeoutInterval: 30000 },
     },
   });

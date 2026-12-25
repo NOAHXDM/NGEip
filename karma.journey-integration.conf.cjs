@@ -6,7 +6,7 @@ module.exports = function (config) {
     browserNoActivityTimeout: 120000,
     failOnEmptyTestSuite: true,
     client: {
-      args: ['journeyIntegration'],
+      args: ['journeyIntegration', process.env.FIRESTORE_EMULATOR_HOST],
     },
   });
 };

@@ -3,10 +3,9 @@ import {
   RulesTestEnvironment,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
+import { firestoreEmulatorAddress } from '../../testing/firestore-emulator-address';
 
 const PROJECT_ID = 'demo-user-journey-angular';
-const FIRESTORE_HOST = '127.0.0.1';
-const FIRESTORE_PORT = 8080;
 
 let testEnv: RulesTestEnvironment | null = null;
 let initPromise: Promise<RulesTestEnvironment> | null = null;
@@ -46,8 +45,7 @@ export function initJourneyTimelineTestEnv(): Promise<RulesTestEnvironment> {
       initializeTestEnvironment({
         projectId: PROJECT_ID,
         firestore: {
-          host: FIRESTORE_HOST,
-          port: FIRESTORE_PORT,
+          ...firestoreEmulatorAddress(),
           rules,
         },
       })
