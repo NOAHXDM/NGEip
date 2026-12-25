@@ -1,8 +1,9 @@
 import { MealImportDialogComponent } from './meal-import-dialog.component';
 import { AsyncPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, OnInit, Inject, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, Inject, inject } from '@angular/core';
 import {
+  AbstractControl,
   FormArray,
   FormControl,
   FormGroup,
@@ -62,6 +63,8 @@ import { UserNamePipe } from '../../../pipes/user-name.pipe';
 })
 export class MealDailyFormComponent implements OnInit {
   private readonly importDialog = inject(MatDialog);
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  private mealWithAllEmployees?: AbstractControl;
   saving = false;
   saveError = '';
   mealForm = new FormGroup({
@@ -70,6 +73,7 @@ export class MealDailyFormComponent implements OnInit {
   });
 
   readonly userList$: Observable<User[]>;
+  readonly namesByUid$: Observable<ReadonlyMap<string, string>>;
   readonly isAdmin$: Observable<boolean>;
 
   get mealsArray(): FormArray {
@@ -90,6 +94,7 @@ export class MealDailyFormComponent implements OnInit {
     },
   ) {
     this.userList$ = this.userService.list$;
+    this.namesByUid$ = this.userService.namesByUid$;
     this.isAdmin$ = this.userService.isAdmin$;
   }
 
@@ -138,6 +143,22 @@ export class MealDailyFormComponent implements OnInit {
 
   removeMeal(index: number) {
     this.mealsArray.removeAt(index);
+  }
+
+  renderAllEmployees(meal: AbstractControl) {
+    if (this.mealWithAllEmployees === meal) return;
+    this.mealWithAllEmployees = meal;
+    this.changeDetector.detectChanges();
+  }
+
+  employeeOptions(
+    meal: AbstractControl,
+    namesByUid: ReadonlyMap<string, string> | null,
+  ): string[] {
+    if (!namesByUid) return [];
+    if (this.mealWithAllEmployees === meal) return [...namesByUid.keys()];
+    const selectedUid = meal.get('userId')?.value;
+    return namesByUid.has(selectedUid) ? [selectedUid] : [];
   }
 
   calculateTotal(): number {

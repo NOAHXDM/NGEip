@@ -26,7 +26,7 @@ describe('AttendanceStatsComponent 本期隨月份更新', () => {
         { provide: ClientPreferencesService, useValue: { getPreference: () => preference, setPreference: () => undefined } },
         { provide: AttendanceService, useValue: { typeList: [] } },
         { provide: AttendanceStatsService, useValue: statsService },
-        { provide: UserService, useValue: { isAdmin$: of(false), list$: of([]) } },
+        { provide: UserService, useValue: { isAdmin$: of(false), list$: of([]), namesByUid$: of(new Map()) } },
         { provide: SystemConfigService, useValue: { license$: of({ initialSettlementYear }) } },
         { provide: TimezoneService, useValue: {} },
         { provide: MatSnackBar, useValue: {} },

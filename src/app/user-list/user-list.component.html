@@ -176,7 +176,7 @@
   </mat-menu>
 
   <div class="table-container">
-    <mat-table [dataSource]="dataSource" matSort matSortActive="name" matSortDirection="asc" matSortDisableClear>
+    <mat-table [dataSource]="dataSource" [trackBy]="trackByUid" matSort matSortActive="name" matSortDirection="asc" matSortDisableClear>
       <ng-container matColumnDef="name">
         <mat-header-cell *matHeaderCellDef mat-sort-header>姓名</mat-header-cell>
         <mat-cell *matCellDef="let element">
