@@ -32,6 +32,7 @@
     "test:attachment-rules": "node tools/run-with-emulators.mjs demo-request-attachments firestore,storage \"node tools/request-attachment-emulator-tests.cjs\"",
     "test:users-rules": "node tools/run-with-emulators.mjs demo-users-rules firestore \"node tools/users-rules-emulator-tests.cjs\"",
     "test:system-config-rules": "node tools/run-with-emulators.mjs demo-system-config-rules firestore \"node tools/system-config-rules-emulator-tests.cjs\"",
+    "test:subsidy-rules": "node tools/run-with-emulators.mjs demo-subsidy-rules firestore \"node tools/subsidy-rules-emulator-tests.cjs\"",
     "test:attendance-rules": "node tools/run-with-emulators.mjs demo-attendance-permission firestore \"node tools/attendance-permission-emulator-tests.cjs\"",
     "test:journey-rules": "node tools/run-with-emulators.mjs demo-user-journey firestore,storage \"node tools/journey-event-emulator-tests.cjs\"",
     "test:meal-integration": "node tools/run-with-emulators.mjs demo-meal-subsidy firestore \"npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox --include='src/app/subsidy/testing/*.spec.ts' --karma-config=karma.meal-integration.conf.cjs\"",

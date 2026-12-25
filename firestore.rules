@@ -386,6 +386,10 @@ service cloud.firestore {
       }
     }
 
+    match /{path=**}/installments/{installmentId} {
+      allow read: if isSignedIn();
+    }
+
     match /requestAttachmentUploadSessions/{sessionId} {
       allow create: if isSignedIn()
         && request.resource.data.actorUid == request.auth.uid

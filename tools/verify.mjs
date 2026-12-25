@@ -24,6 +24,7 @@ const independentTasks = [
   'test:users-rules',
   'test:system-config-rules',
   'test:attendance-rules',
+  'test:subsidy-rules',
   'test:attachment-audit',
   'test:journey-audit',
   'test:functions-lock',
