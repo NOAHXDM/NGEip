@@ -42,6 +42,7 @@ import {
   previousMonthOf,
   weekOf,
 } from '../utils/date-range';
+import { serverCollectionData } from '../utils/server-snapshots';
 
 export const RELATIVE_RANGE_LISTENER_GRACE_MS = 5 * 60_000;
 
@@ -206,7 +207,7 @@ export class AttendanceService {
   }
 
   search(startDateTime: Date, endDateTime: Date) {
-    return collectionData(this.overlappingLogs(startDateTime, endDateTime), { idField: 'id' });
+    return serverCollectionData<AttendanceLog>(this.overlappingLogs(startDateTime, endDateTime));
   }
 
   searchFromServer(startDateTime: Date, endDateTime: Date) {

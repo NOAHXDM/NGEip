@@ -73,6 +73,7 @@ import {
   typeSummary,
   typesExcludeOvertime,
 } from '../../utils/attendance-type-filter';
+import { isSameInstant } from '../../utils/date-range';
 
 interface ListFilter {
   requesters: string[];
@@ -696,6 +697,14 @@ export class AttendanceListComponent implements OnInit {
           this.applyTypeFilter(result.types);
           this.applyCalloutFilter(result.callouts);
           if (result.period === '4' && result.start && result.end) {
+            const { start, end } = this.dateRangeForm.value;
+            const alreadyShown =
+              !this.loadError &&
+              start &&
+              end &&
+              isSameInstant(start, result.start) &&
+              isSameInstant(end, result.end);
+            if (alreadyShown) return;
             this.logsSearchOption = '4';
             this.dateRangeForm.setValue({
               start: result.start,
