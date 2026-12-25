@@ -65,10 +65,17 @@ import {
   knownName,
   matchesCalloutFilter,
 } from '../../utils/attendance-callout-filter';
+import {
+  matchesTypeFilter,
+  selectedTypeNames,
+  typeButtonLabel,
+  typeSummary,
+  typesExcludeOvertime,
+} from '../../utils/attendance-type-filter';
 
-/** 清單篩選條件：申請人（姓名）與加班通報人（UID）為 AND。 */
 interface ListFilter {
   requesters: string[];
+  types: number[];
   callouts: string[];
 }
 @Component({
@@ -102,6 +109,7 @@ export class AttendanceListComponent implements OnInit {
   license$: Observable<License>;
   requesterOptions$: Observable<User[]>;
   filterRequesterSet: Set<string>;
+  filterTypeSet: Set<number>;
   /** v13：加班通報人 UID；CALLOUT_UNSET 代表未填通報人。 */
   filterCalloutSet: Set<string>;
   calloutOptions$: Observable<{ me: CalloutOption | null; others: CalloutOption[] }>;
@@ -133,6 +141,11 @@ export class AttendanceListComponent implements OnInit {
     this.filterRequesterSet = new Set(
       JSON.parse(
         this.clientPreferencesService.getPreference('filterRequesters') || '[]',
+      ),
+    );
+    this.filterTypeSet = new Set(
+      JSON.parse(
+        this.clientPreferencesService.getPreference('filterTypes') || '[]',
       ),
     );
     this.filterCalloutSet = new Set(
@@ -227,11 +240,28 @@ export class AttendanceListComponent implements OnInit {
       this.nameOf,
     );
   }
-  /** 手機「篩選」徽章：啟用中的進階條件數（申請人＋加班通報，不含期間）。 */
   get activeFilterCount(): number {
+    return [
+      this.filterRequesterSet,
+      this.filterTypeSet,
+      this.filterCalloutSet,
+    ].filter((condition) => condition.size > 0).length;
+  }
+  get typeButtonLabel(): string {
+    return typeButtonLabel(this.selectedTypeNames);
+  }
+  get typeSummary(): string {
+    return typeSummary(this.selectedTypeNames);
+  }
+  get calloutExcludedByType(): boolean {
     return (
-      (this.filterRequesterSet.size ? 1 : 0) +
-      (this.filterCalloutSet.size ? 1 : 0)
+      this.filterCalloutSet.size > 0 && typesExcludeOvertime(this.filterTypeSet)
+    );
+  }
+  private get selectedTypeNames(): string[] {
+    return selectedTypeNames(
+      this.filterTypeSet,
+      this.attendanceService.typeList,
     );
   }
   /** 篩選中時，加班列顯示「通報 姓名」，說明該筆為何符合條件。 */
@@ -239,6 +269,41 @@ export class AttendanceListComponent implements OnInit {
     if (!this.filterCalloutSet.size) return '';
     if (Number(row.type) !== AttendanceType.Overtime) return '';
     return `通報 ${row.callout ? this.nameOf(row.callout) || '未知同仁' : '未填'}`;
+  }
+
+  typeDraft = new Set<number>();
+  startTypeDraft() {
+    this.typeDraft = new Set(this.filterTypeSet);
+  }
+  toggleTypeDraft(type: number) {
+    const next = new Set(this.typeDraft);
+    if (next.has(type)) next.delete(type);
+    else next.add(type);
+    this.typeDraft = next;
+  }
+  clearTypeDraft() {
+    this.typeDraft = new Set();
+  }
+  applyTypeDraft() {
+    const next = [...this.typeDraft];
+    if (
+      next.length === this.filterTypeSet.size &&
+      next.every((type) => this.filterTypeSet.has(type))
+    )
+      return;
+    this.applyTypeFilter(next);
+  }
+  clearTypeFilter() {
+    this.applyTypeFilter([]);
+    this.focusFirstVisible('.type-trigger, .filter-trigger');
+  }
+  applyTypeFilter(types: number[]) {
+    this.filterTypeSet = new Set(types);
+    this.clientPreferencesService.setPreference(
+      'filterTypes',
+      JSON.stringify(types),
+    );
+    this.emitFilter();
   }
 
   /** 桌面加班通報選單的草稿；選單關閉時才套用（同申請人選單）。 */
@@ -267,12 +332,12 @@ export class AttendanceListComponent implements OnInit {
   /** 只清除加班通報條件；期間、申請人與排序保留，焦點回到觸發器。 */
   clearCalloutFilter() {
     this.applyCalloutFilter([]);
-    // 桌面回到「加班通報」觸發器；手機該觸發器隱藏，改回「篩選」。
+    this.focusFirstVisible('.callout-trigger, .filter-trigger');
+  }
+  private focusFirstVisible(selector: string) {
     setTimeout(() =>
       Array.from(
-        this.host.nativeElement.querySelectorAll<HTMLButtonElement>(
-          '.callout-trigger, .filter-trigger',
-        ),
+        this.host.nativeElement.querySelectorAll<HTMLButtonElement>(selector),
       )
         .find((el) => el.offsetParent !== null)
         ?.focus(),
@@ -286,11 +351,12 @@ export class AttendanceListComponent implements OnInit {
     );
     this.emitFilter();
   }
-  /** 無結果狀態的「清除所有條件」：申請人與加班通報。 */
   clearAllFilters() {
     this.applyFilter([]);
     this.clientPreferencesService.setPreference('filterRequesters', '[]');
+    this.applyTypeFilter([]);
     this.applyCalloutFilter([]);
+    this.focusFirstVisible('.requester-trigger, .filter-trigger');
   }
 
   get requesterButtonLabel(): string {
@@ -406,6 +472,11 @@ export class AttendanceListComponent implements OnInit {
     this.dateRangeForm.patchValue({ start: null, end: null });
   }
 
+  showCurrentMonth() {
+    this.dateRangeChange('2');
+    this.focusFirstVisible('.period-trigger');
+  }
+
   dateRangeChange(option: string) {
     // Save the selected option to the client preferences
     this.logsSearchOption = option;
@@ -482,11 +553,12 @@ export class AttendanceListComponent implements OnInit {
       data: AttendanceLog,
       filter: string,
     ) => {
-      const { requesters, callouts } = JSON.parse(filter) as ListFilter;
+      const { requesters, types, callouts } = JSON.parse(filter) as ListFilter;
       const requesterSet = new Set(requesters);
       return (
         (requesterSet.size === 0 ||
           requesterSet.has(this.userNamePipe.transform(data.userId))) &&
+        matchesTypeFilter(data, new Set(types)) &&
         matchesCalloutFilter(data, new Set(callouts))
       );
     };
@@ -601,6 +673,7 @@ export class AttendanceListComponent implements OnInit {
             start: this.dateRangeForm.value.start,
             end: this.dateRangeForm.value.end,
             requesters: [...this.filterRequesterSet],
+            types: [...this.filterTypeSet],
             callouts: [...this.filterCalloutSet],
             sort: this.sortOrder,
             allowCustom: license.timeFilterRange,
@@ -618,6 +691,7 @@ export class AttendanceListComponent implements OnInit {
             'filterRequesters',
             JSON.stringify(result.requesters),
           );
+          this.applyTypeFilter(result.types);
           this.applyCalloutFilter(result.callouts);
           if (result.period === '4' && result.start && result.end) {
             this.logsSearchOption = '4';
@@ -648,6 +722,7 @@ export class AttendanceListComponent implements OnInit {
   private emitFilter() {
     this._filterSubject.next({
       requesters: [...this.filterRequesterSet],
+      types: [...this.filterTypeSet],
       callouts: [...this.filterCalloutSet],
     });
   }

@@ -39,6 +39,7 @@ interface Preferences {
   logsSearchOption?: string;
   statQuickPickOption?: string;
   filterRequesters?: string;
+  filterTypes?: string;
   // v13 首頁加班通報篩選：通報人 UID 陣列（JSON），'__unset__' 代表未填通報人。
   filterCallouts?: string;
   clientTimezone?: string;

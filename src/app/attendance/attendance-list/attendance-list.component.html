@@ -1,52 +1,64 @@
 <div class="attendance-content">
   <!-- v10：桌面期間下拉＋實際起訖＋列內申請人；手機期間＋篩選面板 -->
   <div class="filter-bar">
-    <button class="period-trigger" mat-button [matMenuTriggerFor]="periodMenu">
-      {{ periodLabel
-      }}@if (periodHint) {<span class="mobile-only"> · {{ periodHint }}</span>
-      }<mat-icon iconPositionEnd>expand_more</mat-icon></button
-    ><span class="desktop-only desktop-date">{{ dateSummary }}</span>
-    <span class="spacer"></span>
-    <button
-      class="desktop-only requester-trigger"
-      mat-button
-      [matMenuTriggerFor]="requesterMenu"
-      (menuOpened)="startRequesterDraft()"
-      (menuClosed)="applyRequesterDraft()"
-    >
-      申請人 · {{ requesterButtonLabel
-      }}<mat-icon iconPositionEnd>expand_more</mat-icon>
-    </button>
-    <!-- v13：加班通報人多選，規則同申請人選單（草稿於選單關閉時套用） -->
-    <button
-      class="desktop-only callout-trigger"
-      mat-button
-      [class.applied]="filterCalloutSet.size > 0"
-      [matMenuTriggerFor]="calloutMenu"
-      (menuOpened)="startCalloutDraft()"
-      (menuClosed)="applyCalloutDraft()"
-    >
-      加班通報 · {{ calloutButtonLabel
-      }}<mat-icon iconPositionEnd>expand_more</mat-icon>
-    </button>
-    <button
-      class="filter-trigger"
-      mat-button
-      (click)="openFilterDialog()"
-      [attr.aria-label]="
-        activeFilterCount
-          ? '篩選，已套用 ' + activeFilterCount + ' 個條件'
-          : null
-      "
-    >
-      <mat-icon>tune</mat-icon><span class="mobile-only">篩選</span
-      ><span class="desktop-only">排序</span>
-      @if (activeFilterCount) {
-        <span class="filter-badge mobile-only" aria-hidden="true">{{
-          activeFilterCount
-        }}</span>
-      }
-    </button>
+    <div class="period-group">
+      <button class="period-trigger" mat-button [matMenuTriggerFor]="periodMenu">
+        {{ periodLabel
+        }}@if (periodHint) {<span class="mobile-only"> · {{ periodHint }}</span>
+        }<mat-icon iconPositionEnd>expand_more</mat-icon></button
+      ><span class="desktop-only desktop-date">{{ dateSummary }}</span>
+    </div>
+    <div class="condition-group">
+      <button
+        class="desktop-only requester-trigger"
+        mat-button
+        [class.applied]="filterRequesterSet.size > 0"
+        [matMenuTriggerFor]="requesterMenu"
+        (menuOpened)="startRequesterDraft()"
+        (menuClosed)="applyRequesterDraft()"
+      >
+        申請人 · {{ requesterButtonLabel
+        }}<mat-icon iconPositionEnd>expand_more</mat-icon>
+      </button>
+      <button
+        class="desktop-only type-trigger"
+        mat-button
+        [class.applied]="filterTypeSet.size > 0"
+        [matMenuTriggerFor]="typeMenu"
+        (menuOpened)="startTypeDraft()"
+        (menuClosed)="applyTypeDraft()"
+      >
+        類型 · {{ typeButtonLabel
+        }}<mat-icon iconPositionEnd>expand_more</mat-icon>
+      </button>
+      <!-- v13：加班通報人多選，規則同申請人選單（草稿於選單關閉時套用） -->
+      <button
+        class="desktop-only callout-trigger"
+        mat-button
+        [class.applied]="filterCalloutSet.size > 0"
+        [matMenuTriggerFor]="calloutMenu"
+        (menuOpened)="startCalloutDraft()"
+        (menuClosed)="applyCalloutDraft()"
+      >
+        加班通報 · {{ calloutButtonLabel
+        }}<mat-icon iconPositionEnd>expand_more</mat-icon>
+      </button>
+      <button
+        class="filter-trigger"
+        mat-button
+        (click)="openFilterDialog()"
+      >
+        <mat-icon>tune</mat-icon><span class="mobile-only">篩選</span
+        ><span class="desktop-only">排序</span>
+        @if (activeFilterCount) {
+          <span class="filter-badge mobile-only"
+            ><span class="visually-hidden">，已套用 </span
+            >{{ activeFilterCount
+            }}<span class="visually-hidden"> 個條件</span></span
+          >
+        }
+      </button>
+    </div>
   </div>
   <mat-menu #periodMenu
     ><button mat-menu-item (click)="dateRangeChange('0')">今天</button
@@ -58,7 +70,7 @@
     }
   </mat-menu>
   <!-- 申請人多選：草稿於選單關閉時套用，與篩選面板共用同一份條件 -->
-  <mat-menu #requesterMenu class="app-requester-menu">
+  <mat-menu #requesterMenu class="app-filter-menu app-requester-menu">
     <button
       mat-menu-item
       role="menuitemcheckbox"
@@ -84,7 +96,34 @@
       </button>
     }
   </mat-menu>
-  <mat-menu #calloutMenu class="app-callout-menu">
+  <mat-menu #typeMenu class="app-filter-menu app-type-menu">
+    <button
+      mat-menu-item
+      role="menuitemcheckbox"
+      [attr.aria-checked]="typeDraft.size === 0"
+      (click)="$event.stopPropagation(); clearTypeDraft()"
+    >
+      <mat-icon>{{
+        typeDraft.size === 0 ? "check_box" : "check_box_outline_blank"
+      }}</mat-icon
+      ><span>所有類型</span>
+    </button>
+    <mat-divider />
+    @for (type of attendanceService.typeList; track type.value) {
+      <button
+        mat-menu-item
+        role="menuitemcheckbox"
+        [attr.aria-checked]="typeDraft.has(type.value)"
+        (click)="$event.stopPropagation(); toggleTypeDraft(type.value)"
+      >
+        <mat-icon>{{
+          typeDraft.has(type.value) ? "check_box" : "check_box_outline_blank"
+        }}</mat-icon
+        ><span>{{ type.text }}</span>
+      </button>
+    }
+  </mat-menu>
+  <mat-menu #calloutMenu class="app-filter-menu app-callout-menu">
     <div class="menu-context" aria-hidden="true">
       <strong>加班通報人</strong>
       <span>只列出由勾選者通報的加班申請</span>
@@ -145,17 +184,30 @@
       ><span>未填通報人</span><span class="menu-hint">舊資料</span>
     </button>
   </mat-menu>
-  @if (filterCalloutSet.size) {
+  @if (filterTypeSet.size || filterCalloutSet.size) {
     <div class="active-filters mobile-only">
-      <button
-        class="filter-chip"
-        mat-button
-        (click)="clearCalloutFilter()"
-        [attr.aria-label]="'移除條件：加班通報 ' + calloutSummary"
-      >
-        <mat-icon>campaign</mat-icon>加班通報：{{ calloutSummary
-        }}<mat-icon iconPositionEnd>close</mat-icon>
-      </button>
+      @if (filterTypeSet.size) {
+        <button
+          class="filter-chip type-chip"
+          mat-button
+          (click)="clearTypeFilter()"
+          [attr.aria-label]="'移除條件：類型 ' + typeSummary"
+        >
+          <mat-icon>category</mat-icon>類型：{{ typeSummary
+          }}<mat-icon iconPositionEnd>close</mat-icon>
+        </button>
+      }
+      @if (filterCalloutSet.size) {
+        <button
+          class="filter-chip callout-chip"
+          mat-button
+          (click)="clearCalloutFilter()"
+          [attr.aria-label]="'移除條件：加班通報 ' + calloutSummary"
+        >
+          <mat-icon>campaign</mat-icon>加班通報：{{ calloutSummary
+          }}<mat-icon iconPositionEnd>close</mat-icon>
+        </button>
+      }
     </div>
   }
   @if (notice(); as n) {
@@ -176,14 +228,27 @@
       <span
         >{{ summaryPeriod }} ·
         {{ filterRequesterSet.size ? requesterSummary : "所有申請人" }}
+        @if (filterTypeSet.size) {
+          <span class="desktop-only">· 類型：{{ typeSummary }}</span
+          >&ngsp;
+        }
         @if (filterCalloutSet.size) {
           <span class="desktop-only">· 加班通報：{{ calloutSummary }}</span>
         }
       </span>
       <span class="summary-end">
+        @if (filterTypeSet.size) {
+          <button
+            class="desktop-only clear-condition"
+            mat-button
+            (click)="clearTypeFilter()"
+          >
+            清除類型
+          </button>
+        }
         @if (filterCalloutSet.size) {
           <button
-            class="desktop-only clear-callout"
+            class="desktop-only clear-condition"
             mat-button
             (click)="clearCalloutFilter()"
           >
@@ -205,7 +270,10 @@
       <div
         class="request-header"
         aria-hidden="true"
-        [hidden]="filterCalloutSet.size > 0 && !source.filteredData.length"
+        [hidden]="
+          (filterTypeSet.size > 0 || filterCalloutSet.size > 0) &&
+          !source.filteredData.length
+        "
       >
         <span>狀態</span><span>申請人</span><span>類型</span
         ><span>日期／時段</span><span class="numeric">時數</span
@@ -272,7 +340,21 @@
           </button>
         </article>
       } @empty {
-        @if (filterCalloutSet.size) {
+        @if (calloutExcludedByType) {
+          <div class="list-state" role="status">
+            <mat-icon aria-hidden="true">filter_alt_off</mat-icon>
+            <h3>類型與加班通報條件互相排除</h3>
+            <p>加班通報只比對加班申請，但所選類型未包含加班。請清除其中一項。</p>
+            <div class="state-actions">
+              <button mat-stroked-button (click)="clearTypeFilter()">
+                清除類型
+              </button>
+              <button mat-stroked-button (click)="clearCalloutFilter()">
+                清除加班通報
+              </button>
+            </div>
+          </div>
+        } @else if (filterCalloutSet.size) {
           <!-- v13：加班通報無結果，說明誰、哪段期間，並提供復原動作 -->
           <div class="list-state" role="status">
             <mat-icon aria-hidden="true">campaign</mat-icon>
@@ -292,12 +374,35 @@
                 </button>
               } @else {
                 @if (logsSearchOption !== "2") {
-                  <button mat-stroked-button (click)="dateRangeChange('2')">
+                  <button mat-stroked-button (click)="showCurrentMonth()">
                     改看本月
                   </button>
                 }
                 <button mat-button (click)="clearCalloutFilter()">
                   清除加班通報
+                </button>
+              }
+            </div>
+          </div>
+        } @else if (filterTypeSet.size) {
+          <div class="list-state" role="status">
+            <mat-icon aria-hidden="true">event_busy</mat-icon>
+            @if (filterRequesterSet.size) {
+              <h3>沒有符合條件的申請</h3>
+            } @else {
+              <h3>{{ summaryPeriod }}沒有{{ typeSummary }}申請</h3>
+            }
+            <p>可改選期間，或清除類型條件。</p>
+            <div class="state-actions">
+              @if (logsSearchOption !== "2") {
+                <button mat-stroked-button (click)="showCurrentMonth()">
+                  改看本月
+                </button>
+              }
+              <button mat-button (click)="clearTypeFilter()">清除類型</button>
+              @if (filterRequesterSet.size) {
+                <button mat-button (click)="clearAllFilters()">
+                  清除所有條件
                 </button>
               }
             </div>

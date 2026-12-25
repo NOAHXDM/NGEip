@@ -18,6 +18,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { combineLatest, map } from 'rxjs';
+import { AttendanceService } from '../../services/attendance.service';
 import { UserService } from '../../services/user.service';
 import { UserNamePipe } from '../../pipes/user-name.pipe';
 import {
@@ -30,6 +31,7 @@ export interface AttendanceFilters {
   start: Date | null;
   end: Date | null;
   requesters: string[];
+  types: number[];
   /** v13：加班通報人 UID；'__unset__' 代表未填通報人。 */
   callouts: string[];
   sort: string;
@@ -90,6 +92,14 @@ export interface AttendanceFilters {
           ><mat-select formControlName="requesters" multiple>
             @for (user of users$ | async; track user.uid) {
               <mat-option [value]="user.name">{{ user.name }}</mat-option>
+            }
+          </mat-select></mat-form-field
+        >
+        <mat-form-field appearance="outline"
+          ><mat-label>類型（未選表示全部）</mat-label
+          ><mat-select formControlName="types" multiple>
+            @for (type of typeList; track type.value) {
+              <mat-option [value]="type.value">{{ type.text }}</mat-option>
             }
           </mat-select></mat-form-field
         >
@@ -154,6 +164,7 @@ export class AttendanceFilterComponent {
   private readonly userService = inject(UserService);
   private readonly userNamePipe = inject(UserNamePipe);
   readonly users$ = this.userService.getUsersWithinExitWindow();
+  readonly typeList = inject(AttendanceService).typeList;
   readonly calloutUnset = CALLOUT_UNSET;
   readonly calloutOptions$ = combineLatest([
     this.users$,
@@ -173,6 +184,7 @@ export class AttendanceFilterComponent {
     start: new FormControl(this.data.start),
     end: new FormControl(this.data.end),
     requesters: new FormControl(this.data.requesters, { nonNullable: true }),
+    types: new FormControl(this.data.types, { nonNullable: true }),
     callouts: new FormControl(this.data.callouts ?? [], { nonNullable: true }),
     sort: new FormControl(this.data.sort, { nonNullable: true }),
   });
