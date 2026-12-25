@@ -15,7 +15,7 @@
 
 <section class="stats-workspace" aria-label="補助統計">
   <!-- 原兩個 Tab 未加管理員限制，沿用 -->
-  <mat-tab-group class="stats-tabs" [mat-stretch-tabs]="false" mat-align-tabs="start" animationDuration="0ms">
+  <mat-tab-group class="stats-tabs" [mat-stretch-tabs]="false" mat-align-tabs="start" animationDuration="0ms" [preserveContent]="true">
     <mat-tab label="我的統計">
       @if (userStats$ | async; as stats) {
         <dl class="summary">
@@ -66,70 +66,74 @@
     </mat-tab>
 
     <mat-tab label="系統統計">
-      @if (systemSubsidyStats$ | async; as stats) {
-        <dl class="summary">
-          <div><dt>核准補助總額</dt><dd>NT$ {{ stats.totalAmount | number: "1.0-0" }}</dd></div>
-          <div><dt>筆數</dt><dd>{{ stats.totalCount | number }} 筆</dd></div>
-          <div><dt>申請人數</dt><dd>{{ stats.totalUsers | number }} 人</dd></div>
-        </dl>
+      <ng-template matTabContent>
+        @if (systemSubsidyStats$ | async; as stats) {
+          <dl class="summary">
+            <div><dt>核准補助總額</dt><dd>NT$ {{ stats.totalAmount | number: "1.0-0" }}</dd></div>
+            <div><dt>筆數</dt><dd>{{ stats.totalCount | number }} 筆</dd></div>
+            <div><dt>申請人數</dt><dd>{{ stats.totalUsers | number }} 人</dd></div>
+          </dl>
 
-        <h2>各類型補助</h2>
-        <table class="stats-table">
-          <thead>
-            <tr>
-              <th>類型</th><th class="numeric">金額 NT$</th><th class="numeric">筆數</th><th class="numeric">人數</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of stats.byType; track row.type) {
-              <tr [class.zero]="!row.count">
-                <th scope="row">{{ row.type | subsidyType }}</th>
-                <td class="numeric" data-label="金額 NT$">{{ row.totalAmount | number: "1.0-0" }}</td>
-                <td class="numeric" data-label="筆數">{{ row.count }}</td>
-                <td class="numeric" data-label="人數">{{ row.userCount }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      } @else {
-        <p class="app-empty" role="status">載入中…</p>
-      }
-
-      <h2>每月餐費</h2>
-      @if (systemMealStats$ | async; as meals) {
-        @if (meals.length) {
+          <h2>各類型補助</h2>
           <table class="stats-table">
             <thead>
               <tr>
-                <th>月份</th><th class="numeric">人數</th><th class="numeric">餐數</th>
-                <th class="numeric">金額 NT$</th><th class="numeric">每人平均</th>
+                <th>類型</th><th class="numeric">金額 NT$</th><th class="numeric">筆數</th><th class="numeric">人數</th>
               </tr>
             </thead>
             <tbody>
-              @for (row of meals; track row.yearMonth) {
-                <tr>
-                  <th scope="row">{{ formatMonth(row.yearMonth) }}</th>
-                  <td class="numeric" data-label="人數">{{ row.userCount }}</td>
-                  <td class="numeric" data-label="餐數">{{ row.totalMealCount }}</td>
+              @for (row of stats.byType; track row.type) {
+                <tr [class.zero]="!row.count">
+                  <th scope="row">{{ row.type | subsidyType }}</th>
                   <td class="numeric" data-label="金額 NT$">{{ row.totalAmount | number: "1.0-0" }}</td>
-                  <td class="numeric" data-label="每人平均">{{ row.averagePerUser | number: "1.0-0" }}</td>
+                  <td class="numeric" data-label="筆數">{{ row.count }}</td>
+                  <td class="numeric" data-label="人數">{{ row.userCount }}</td>
                 </tr>
               }
             </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row">全年</th>
-                <td></td>
-                <td></td>
-                <td class="numeric" data-label="金額 NT$">{{ calculateMealYearTotal(meals) | number: "1.0-0" }}</td>
-                <td class="numeric" data-label="每人平均">{{ calculateMealYearAverage(meals) | number: "1.0-0" }}</td>
-              </tr>
-            </tfoot>
           </table>
         } @else {
-          <p class="empty-note">{{ selectedYear() }} 年沒有餐費紀錄。</p>
+          <p class="app-empty" role="status">載入中…</p>
         }
-      }
+
+        <h2>每月餐費</h2>
+        @if (systemMealStats$ | async; as meals) {
+          @if (meals.length) {
+            <table class="stats-table">
+              <thead>
+                <tr>
+                  <th>月份</th><th class="numeric">人數</th><th class="numeric">餐數</th>
+                  <th class="numeric">金額 NT$</th><th class="numeric">每人平均</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of meals; track row.yearMonth) {
+                  <tr>
+                    <th scope="row">{{ formatMonth(row.yearMonth) }}</th>
+                    <td class="numeric" data-label="人數">{{ row.userCount }}</td>
+                    <td class="numeric" data-label="餐數">{{ row.totalMealCount }}</td>
+                    <td class="numeric" data-label="金額 NT$">{{ row.totalAmount | number: "1.0-0" }}</td>
+                    <td class="numeric" data-label="每人平均">{{ row.averagePerUser | number: "1.0-0" }}</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">全年</th>
+                  <td></td>
+                  <td></td>
+                  <td class="numeric" data-label="金額 NT$">{{ calculateMealYearTotal(meals) | number: "1.0-0" }}</td>
+                  <td class="numeric" data-label="每人平均">{{ calculateMealYearAverage(meals) | number: "1.0-0" }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          } @else {
+            <p class="empty-note">{{ selectedYear() }} 年沒有餐費紀錄。</p>
+          }
+        } @else {
+          <p class="app-empty" role="status">載入中…</p>
+        }
+      </ng-template>
     </mat-tab>
   </mat-tab-group>
 

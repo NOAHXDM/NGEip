@@ -9,7 +9,7 @@ import {
   getDocs,
   doc,
 } from '@angular/fire/firestore';
-import { combineLatest, from, map, Observable, forkJoin, of, switchMap } from 'rxjs';
+import { combineLatest, defer, from, map, Observable, forkJoin, of, switchMap } from 'rxjs';
 import { SubsidyApplication, SubsidyType } from './subsidy.service';
 import { UserMealStats } from './meal-subsidy.service';
 
@@ -386,15 +386,12 @@ export class SubsidyStatsService {
    */
   getSystemMealStatsByYear(year: number): Observable<SystemMealStats[]> {
     const collectRef = collection(this.firestore, 'userMealStats');
-    return from(
-      getDocs(
-        query(
-          collectRef,
-          where('yearMonth', '>=', `${year}-01`),
-          where('yearMonth', '<=', `${year}-12`)
-        )
-      )
-    ).pipe(
+    const yearQuery = query(
+      collectRef,
+      where('yearMonth', '>=', `${year}-01`),
+      where('yearMonth', '<=', `${year}-12`)
+    );
+    return defer(() => getDocs(yearQuery)).pipe(
       map((snapshot) => {
         const allStats = snapshot.docs.map(
           (doc) => doc.data() as UserMealStats
