@@ -176,13 +176,24 @@ describe('CyclePublishConfirmDialogComponent', () => {
     reject(new Error('network'));
     await pending;
     expect(dialog.busy()).toBeFalse();
-    expect(dialog.error()).toContain('發布失敗');
-    expect(dialog.error()).toContain('再按一次');
+    expect(dialog.error()).toContain('若週期尚未關閉，再按一次');
     expect(close).not.toHaveBeenCalled();
     closeAndPublish.and.resolveTo();
     await dialog.publish();
     expect(closeAndPublish).toHaveBeenCalledTimes(2);
     expect(dialog.error()).toBe('');
     expect(close).toHaveBeenCalledOnceWith(true);
+  });
+
+  it('週期已被其他管理者關閉時，不宣稱發布失敗或週期尚未關閉', async () => {
+    const closeAndPublish = jasmine
+      .createSpy('closeAndPublish')
+      .and.rejectWith(new Error("評核週期狀態為 'closed'，無法關閉發布（僅允許 active 或 expired_pending）"));
+    setup({ closeAndPublish }, data);
+    const dialog = TestBed.runInInjectionContext(() => new CyclePublishConfirmDialogComponent());
+    await dialog.publish();
+    expect(dialog.error()).toBe(
+      '無法確認發布是否完成，報告可能已更新。請確認連線與週期狀態，若週期尚未關閉，再按一次「結束並發布」。',
+    );
   });
 });
