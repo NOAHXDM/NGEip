@@ -72,6 +72,14 @@ describe('resizeImage', () => {
     expect(bitmap.height).toBe(40);
   });
 
+  it('未指定尺寸時以頭像顯示所需的 160px 為最長邊', async () => {
+    const out = await resizeImage(await makeImageFile(400, 300));
+
+    const bitmap = await createImageBitmap(out);
+    expect(bitmap.width).toBe(160);
+    expect(bitmap.height).toBe(120);
+  });
+
   it('非圖片檔應拒絕', async () => {
     const file = new File(['hello'], 'a.txt', { type: 'text/plain' });
     await expectAsync(resizeImage(file)).toBeRejectedWithError(/不是圖片/);

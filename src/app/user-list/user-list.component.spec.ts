@@ -73,6 +73,17 @@ describe('UserListComponent 遠距工作推薦關係（v14 整合）', () => {
     expect(cell('舊資料').textContent).toContain('未設定推薦人');
   });
 
+  it('列表頭像延後載入，且 loading 先於 src 設定', async () => {
+    const photoUrl = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+    const { rowOf } = await setup([{ ...baseUsers[0], photoUrl }]);
+    const avatar = rowOf('王小明').querySelector<HTMLImageElement>('img.avatar')!;
+    const attributes = avatar.getAttributeNames();
+
+    expect(avatar.loading).toBe('lazy');
+    expect(avatar.src).toBe(photoUrl);
+    expect(attributes.indexOf('loading')).toBeLessThan(attributes.indexOf('src'));
+  });
+
   it('手機摘要第三行重用同一份遠距資訊', async () => {
     const { rowOf } = await setup();
     expect(rowOf('陳怡君').querySelector('.mobile-remote')?.textContent).toContain('王小明（我）');

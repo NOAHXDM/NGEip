@@ -114,6 +114,15 @@ describe('UserProfileComponent 推薦的同仁（v14 整合）', () => {
       expect(dialog.open.calls.mostRecent().args[1]?.data).toEqual(jasmine.objectContaining({ uid: 'target' }));
     });
 
+    it('同仁頭像延後載入', async () => {
+      const photoUrl = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+      const fixture = await setup(new BehaviorSubject(users.map((user) => ({ ...user, photoUrl }))));
+      const avatars = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLImageElement>('app-remote-endorsed-list img.avatar')];
+
+      expect(avatars.length).toBe(3);
+      expect(avatars.every((avatar) => avatar.loading === 'lazy')).toBeTrue();
+    });
+
     it('唯讀清單不計入已修改欄位', async () => {
       const fixture = await setup(new BehaviorSubject(users));
       expect(fixture.componentInstance.changedProfileFields()).toEqual([]);

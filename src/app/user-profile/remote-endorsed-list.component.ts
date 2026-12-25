@@ -86,7 +86,7 @@ let nextId = 0;
 
     <ng-template #row let-user>
       @if (user.photoUrl) {
-        <img class="avatar" [src]="user.photoUrl" alt="" />
+        <img class="avatar" loading="lazy" [src]="user.photoUrl" alt="" />
       } @else {
         <span class="avatar" aria-hidden="true">{{ (user.name || '').slice(0, 1) || '人' }}</span>
       }
