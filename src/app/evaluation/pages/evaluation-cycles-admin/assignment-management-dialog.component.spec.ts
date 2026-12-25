@@ -101,6 +101,12 @@ describe('AssignmentManagementDialogComponent 隨機快選預覽', () => {
     return Array.from(document.querySelectorAll<HTMLElement>('.mat-mdc-select-panel mat-option'));
   }
 
+  function highlightedOptionTexts(): string[] {
+    return optionElements()
+      .filter((option) => option.classList.contains('mat-mdc-option-active'))
+      .map((option) => option.textContent!.trim());
+  }
+
   function triggerText(select: HTMLElement): string {
     return select.querySelector('.mat-mdc-select-value')!.textContent!.trim();
   }
@@ -150,6 +156,20 @@ describe('AssignmentManagementDialogComponent 隨機快選預覽', () => {
     expect(indexesWith('aria-disabled')).toEqual([0, 1]);
   });
 
+  it('取得焦點後在同一個 frame 內點擊，作用中選項仍有醒目樣式', async () => {
+    await openPreview([makeRow('u0', ['u5'])]);
+    const [select] = selects();
+
+    TestBed.inject(NgZone).run(() => select.focus());
+    await Promise.resolve();
+    TestBed.inject(NgZone).run(() =>
+      select.querySelector<HTMLElement>('.mat-mdc-select-trigger')!.click(),
+    );
+    await settle();
+
+    expect(highlightedOptionTexts()).toEqual(['同仁5 / 工程師']);
+  });
+
   it('沒有取得焦點就被直接點擊時，仍打開全部候選人', async () => {
     await openPreview([makeRow('u0', ['u5']), makeRow('u1', [])]);
 
@@ -159,6 +179,7 @@ describe('AssignmentManagementDialogComponent 隨機快選預覽', () => {
       await settle();
 
       expect(optionElements().length).toBe(CANDIDATE_COUNT);
+      expect(highlightedOptionTexts()).toEqual([select === selects()[0] ? '同仁5 / 工程師' : '同仁0 / 工程師']);
       await closePanel(select);
     }
   });

@@ -12,7 +12,13 @@
  *  { cycleId: string; cycleName: string; deadline: Timestamp }
  */
 
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   FormControl,
@@ -21,6 +27,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatOption } from '@angular/material/core';
 import {
   MAT_DIALOG_DATA,
   MatDialogActions,
@@ -34,7 +41,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatListModule } from '@angular/material/list';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
+import { MatSelect, MatSelectModule } from '@angular/material/select';
 import {
   Firestore,
   Timestamp,
@@ -313,9 +320,11 @@ const ASSIGNMENT_STATUS_LABEL: Record<EvaluationAssignment['status'], string> =
                     >
                       <mat-label>可調整評核者</mat-label>
                       <mat-select
+                        #previewSelect
                         multiple
                         [value]="row.editableEvaluatorUids"
-                        (focus)="focusedPreviewEvaluateeUid.set(row.evaluateeUid)"
+                        (focus)="renderAllCandidatesBeforeOpen(row.evaluateeUid)"
+                        (opened)="highlightInitialOption(previewSelect)"
                         (selectionChange)="
                           updatePreviewEvaluators(row, $event.value)
                         "
@@ -714,6 +723,7 @@ export class AssignmentManagementDialogComponent {
   readonly data: DialogData = inject(MAT_DIALOG_DATA);
 
   private readonly firestore = inject(Firestore);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
   private readonly assignmentService = inject(EvaluationAssignmentService);
 
   // ── 狀態訊號 ──
@@ -903,6 +913,18 @@ export class AssignmentManagementDialogComponent {
       console.error('產生隨機快選失敗：', err);
       this.previewMessage.set('產生隨機快選失敗，請重新整理後再試。');
     }
+  }
+
+  renderAllCandidatesBeforeOpen(evaluateeUid: string): void {
+    this.focusedPreviewEvaluateeUid.set(evaluateeUid);
+    this.changeDetectorRef.detectChanges();
+  }
+
+  highlightInitialOption(select: MatSelect): void {
+    const initialOption = select.empty
+      ? select.options.find((option) => !option.disabled)
+      : (select.selected as MatOption[])[0];
+    initialOption?.setActiveStyles();
   }
 
   /** 更新單一受評者的預覽評核者 */
