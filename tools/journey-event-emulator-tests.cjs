@@ -2,7 +2,7 @@ const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@fir
 const { Timestamp, deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch } = require('firebase/firestore');
 const { deleteObject, getBytes, ref, uploadBytes } = require('firebase/storage');
 
-const projectId = 'demo-user-journey';
+const projectId = process.env.GCLOUD_PROJECT ?? 'demo-user-journey';
 const ownerUid = 'journey-owner';
 const otherUid = 'journey-other';
 const adminUid = 'journey-admin';
@@ -43,6 +43,7 @@ function auditData(auditId, action, actorUid, title = '到職事件', overrides 
 async function main() {
   const env = await initializeTestEnvironment({ projectId });
   try {
+    await Promise.all([env.clearFirestore(), env.clearStorage()]);
     await env.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
       await Promise.all([

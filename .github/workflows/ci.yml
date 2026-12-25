@@ -60,14 +60,8 @@ jobs:
       - name: Test Cloud Functions
         run: npm run functions:test
 
-      - name: Test JSM weekly report transactions and rules
-        run: npm run test:jsm-weekly
-
       - name: Test JSM weekly report deployment IAM configuration
         run: npm run test:jsm-weekly-deployment
-
-      - name: Test monthly duty roster sync, nicknames and rules
-        run: npm run test:duty-roster
 
       - name: Run headless Karma tests
         run: npm test -- --watch=false
@@ -75,23 +69,8 @@ jobs:
       - name: Run production build
         run: npm run build
 
-      - name: Run journey rules tests
-        run: npm run test:journey-rules
-
-      - name: Run journey timeline integration tests
-        run: npm run test:journey-integration
-
       - name: Test attachment audit
         run: npm run test:attachment-audit
 
-      - name: Test attachment rules
-        run: npm run test:attachment-rules
-
-      - name: Test users registration rules
-        run: npm run test:users-rules
-
-      - name: Test attendance rules
-        run: npm run test:attendance-rules
-
-      - name: Test evaluation integration
-        run: npm run test:evaluation-integration
+      - name: Test emulator suites in one session
+        run: npm run test:emulators

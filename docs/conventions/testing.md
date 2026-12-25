@@ -2,7 +2,7 @@
 title: 測試要求
 type: convention
 status: active
-updated: 2026-12-14
+updated: 2026-12-25
 related:
   - karma.conf.js
   - karma.evaluation-integration.conf.cjs
@@ -25,13 +25,17 @@ PR 與 `main` push 會依序執行（見 [`.github/workflows/ci.yml`](../../.git
 1. 文件檢查（`npm run test:docs-check`、`npm run docs:check`）
 2. TypeScript spec typecheck
 3. Cloud Functions build 與單元測試（`npm run functions:test`）
-4. JSM 週報交易與 Rules（`npm run test:jsm-weekly`）、部署 IAM 設定（`npm run test:jsm-weekly-deployment`）
+4. JSM 週報部署 IAM 設定（`npm run test:jsm-weekly-deployment`）
 5. headless Karma（`npm test -- --watch=false`）與 production build
-6. 使用者歷程 Rules 與整合測試（`npm run test:journey-rules`、`npm run test:journey-integration`）
-7. 附件孤兒稽核與附件 Rules（`npm run test:attachment-audit`、`npm run test:attachment-rules`）
-8. 使用者註冊 Rules（`npm run test:users-rules`）、出勤 Rules（`npm run test:attendance-rules`）
-9. 評量考核整合測試（`npm run test:evaluation-integration`）
-10. 每月值班同步、暱稱與 Rules、016 值班 Telegram 通知對帳（假 Telegram＋可控時鐘），以及經 onCall 包裝與 Auth Emulator 驗證登入的 callable 端到端測試（`npm run test:duty-roster`）
+6. 附件孤兒稽核（`npm run test:attachment-audit`）
+7. 所有 Emulator 套件（`npm run test:emulators`），共用一次 Emulator 啟動與一次 Functions 編譯：
+   - 每月值班同步、暱稱與 Rules、016 值班 Telegram 通知對帳（假 Telegram＋可控時鐘），以及經 onCall 包裝與 Auth Emulator 驗證登入的 callable 端到端測試
+   - JSM 週報交易與 Rules
+   - 使用者歷程 Rules 與整合測試、附件 Rules、使用者註冊 Rules、出勤 Rules
+   - 評量考核整合測試
+
+只改到單一範圍時，本機執行對應的單一指令即可（例如 `npm run test:duty-roster`、`npm run test:attendance-rules`）；要跑兩個以上時改用 `npm run test:emulators`。
+新增 Emulator 套件時加入 `package.json` 的 `emulators:node-suites` 或 `emulators:karma-suites`。Storage Rules 會跨服務查詢 Firestore，且只查 Emulator 啟動時的專案，因此 Storage 套件必須使用 `GCLOUD_PROJECT` 作為 project ID。
 
 若本機 Firebase CLI 遇到 Hosting web framework 設定，需使用支援 `FIREBASE_CLI_EXPERIMENTS=webframeworks` 的 Firebase CLI 版本。
 

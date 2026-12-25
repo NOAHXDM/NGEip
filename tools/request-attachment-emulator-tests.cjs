@@ -2,7 +2,7 @@ const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@fir
 const { deleteDoc, doc, getDoc, setDoc, updateDoc, writeBatch } = require('firebase/firestore');
 const { ref, uploadBytes, getBytes, listAll, deleteObject } = require('firebase/storage');
 
-const projectId = 'demo-request-attachments';
+const projectId = process.env.GCLOUD_PROJECT ?? 'demo-request-attachments';
 const ownerUid = 'attachment-owner';
 const otherUid = 'attachment-other';
 const adminUid = 'attachment-admin';
@@ -10,6 +10,7 @@ const adminUid = 'attachment-admin';
 async function main() {
   const env = await initializeTestEnvironment({ projectId });
   try {
+    await Promise.all([env.clearFirestore(), env.clearStorage()]);
     await env.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
       await Promise.all([
