@@ -76,9 +76,6 @@ jobs:
       - name: Test Cloud Functions
         run: npm run functions:test
 
-      - name: Test JSM weekly report deployment IAM configuration
-        run: npm run test:jsm-weekly-deployment
-
       - name: Run headless Karma tests
         run: npm test -- --watch=false
 
@@ -103,7 +100,7 @@ jobs:
           - group: evaluation
             suites: evaluation-integration
           - group: duty
-            suites: duty-roster jsm-weekly
+            suites: duty-roster jsm-weekly jsm-weekly-deployment
           - group: rules
             suites: journey-rules journey-integration attachment-rules users-rules system-config-rules attendance-rules
     env:
