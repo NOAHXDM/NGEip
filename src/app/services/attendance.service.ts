@@ -41,6 +41,7 @@ import {
   previousMonthOf,
   weekOf,
 } from '../utils/date-range';
+import { serverCollectionData } from '../utils/server-snapshots';
 
 export const RELATIVE_RANGE_LISTENER_GRACE_MS = 5 * 60_000;
 
@@ -209,7 +210,7 @@ export class AttendanceService {
     const endTimestamp = this.timezoneService.convertTimestampByClientTimezone(endDateTime);
 
     const collectRef = collection(this.firestore, 'attendanceLogs');
-    return collectionData(
+    return serverCollectionData<AttendanceLog>(
       query(
         collectRef,
         or(
@@ -227,8 +228,7 @@ export class AttendanceService {
           )
         ),
         orderBy('startDateTime', 'desc')
-      ),
-      { idField: 'id' }
+      )
     );
   }
 
