@@ -25,7 +25,7 @@ related:
 
 `npm run verify` 並行執行與 CI 相同的檢查、測試與 production build，逐項列出結果；失敗時顯示該項紀錄的結尾與完整路徑。單項超過 90 秒會終止並視為失敗，避免卡死的程序一直占用終端機。需要 JDK 21 以上。
 
-各 `test:*` Emulator 指令透過 `tools/run-with-emulators.mjs` 取得隨機 port 與獨立暫存目錄，因此可以同時執行，也不會與執行中的 `npm start` 衝突。新增 Emulator 套件時沿用同一個包裝，並加入 `tools/verify.mjs` 的清單與 CI。需要先編譯 Functions 的套件另有 `:prebuilt` 版本，供已編譯過的流程直接呼叫。這兩支工具的測試為 `npm run test:emulator-runner`，同樣在 CI 執行。
+各 `test:*` Emulator 指令透過 `tools/run-with-emulators.mjs` 取得隨機 port 與獨立暫存目錄，因此可以同時執行，也不會與執行中的 `npm start` 衝突。執行失敗時會保留暫存目錄供除錯，超過 24 小時的會在下次執行時自動刪除。無論執行正常結束、中斷或被強制終止，Emulator 與測試程序都會一併結束。新增 Emulator 套件時沿用同一個包裝，並加入 `tools/verify.mjs` 的清單與 CI。需要先編譯 Functions 的套件另有 `:prebuilt` 版本，供已編譯過的流程直接呼叫。這兩支工具的測試為 `npm run test:emulator-runner`，同樣在 CI 執行。
 
 ## CI
 
