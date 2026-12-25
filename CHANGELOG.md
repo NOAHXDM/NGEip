@@ -7,6 +7,12 @@
 
 ## [Unreleased]
 
+### 變更
+
+- `npm run build` 完成後會立即結束程序，不再因殘留的 handle 讓 `npm run deploy` 停在建置（#109）。
+- Emulator 測試在預設 `java` 較舊時自動改用 Homebrew 的 JDK 21，不必先設定 `JAVA_HOME`（#109）。
+- 新增以真實歷史案例量測代理人表現的評測（`evals/`），並依結果補上註解、設計、PR 審查、合併與發版規範（#109）。
+
 ## [4.11.2] - 2026-12-25
 
 ### 變更

@@ -43,8 +43,10 @@ npm test -- --watch=false
 npm run verify
 ```
 
-代理人執行測試時一律加上 `--watch=false`，否則程序會停在監聽模式並持續佔用記憶體；只改到單一範圍時先用 `--include='src/app/<功能>/**/*.spec.ts'`，提交前執行 `npm run verify`，一次並行跑完所有檢查、測試與建置，不要逐項序列執行。
-Emulator 測試需要 JDK 21 以上，執行前確認 `java -version`。
+- 代理人執行測試時一律加上 `--watch=false`，否則程序會停在監聽模式並持續佔用記憶體；只改到單一範圍時先用 `--include='src/app/<功能>/**/*.spec.ts'`，提交前執行 `npm run verify`，一次並行跑完所有檢查、測試與建置，不要逐項序列執行。
+- Emulator 測試直接執行對應的 `npm run test:*`，包裝工具會自動選用 JDK 21，不需要先設定 `JAVA_HOME`。
+- 沒有 `firebase.json`：本機用 `firebase.local.json`，正式環境用 `firebase.prod.json`。
+- 建置、測試與部署在前景執行並設定 `timeout`（`npm run build` 約 10 秒，設 60 秒），不要丟到背景空等，也不要在工作還沒結束時就結束回合。輸出已顯示完成但程序沒有退出時，終止它、繼續後續步驟，並在回報中說明。
 
 ### 部署
 
@@ -52,6 +54,12 @@ Emulator 測試需要 JDK 21 以上，執行前確認 `java -version`。
 npm run deploy
 firebase login
 ```
+
+## 寫程式與設計的準則
+
+- **不寫註解**：不新增任何程式碼註解，包含 JSDoc、測試、HTML、SCSS 與設定檔；鄰近檔案有註解也不沿用。用命名與結構表達意圖，取捨寫在 commit 或 PR。修改處既有的註解若已失效就刪除。
+- **選最簡單的做法**：優先由既有資料推導結果，寧可接受並寫明少見情況的小代價，也不為它新增集合、狀態列舉、鎖、租約、重試佇列或人工核對流程。規格與計畫同樣適用，篇幅只寫到足以實作。
+- **只改被要求的範圍**：不順手重構或加防護；但行為改變時，同步更新相關測試、功能文件、規格與 `CHANGELOG.md` 的 `[Unreleased]`，並移除因此不再使用的程式碼。
 
 ## 實作注意事項
 
@@ -88,3 +96,14 @@ firebase login
 ## Git 工作流程
 
 - 合併 PR 時使用 merge commit，讓分支歷史接回 `main`；除非明確要求，不使用 squash merge。
+- 合併屬於收尾的一部分：確認 PR 已合併後，直接刪除該 PR 的遠端與本機分支，切回 `main` 並拉到最新，不必再詢問。
+- 處理 PR 審查意見（含 bot）時，逐點對照程式碼查證。由這個 PR 造成、查證屬實的錯誤（使用者看到錯誤結果、權限漏洞、前端與 Rules 或規格不一致、測試會互相影響），即使少見，幾行能解決就直接修並補測試。其他一律不改，只在回覆說明：不成立的主張、要求補註解、PR 之前就存在的問題、減少讀取之類的優化，以及需要新增畫面、狀態或分支的改善。改完後執行相關測試，commit 並推送到同一個 PR 分支，再於 PR 留言逐點說明採納與不採納的理由。
+
+### 發版
+
+使用者說的 mirror version 是 minor 版號。未指定版號時，只有修正用 patch，有新功能用 minor。
+
+1. 在最新的 `main` 上，以 `git log --first-parent <上一個 tag>..HEAD` 列出所有 PR；CHANGELOG 新版段落須涵蓋每一個，包含 CI、測試與工具類，並逐一附上 `#編號`。
+2. 更新 `package.json` 與 `package-lock.json`（`npm version <版號> --no-git-tag-version`）、`README.md` 的目前版本，以及受影響的文件。
+3. 執行 `npm run verify`，commit 後推送 `main`，再建立並推送 `v<版號>` tag。
+4. 使用者要求部署時，在 tag 推送後執行一次 `npm run deploy`。

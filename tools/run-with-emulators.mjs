@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -9,6 +9,20 @@ const HOST = '127.0.0.1';
 const RULES_FILES = ['firestore.rules', 'storage.rules'];
 const CONFIG_DIR_PREFIX = 'ngeip-emulators-';
 const CONFIG_DIR_RETENTION_MS = 24 * 60 * 60 * 1000;
+const MINIMUM_JDK = 21;
+const HOMEBREW_JDK_HOMES = ['/opt/homebrew', '/usr/local'].map((prefix) => `${prefix}/opt/openjdk@${MINIMUM_JDK}`);
+
+function installedJdkMajor(java) {
+  const { stderr } = spawnSync(java, ['-version'], { encoding: 'utf8' });
+  return Number(stderr?.match(/version "(\d+)/)?.[1] ?? 0);
+}
+
+export function withSupportedJdk(env, jdkMajor = installedJdkMajor) {
+  if (jdkMajor('java') >= MINIMUM_JDK) return env;
+  const home = HOMEBREW_JDK_HOMES.find((candidate) => jdkMajor(`${candidate}/bin/java`) >= MINIMUM_JDK);
+  if (!home) throw new Error(`Emulator 需要 JDK ${MINIMUM_JDK} 以上，請執行 brew install openjdk@${MINIMUM_JDK} 或將 java 指向支援的版本`);
+  return { ...env, JAVA_HOME: home, PATH: `${home}/bin:${env.PATH}` };
+}
 
 export function emulatorConfig(ports) {
   const at = (port) => ({ host: HOST, port });
@@ -62,6 +76,7 @@ export function killLeftoversWhenThisProcessExits(groupId, commandMarker) {
 
 async function main([project, only, command]) {
   if (!command) throw new Error('用法：node tools/run-with-emulators.mjs <project> <emulators> <command>');
+  const env = withSupportedJdk(process.env);
   const root = process.cwd();
   removeExpiredConfigDirs(tmpdir());
   const configDir = mkdtempSync(path.join(tmpdir(), CONFIG_DIR_PREFIX));
@@ -73,7 +88,7 @@ async function main([project, only, command]) {
     writeFileSync(configPath, JSON.stringify(emulatorConfig(ports)));
     const child = spawn('firebase', ['emulators:exec', '--config', configPath, '--project', project, '--only', only, `cd "$EMULATOR_COMMAND_CWD" && ${command}`], {
       cwd: configDir,
-      env: { ...process.env, TMPDIR: configDir, EMULATOR_COMMAND_CWD: root },
+      env: { ...env, TMPDIR: configDir, EMULATOR_COMMAND_CWD: root },
       stdio: 'inherit',
       detached: true,
     });
