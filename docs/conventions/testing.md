@@ -31,7 +31,7 @@ related:
 PR 與 `main` push 會同時執行以下 job（見 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)），每個 job 上限 10 分鐘：
 
 - `test`（不需要 Emulator）：
-  1. Functions lockfile 檢查、文件檢查（`npm run test:docs-check`、`npm run docs:check`）
+  1. Functions lockfile 檢查、`re2js` stub 檢查（`npm run test:re2js-stub`）、文件檢查（`npm run test:docs-check`、`npm run docs:check`）
   2. TypeScript spec typecheck
   3. Cloud Functions build 與單元測試（`npm run functions:test`）
   4. headless Karma（`npm test -- --watch=false`）與 production build
