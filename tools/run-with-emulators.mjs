@@ -51,7 +51,7 @@ export function removeExpiredConfigDirs(parentDir, now = Date.now()) {
 }
 
 export function killLeftoversWhenThisProcessExits(groupId, commandMarker) {
-  const script = 'cat; kill -KILL -- "-$1"; pkill -KILL -f -- "$2"';
+  const script = 'cat; kill -s KILL -- "-$1"; pkill -KILL -f -- "$2"';
   const watcher = spawn('/bin/sh', ['-c', script, 'sh', String(groupId), commandMarker], {
     detached: true,
     stdio: ['pipe', 'ignore', 'ignore'],

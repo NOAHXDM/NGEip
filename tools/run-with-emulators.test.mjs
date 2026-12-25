@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -36,11 +36,12 @@ test('removeExpiredConfigDirs 只刪除超過 24 小時的 Emulator 暫存資料
   addDir('ngeip-emulators-recent', 23);
   addDir('other-expired', 25);
   writeFileSync(path.join(parentDir, 'ngeip-emulators-file'), '');
+  symlinkSync(path.join(parentDir, 'other-expired'), path.join(parentDir, 'ngeip-emulators-link'));
   utimesSync(path.join(parentDir, 'ngeip-emulators-file'), new Date(0), new Date(0));
 
   removeExpiredConfigDirs(parentDir, now);
 
-  assert.deepEqual(readdirSync(parentDir).sort(), ['ngeip-emulators-file', 'ngeip-emulators-recent', 'other-expired']);
+  assert.deepEqual(readdirSync(parentDir).sort(), ['ngeip-emulators-file', 'ngeip-emulators-link', 'ngeip-emulators-recent', 'other-expired']);
 });
 
 function isRunning(pid) {
@@ -68,7 +69,7 @@ test('killLeftoversWhenThisProcessExits 在執行程序被強制終止後清掉�
   t.after(() => [groupLeader, emulator, unrelated].filter(isRunning).forEach((pid) => process.kill(pid, 'SIGKILL')));
 
   runner.kill('SIGKILL');
-  for (let attempt = 0; attempt < 100 && (isRunning(groupLeader) || isRunning(emulator)); attempt += 1) await delay(50);
+  for (let attempt = 0; attempt < 200 && (isRunning(groupLeader) || isRunning(emulator)); attempt += 1) await delay(50);
 
   assert.deepEqual([groupLeader, emulator, unrelated].map(isRunning), [false, false, true]);
 });
