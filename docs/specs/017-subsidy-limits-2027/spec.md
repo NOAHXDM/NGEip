@@ -2,8 +2,8 @@
 title: "2027 年補助上限調整規格"
 type: spec
 id: "017"
-status: active
-updated: 2026-12-21
+status: shipped
+updated: 2026-12-25
 related:
   - src/app/services/subsidy-limit.service.ts
 supersedes: []
@@ -12,7 +12,7 @@ supersedes: []
 # 2027 年補助上限調整規格
 
 **建立日期**：2026-12-10  
-**狀態**：已實作，尚未部署；預計 2026-12-31 部署。  
+**狀態**：已部署（2026-12-25，v4.11.0）；新額度自 2027-01-01 起自動生效。  
 **來源**：公司 2027 年補助政策調整，於需求討論中由使用者確認。
 
 ## 背景
