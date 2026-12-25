@@ -9,7 +9,15 @@ import {
   docData,
 } from '@angular/fire/firestore';
 import { format, eachMonthOfInterval, parse, startOfDay, subMonths } from 'date-fns';
-import { combineLatest, concatMap, from, map, Observable, of } from 'rxjs';
+import {
+  combineLatest,
+  concatMap,
+  distinctUntilChanged,
+  from,
+  map,
+  Observable,
+  of,
+} from 'rxjs';
 
 import {
   AttendanceLog,
@@ -29,6 +37,7 @@ export class AttendanceStatsService {
   readonly systemConfigService = inject(SystemConfigService);
   private readonly injector = inject(EnvironmentInjector);
   private readonly clock = inject(ClockService);
+  readonly _fn = { doc, docData };
 
   constructor(
     private attendanceService: AttendanceService,
@@ -37,12 +46,13 @@ export class AttendanceStatsService {
 
   getAttendanceStatsMonthly(yearMonth: string) {
     return runInInjectionContext(this.injector, () =>
-      docData(doc(this.firestore, 'attendanceStats', yearMonth), {
+      this._fn.docData(this._fn.doc(this.firestore, 'attendanceStats', yearMonth), {
         idField: 'id',
       }).pipe(
         map((data) =>
           data ? new AttendanceStatsModel(data as AttendanceStats) : null
-        )
+        ),
+        distinctUntilChanged((previous, current) => !previous && !current)
       )
     );
   }
@@ -153,24 +163,29 @@ interface Attendance {
 }
 
 class AttendanceLogResolver {
+  private readonly approvedLogsByUser = new Map<string, AttendanceLog[]>();
+
   constructor(
-    protected logs: AttendanceLog[],
+    logs: AttendanceLog[],
     protected overtimePriorityReplacedByLeave: number[]
-  ) {}
+  ) {
+    for (const log of logs) {
+      if (log.status != 'approved') continue;
+      const userLogs = this.approvedLogsByUser.get(log.userId);
+      if (userLogs) userLogs.push(log);
+      else this.approvedLogsByUser.set(log.userId, [log]);
+    }
+  }
 
   getAttendanceHoursByType(uid: string, type: AttendanceType) {
-    return this.logs
-      .filter((attendance) => attendance.userId == uid)
-      .filter((attendance) => attendance.status == 'approved')
+    return this.approvedLogsOf(uid)
       .filter((attendance) => attendance.type == type)
       .map((attendance) => attendance.hours)
       .reduce((acc, curr) => acc + curr, 0);
   }
 
   getOverTimeHoursReplaced(uid: string) {
-    return this.logs
-      .filter((attendance) => attendance.userId == uid)
-      .filter((attendance) => attendance.status == 'approved')
+    return this.approvedLogsOf(uid)
       .filter((attendance) => attendance.type == AttendanceType.Overtime)
       .filter((attendance) =>
         this.overtimePriorityReplacedByLeave.includes(
@@ -179,6 +194,10 @@ class AttendanceLogResolver {
       )
       .map((attendance) => attendance.hours)
       .reduce((acc, curr) => acc + curr, 0);
+  }
+
+  private approvedLogsOf(uid: string) {
+    return this.approvedLogsByUser.get(uid) ?? [];
   }
 
   getOffsetHours(uid: string, type: AttendanceType) {
