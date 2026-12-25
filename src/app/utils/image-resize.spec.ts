@@ -72,6 +72,14 @@ describe('resizeImage', () => {
     expect(bitmap.height).toBe(40);
   });
 
+  it('未指定尺寸時最長邊為 256px，16:9 短邊仍有 72px@2x 所需的 144px', async () => {
+    const out = await resizeImage(await makeImageFile(1600, 900));
+
+    const bitmap = await createImageBitmap(out);
+    expect(bitmap.width).toBe(256);
+    expect(bitmap.height).toBe(144);
+  });
+
   it('非圖片檔應拒絕', async () => {
     const file = new File(['hello'], 'a.txt', { type: 'text/plain' });
     await expectAsync(resizeImage(file)).toBeRejectedWithError(/不是圖片/);
