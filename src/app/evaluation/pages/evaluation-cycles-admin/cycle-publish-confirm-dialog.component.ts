@@ -125,7 +125,7 @@ export class CyclePublishConfirmDialogComponent {
       this.dialogRef.close(true);
     } catch (err) {
       console.error('結束並發布失敗：', err);
-      this.error.set('發布失敗，週期仍維持原狀態。請確認連線後重試。');
+      this.error.set('發布失敗，週期尚未關閉，但部分報告可能已更新。請確認連線後再按一次「結束並發布」。');
     } finally {
       this.busy.set(false);
     }

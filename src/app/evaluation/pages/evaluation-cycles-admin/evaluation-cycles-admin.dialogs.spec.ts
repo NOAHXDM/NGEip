@@ -162,7 +162,7 @@ describe('CyclePublishConfirmDialogComponent', () => {
     expect(close).toHaveBeenCalledWith(true);
   });
 
-  it('失敗時保留 Dialog 並顯示原因；發布中不可取消', async () => {
+  it('失敗時保留 Dialog 並顯示原因，可直接再按一次；發布中不可取消', async () => {
     let reject!: (e: Error) => void;
     const closeAndPublish = jasmine
       .createSpy('closeAndPublish')
@@ -177,6 +177,12 @@ describe('CyclePublishConfirmDialogComponent', () => {
     await pending;
     expect(dialog.busy()).toBeFalse();
     expect(dialog.error()).toContain('發布失敗');
+    expect(dialog.error()).toContain('再按一次');
     expect(close).not.toHaveBeenCalled();
+    closeAndPublish.and.resolveTo();
+    await dialog.publish();
+    expect(closeAndPublish).toHaveBeenCalledTimes(2);
+    expect(dialog.error()).toBe('');
+    expect(close).toHaveBeenCalledOnceWith(true);
   });
 });
