@@ -17,6 +17,7 @@ const independentTasks = [
   'test:evaluation-integration',
   'build',
   'test:journey-integration',
+  'test:meal-integration',
   'test -- --watch=false',
   'test:attachment-rules',
   'test:journey-rules',

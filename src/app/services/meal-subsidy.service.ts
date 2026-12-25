@@ -14,7 +14,15 @@ import {
   FieldValue,
 } from '@angular/fire/firestore';
 import { format } from 'date-fns';
-import { from, Observable, of, switchMap } from 'rxjs';
+import { from, Observable } from 'rxjs';
+
+import { replaceMealDetails } from './meal-stats';
+
+export class MealDateConflictError extends Error {
+  constructor(readonly dateId: string) {
+    super(`${dateId} 已有餐費紀錄`);
+  }
+}
 
 @Injectable({
   providedIn: 'root',
@@ -62,84 +70,64 @@ export class MealSubsidyService {
    */
   saveDailyMeal(
     dateId: string,
-    mealRecord: Omit<DailyMealRecord, 'id' | 'createdAt' | 'updatedAt'>
+    mealRecord: Omit<DailyMealRecord, 'id' | 'createdAt' | 'updatedAt'>,
+    previousDateId?: string
   ): Observable<void> {
-    const data: Omit<DailyMealRecord, 'id'> = {
-      ...mealRecord,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    };
-
-    const docRef = doc(this.firestore, 'mealSubsidies', dateId);
+    const dateIds = [...new Set([dateId, previousDateId ?? dateId])];
+    const recordRef = (id: string) => doc(this.firestore, 'mealSubsidies', id);
+    const newStatsId = (userId: string) => `${userId}_${dateId.slice(0, 7)}`;
 
     return from(
       runTransaction(this.firestore, async (transaction) => {
-        const dateObj = (mealRecord.date as Timestamp).toDate();
-        const yearMonth = format(dateObj, 'yyyy-MM');
+        const snapshots = await Promise.all(dateIds.map((id) => transaction.get(recordRef(id))));
+        if (dateId !== previousDateId && snapshots[0].exists()) {
+          throw new MealDateConflictError(dateId);
+        }
+        const previous = snapshots
+          .find((snapshot) => snapshot.exists())
+          ?.data() as DailyMealRecord | undefined;
 
-        // 步驟 1：先執行所有讀取操作
+        const affectedStats = new Map<string, { userId: string; yearMonth: string }>();
+        const addAffected = (meals: MealEntry[], yearMonth: string) =>
+          meals.forEach(({ userId }) =>
+            affectedStats.set(`${userId}_${yearMonth}`, { userId, yearMonth })
+          );
+        addAffected(previous?.meals ?? [], (previousDateId ?? dateId).slice(0, 7));
+        addAffected(mealRecord.meals, dateId.slice(0, 7));
+
         const statsReads = await Promise.all(
-          mealRecord.meals.map(async (meal) => {
-            const statsId = `${meal.userId}_${yearMonth}`;
-            const statsRef = doc(this.firestore, 'userMealStats', statsId);
-            const statsDoc = await transaction.get(statsRef);
-            return { meal, statsRef, statsDoc };
+          [...affectedStats].map(async ([statsId, owner]) => {
+            const ref = doc(this.firestore, 'userMealStats', statsId);
+            return { statsId, owner, ref, snapshot: await transaction.get(ref) };
           })
         );
 
-        // 步驟 2：執行所有寫入操作
-        // 2.1 儲存每日餐點記錄
-        transaction.set(docRef, data);
+        if (previousDateId && previousDateId !== dateId) {
+          transaction.delete(recordRef(previousDateId));
+        }
+        transaction.set(recordRef(dateId), {
+          ...mealRecord,
+          createdAt: previous?.createdAt ?? serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
 
-        // 2.2 更新每位用餐者的月度統計
-        for (const { meal, statsRef, statsDoc } of statsReads) {
-          if (statsDoc.exists()) {
-            // 更新現有統計
-            const currentData = statsDoc.data() as UserMealStats;
-            const existingDetailIndex = currentData.details.findIndex(
-              (d) => d.date === dateId
-            );
-
-            let newDetails = [...currentData.details];
-            let newTotalAmount = currentData.totalAmount;
-            let newMealCount = currentData.mealCount;
-
-            if (existingDetailIndex >= 0) {
-              // 更新現有日期的金額
-              const oldAmount = newDetails[existingDetailIndex].amount;
-              newDetails[existingDetailIndex] = {
-                date: dateId,
-                amount: meal.amount,
-              };
-              newTotalAmount = newTotalAmount - oldAmount + meal.amount;
-            } else {
-              // 新增新日期的記錄
-              newDetails.push({ date: dateId, amount: meal.amount });
-              newTotalAmount += meal.amount;
-              newMealCount += 1;
-            }
-
-            transaction.update(statsRef, {
-              totalAmount: newTotalAmount,
-              mealCount: newMealCount,
-              details: newDetails,
-              updatedAt: serverTimestamp(),
-            });
+        for (const { statsId, owner, ref, snapshot } of statsReads) {
+          const added = mealRecord.meals
+            .filter(({ userId }) => newStatsId(userId) === statsId)
+            .map(({ amount }) => ({ date: dateId, amount }));
+          const totals = replaceMealDetails(
+            snapshot.data() as UserMealStats | undefined,
+            dateIds,
+            added
+          );
+          if (totals.mealCount > 0) {
+            transaction.set(ref, { ...owner, ...totals, updatedAt: serverTimestamp() });
           } else {
-            // 建立新統計記錄
-            const newStats: Omit<UserMealStats, 'id'> = {
-              userId: meal.userId,
-              yearMonth,
-              totalAmount: meal.amount,
-              mealCount: 1,
-              details: [{ date: dateId, amount: meal.amount }],
-              updatedAt: serverTimestamp(),
-            };
-            transaction.set(statsRef, newStats);
+            transaction.delete(ref);
           }
         }
       })
-    ).pipe(switchMap(() => of(void 0)));
+    );
   }
 
   /**

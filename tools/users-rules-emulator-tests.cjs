@@ -1,7 +1,7 @@
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
-const { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch } = require('firebase/firestore');
+const { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, writeBatch } = require('firebase/firestore');
 
 // users 註冊與角色的 Security Rules 驗證：
 // - 只有系統第一位註冊者可成為管理員（同 batch 建立 systemConfig/adminBootstrap）
@@ -82,10 +82,8 @@ async function main() {
       const mixedDb = env.authenticatedContext('mixed', { email: 'mixed.case@example.com' }).firestore();
       await assertSucceeds(setDoc(doc(mixedDb, 'users', 'mixed'), registration('Mixed.Case@Example.COM', 'user', { name: '同'.repeat(50) })));
     }
-    // 8. 一般註冊 → 允許；codelab 的最小欄位寫法也允許。
+    // 8. 一般註冊 → 允許。
     await assertSucceeds(setDoc(doc(secondDb, 'users', 'second'), registration('second@example.com')));
-    const codelabDb = contextFor(env, 'codelab');
-    await assertSucceeds(setDoc(doc(codelabDb, 'users', 'codelab'), { email: 'codelab@example.com', role: 'user' }));
 
     // 9. bootstrap 不可修改或刪除（含管理員）；已有 users 文件者不可另建。
     await assertFails(updateDoc(doc(firstDb, ...bootstrapPath), { adminUid: 'second' }));
@@ -99,10 +97,15 @@ async function main() {
     // 10. 本人不可改自己的 role／email；可改一般欄位（jobTitle 不由 Rules 限制，前端僅管理員可編輯）。
     await assertFails(updateDoc(doc(secondDb, 'users', 'second'), { role: 'admin' }));
     await assertFails(updateDoc(doc(secondDb, 'users', 'second'), { email: 'x@example.com' }));
+    await assertFails(updateDoc(doc(secondDb, 'users', 'second'), { remainingLeaveHours: 999 }));
     await assertSucceeds(updateDoc(doc(secondDb, 'users', 'second'), { jobTitle: 'Infrastructure' }));
     await assertSucceeds(updateDoc(doc(secondDb, 'users', 'second'), { name: '改名', telegramUsername: 'second' }));
     // 11. 一般使用者不可改別人。
     await assertFails(updateDoc(doc(secondDb, 'users', 'first'), { name: '竄改' }));
+
+    const forgedHistory = { actionBy: 'second', attendanceId: 'none', hours: 8 };
+    await assertFails(setDoc(doc(secondDb, 'users', 'second', 'leaveTransactionHistory', 'forged'), forgedHistory));
+    await assertFails(setDoc(doc(anonymousDb, 'users', 'second', 'leaveTransactionHistory', 'forged'), forgedHistory));
 
     // 12. 管理員可指派他人為管理員、改他人與自己的 jobTitle。
     await assertSucceeds(updateDoc(doc(firstDb, 'users', 'second'), { jobTitle: 'Backend Developer' }));
@@ -111,9 +114,15 @@ async function main() {
     // 被指派後的管理員可改自己的 jobTitle。
     await assertSucceeds(updateDoc(doc(secondDb, 'users', 'second'), { jobTitle: 'Database Administrator' }));
 
-    // 13. users 讀取維持既有行為；子集合建立維持既有行為。
-    await assertSucceeds(getDoc(doc(anonymousDb, 'users', 'first')));
-    await assertSucceeds(setDoc(doc(firstDb, 'users', 'second', 'leaveTransactionHistory', 'h1'), { hours: 8 }));
+    // 13. users 與特休異動紀錄僅登入者可讀；管理員可調整餘額並建立紀錄。
+    const newcomerBeforeProfileDb = contextFor(env, 'no-profile');
+    await assertFails(getDoc(doc(anonymousDb, 'users', 'first')));
+    await assertFails(getDocs(collection(anonymousDb, 'users')));
+    await assertSucceeds(getDocs(collection(newcomerBeforeProfileDb, 'users')));
+    await assertSucceeds(updateDoc(doc(firstDb, 'users', 'second'), { remainingLeaveHours: 8 }));
+    await assertSucceeds(setDoc(doc(firstDb, 'users', 'second', 'leaveTransactionHistory', 'h1'), { actionBy: 'first', hours: 8 }));
+    await assertFails(getDoc(doc(anonymousDb, 'users', 'second', 'leaveTransactionHistory', 'h1')));
+    await assertSucceeds(getDoc(doc(newcomerBeforeProfileDb, 'users', 'second', 'leaveTransactionHistory', 'h1')));
 
     // ── 情境 B：既有系統（已有管理員，部署前以 seed 工具建立 bootstrap） ──
     await env.clearFirestore();

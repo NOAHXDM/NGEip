@@ -2,7 +2,7 @@
 title: 補助
 type: feature
 status: shipped
-updated: 2026-12-21
+updated: 2026-12-25
 related:
   - src/app/subsidy/
 ---
@@ -23,6 +23,16 @@ related:
 - 終身累計制（水桶模型）：每滿一年（到職週年日）增加額度，可用餘額超過上限的部分拋棄。
 - 2027-01-01 起每年增加 7,500、餘額上限 15,000（之前為 6,000／12,000），並從到職日起全部依新規則重算。
 - 額度政策依生效日自動切換，定義於 `SUBSIDY_LIMIT_POLICIES`（`src/app/services/subsidy-limit.service.ts`）。
+
+## 補助申請建立
+
+- 補助申請只能以 `pending` 建立（管理員亦同），由 Firestore Rules 驗證；可代其他同仁申請。
+
+## 餐費紀錄與統計
+
+- 每日一筆紀錄（`mealSubsidies/{yyyy-MM-dd}`），僅管理員可寫；新增或改日期時若該日已有紀錄則拒絕，須改為編輯該日紀錄。
+- 儲存紀錄與個人月統計（`userMealStats/{uid}_{yyyy-MM}`）在同一交易完成：先扣回該紀錄原有餐點，再加入新餐點；改日期時刪除原紀錄。
+- 餐數以餐點筆數計算，同一人同一天可有多筆，0 元餐點也計入；當月沒有餐點時刪除該月統計。
 
 ## 筆電補助分期追蹤
 

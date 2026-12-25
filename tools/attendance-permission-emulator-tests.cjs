@@ -1,5 +1,5 @@
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
-const { collection, doc, setDoc, updateDoc, writeBatch } = require('firebase/firestore');
+const { collection, doc, getDoc, setDoc, updateDoc, writeBatch } = require('firebase/firestore');
 
 // GitHub issue #34：任一已登入者可變更 attendance status；附件更新仍維持 owner/admin 邊界。
 // GitHub issue #38：內容欄位另開放給代理人代改，但代理人不得改派代理人或動附件。
@@ -106,6 +106,69 @@ async function main() {
       lastAttendanceLeaveAdjustmentId: 'annual',
       lastAttendanceLeaveAdjustmentBy: otherUid,
     }));
+
+    // 特休狀態與餘額必須一起變動，Admin 亦同。
+    const seedLeave = (balance, logs) => env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), 'users', ownerUid), { remainingLeaveHours: balance });
+      for (const [id, { status, hours }] of Object.entries(logs)) {
+        await setDoc(doc(ctx.firestore(), 'attendanceLogs', id), {
+          userId: ownerUid, status, hours, type: 4, reason: 'annual', attachments: [],
+        });
+      }
+    });
+    const changeLeave = (context, uid, changes, balance, history) => {
+      const db = context.firestore();
+      const batch = writeBatch(db);
+      for (const [id, status] of Object.entries(changes)) batch.update(doc(db, 'attendanceLogs', id), { status });
+      batch.update(doc(db, 'users', ownerUid), {
+        remainingLeaveHours: balance,
+        lastAttendanceLeaveAdjustmentId: Object.keys(changes)[0],
+        lastAttendanceLeaveAdjustmentBy: uid,
+      });
+      if (history) batch.set(doc(collection(db, 'users', ownerUid, 'leaveTransactionHistory')), history);
+      return batch.commit();
+    };
+    const everyRole = [[owner, ownerUid], [other, otherUid], [admin, adminUid]];
+    for (const [context, uid] of everyRole) {
+      await seedLeave(16, {
+        waiting: { status: 'pending', hours: 8 }, second: { status: 'pending', hours: 8 },
+        rejected: { status: 'rejected', hours: 8 }, negative: { status: 'pending', hours: -8 },
+      });
+      const log = (id) => doc(context.firestore(), 'attendanceLogs', id);
+      await assertFails(updateDoc(log('waiting'), { status: 'approved' }));
+      await assertFails(updateDoc(log('rejected'), { status: 'approved' }));
+      await assertFails(changeLeave(context, uid, { rejected: 'approved' }, 8));
+      await assertFails(changeLeave(context, uid, { waiting: 'approved', second: 'approved' }, 8));
+      await assertFails(changeLeave(context, uid, { negative: 'approved' }, 24));
+      await assertFails(changeLeave(context, uid, { waiting: 'approved' }, 12));
+      await assertSucceeds(changeLeave(context, uid, { waiting: 'approved' }, 8, {
+        actionBy: uid, attendanceId: 'waiting', hours: -8,
+      }));
+      await assertFails(updateDoc(log('waiting'), { status: 'pending' }));
+      await assertFails(updateDoc(log('waiting'), { status: 'rejected' }));
+      await assertSucceeds(changeLeave(context, uid, { waiting: 'pending' }, 16, {
+        actionBy: uid, attendanceId: 'waiting', hours: 8,
+      }));
+      await assertSucceeds(updateDoc(log('waiting'), { status: 'rejected' }));
+      await assertSucceeds(updateDoc(log('waiting'), { status: 'pending' }));
+      await assertFails(setDoc(doc(context.firestore(), 'attendanceLogs', `new-approved-${uid}`), {
+        userId: uid, status: 'approved', type: 4, hours: 8, attachments: [],
+      }));
+    }
+    await assertFails(changeLeave(other, otherUid, { waiting: 'approved' }, 8, {
+      actionBy: otherUid, attendanceId: 'waiting', hours: -4,
+    }));
+    await assertFails(changeLeave(other, otherUid, { waiting: 'approved' }, 8, {
+      actionBy: adminUid, attendanceId: 'waiting', hours: -8,
+    }));
+
+    // attendanceStats：登入者可讀，僅 Admin 可寫。
+    const statsOf = (context) => doc(context.firestore(), 'attendanceStats', '2026-12');
+    await assertFails(setDoc(statsOf(anonymous), { stats: [] }));
+    await assertFails(setDoc(statsOf(owner), { stats: [] }));
+    await assertSucceeds(setDoc(statsOf(admin), { stats: [] }));
+    await assertSucceeds(getDoc(statsOf(owner)));
+    await assertFails(getDoc(statsOf(anonymous)));
 
     // GitHub issue #38：代理人可在 pending 期間代改申請內容，
     // 但不得改派代理人（避免把編輯權轉發給第三方）、不得動附件、不得改 userId/status。

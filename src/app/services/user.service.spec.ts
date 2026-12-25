@@ -55,6 +55,93 @@ describe('UserService（callable 儲存）', () => {
     service._fn.updateDoc = jasmine.createSpy('updateDoc').and.throwError('不應直接寫 users') as any;
   });
 
+  describe('createUser', () => {
+    const authUser = { uid: 'new-user', email: 'new@example.com' };
+    let steps: string[];
+    let transactionSet: jasmine.Spy;
+    let deleteUserSpy: jasmine.Spy;
+
+    function setup(existingUsers: Partial<User>[], maxUsers = 10) {
+      steps = [];
+      transactionSet = jasmine.createSpy('set');
+      deleteUserSpy = jasmine.createSpy('deleteUser').and.resolveTo();
+      Object.assign(service._fn, {
+        collection: () => 'users',
+        doc: (_: unknown, ...path: string[]) => path.join('/'),
+        createUserWithEmailAndPassword: async () => {
+          steps.push('auth');
+          return { user: authUser };
+        },
+        getDocs: async () => {
+          steps.push('read-users');
+          return { docs: existingUsers.map((user) => ({ data: () => user })) };
+        },
+        runTransaction: (_: unknown, update: (transaction: unknown) => Promise<void>) =>
+          update({ get: async () => ({ data: () => ({ maxUsers }) }), set: transactionSet }),
+        deleteUser: deleteUserSpy,
+      });
+    }
+
+    const register = () => firstValueFrom(service.createUser(' New@Example.com ', 'secret', ' 新同仁 '));
+
+    it('先建立登入帳號再讀取 users，之後的註冊者為一般使用者', async () => {
+      setup([{ email: 'first@example.com' }]);
+      await register();
+
+      expect(steps).toEqual(['auth', 'read-users']);
+      expect(transactionSet).toHaveBeenCalledOnceWith(
+        'users/new-user',
+        jasmine.objectContaining({ email: 'new@example.com', name: '新同仁', role: 'user', remainingLeaveHours: 0 })
+      );
+      expect(deleteUserSpy).not.toHaveBeenCalled();
+    });
+
+    it('第一位註冊者成為管理員並建立 adminBootstrap', async () => {
+      setup([]);
+      await register();
+
+      expect(transactionSet).toHaveBeenCalledWith('users/new-user', jasmine.objectContaining({ role: 'admin' }));
+      expect(transactionSet).toHaveBeenCalledWith(
+        'systemConfig/adminBootstrap',
+        jasmine.objectContaining({ adminUid: 'new-user' })
+      );
+    });
+
+    it('離職者不占用授權人數', async () => {
+      setup([{ email: 'left@example.com', exitDate: ts(1) as unknown as User['exitDate'] }], 1);
+      await register();
+
+      expect(transactionSet).toHaveBeenCalled();
+    });
+
+    it('電子郵件重複或人數已滿時拒絕並刪除剛建立的登入帳號', async () => {
+      setup([{ email: 'new@example.com' }]);
+      await expectAsync(register()).toBeRejectedWithError('電子郵件已存在');
+      expect(deleteUserSpy).toHaveBeenCalledOnceWith(authUser);
+
+      setup([{ email: 'first@example.com' }], 1);
+      await expectAsync(register()).toBeRejectedWithError(/最大使用者數量/);
+      expect(deleteUserSpy).toHaveBeenCalledOnceWith(authUser);
+      expect(transactionSet).not.toHaveBeenCalled();
+    });
+
+    it('清除登入帳號失敗時仍回報原本的錯誤', async () => {
+      setup([{ email: 'new@example.com' }]);
+      deleteUserSpy.and.rejectWith(new Error('network'));
+
+      await expectAsync(register()).toBeRejectedWithError('電子郵件已存在');
+    });
+
+    it('登入帳號建立失敗時不讀取也不刪除', async () => {
+      setup([]);
+      service._fn.createUserWithEmailAndPassword = async () => { throw new Error('auth/email-already-in-use'); };
+
+      await expectAsync(register()).toBeRejectedWithError('auth/email-already-in-use');
+      expect(steps).toEqual([]);
+      expect(deleteUserSpy).not.toHaveBeenCalled();
+    });
+  });
+
   it('基本資料：經 updateUserProfile，Telegram 去 @、暱稱 trim、生日轉毫秒，不直接寫 Firestore', async () => {
     const user = {
       uid: MOCK_UID,
