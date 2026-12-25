@@ -1,9 +1,5 @@
 import { MAT_DIALOG_DEFAULT_OPTIONS } from '@angular/material/dialog';
-import {
-  APP_INITIALIZER,
-  ApplicationConfig,
-  provideZoneChangeDetection,
-} from '@angular/core';
+import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 
@@ -33,7 +29,6 @@ import {
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { environment } from '../environments/environment';
 import firebaseConfig from '../firebase-config.json';
-import { SystemConfigService } from './services/system-config.service';
 import {
   LEAVE_POLICY_CONFIG,
   TAIWAN_POLICY,
@@ -94,14 +89,6 @@ export const appConfig: ApplicationConfig = {
       }
     }),
     provideAnimationsAsync(),
-    {
-      provide: APP_INITIALIZER,
-      deps: [SystemConfigService],
-      useFactory: (systemConfigService: SystemConfigService) => {
-        return () => systemConfigService.createLicenseIfNotExists();
-      },
-      multi: true,
-    },
     { provide: LEAVE_POLICY_CONFIG, useValue: TAIWAN_POLICY },
     provideHttpClient(),
   ],

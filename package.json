@@ -42,7 +42,7 @@
     "test:evaluation-integration": "node tools/run-with-emulators.mjs demo-evaluation-angular firestore \"npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox --include='src/app/evaluation/testing/*.spec.ts' --karma-config=karma.evaluation-integration.conf.cjs\"",
     "test:functions-lock": "node --test tools/functions-lockfile.test.mjs",
     "test:re2js-stub": "node --test tools/re2js-stub.test.mjs",
-    "test:emulator-runner": "node --test tools/run-with-emulators.test.mjs tools/verify.test.mjs",
+    "test:emulator-runner": "node --test tools/run-with-emulators.test.mjs tools/verify.test.mjs tools/hosting-headers.test.mjs",
     "verify": "node tools/verify.mjs"
   },
   "overrides": {

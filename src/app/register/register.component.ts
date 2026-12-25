@@ -60,6 +60,7 @@ export class RegisterComponent {
     private _snackBar: MatSnackBar,
     private _router: Router,
   ) {
+    this.systemConfigService.createLicenseIfNotExists().subscribe();
     this.systemConfigService.license$.pipe(takeUntilDestroyed()).subscribe({
       next: (license) => {
         this.license = license;

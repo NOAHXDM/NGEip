@@ -3,7 +3,6 @@ import {
   FieldValue,
   Firestore,
   Timestamp,
-  deleteField,
   doc,
   docData,
   runTransaction,
@@ -32,11 +31,6 @@ export class SystemConfigService {
       runTransaction(this.firestore, async (transaction) => {
         const systemConfigDoc = await transaction.get(systemConfigRef);
         if (systemConfigDoc.exists()) {
-          if ('currentUsers' in systemConfigDoc.data()) {
-            transaction.update(systemConfigRef, {
-              currentUsers: deleteField(),
-            });
-          }
           return;
         }
 
