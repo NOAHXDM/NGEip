@@ -31,6 +31,7 @@ const baseSettings = {
       { type: 'text-summary' },
     ],
   },
+  browsers: ['ChromeHeadlessNoSandbox'],
   reporters: ['progress', 'kjhtml'],
   browserDisconnectTimeout: 10000,
   browserDisconnectTolerance: 1,
