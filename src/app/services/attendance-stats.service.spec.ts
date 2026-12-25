@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Firestore, Timestamp } from '@angular/fire/firestore';
-import { firstValueFrom, of, Subject } from 'rxjs';
+import { firstValueFrom, Observable, of, Subject, throwError } from 'rxjs';
 
 import { AttendanceStatsService } from './attendance-stats.service';
 import { AttendanceLog, AttendanceService, AttendanceType } from './attendance.service';
@@ -74,7 +74,11 @@ describe('AttendanceStatsService 過去月份', () => {
   const { SickLeave, PersonalLeave, Overtime } = AttendanceType;
   const typeList = [SickLeave, PersonalLeave, Overtime].map((value) => ({ value }));
 
-  function createService({ userIds = [] as string[], logs = [] as Partial<AttendanceLog>[] } = {}) {
+  function createService({
+    userIds = [] as string[],
+    logs = [] as Partial<AttendanceLog>[],
+    serverLogs$ = of([]) as Observable<Partial<AttendanceLog>[]>,
+  } = {}) {
     TestBed.configureTestingModule({
       providers: [
         provideManualClock(new Date(2026, 11, 20, 9)),
@@ -90,7 +94,7 @@ describe('AttendanceStatsService 過去月份', () => {
             filterUsersWithinExitWindow: UserService.prototype.filterUsersWithinExitWindow,
           },
         },
-        { provide: AttendanceService, useValue: { typeList, search: () => of(logs) } },
+        { provide: AttendanceService, useValue: { typeList, search: () => of(logs), searchFromServer: () => serverLogs$ } },
       ],
     });
     return TestBed.inject(AttendanceStatsService);
@@ -148,6 +152,34 @@ describe('AttendanceStatsService 過去月份', () => {
       { userId: 'more-overtime', SickLeave: 0, _PersonalLeave: 2, PersonalLeave: 0, _Overtime: 6, Overtime: 4 },
       { userId: 'no-logs', SickLeave: 0, PersonalLeave: 0, Overtime: 0 },
     ]);
+  });
+
+  describe('結算', () => {
+    const sickLeave = { userId: 'a', type: SickLeave, hours: 8, status: 'approved' as const };
+
+    function settle(serverLogs$: Observable<Partial<AttendanceLog>[]>) {
+      const service = createService({ userIds: ['a'], logs: [sickLeave], serverLogs$ });
+      service._fn.doc = jasmine.createSpy('doc').and.returnValue({});
+      const setDoc = jasmine.createSpy('setDoc').and.resolveTo();
+      service._fn.setDoc = setDoc;
+      return { setDoc, settled: firstValueFrom(service.updateAttendanceStatsMonthly('2026-11')) };
+    }
+
+    it('只以伺服器回傳的紀錄計算並寫入一次', async () => {
+      const { setDoc, settled } = settle(of([sickLeave, sickLeave]));
+      await settled;
+
+      expect(setDoc).toHaveBeenCalledTimes(1);
+      const { stats } = setDoc.calls.mostRecent().args[1];
+      expect(stats[0].attendances[0]).toEqual({ type: SickLeave, hours: 16, offset: 0 });
+    });
+
+    it('讀取伺服器失敗時回報錯誤且不寫入', async () => {
+      const { setDoc, settled } = settle(throwError(() => new Error('unavailable')));
+
+      await expectAsync(settled).toBeRejectedWithError('unavailable');
+      expect(setDoc).not.toHaveBeenCalled();
+    });
   });
 
   it('每筆紀錄的讀取次數不隨人數增加', async () => {

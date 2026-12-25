@@ -9,6 +9,8 @@ import {
   collection,
   collectionData,
   doc,
+  getDocsFromServer,
+  limit,
   or,
   orderBy,
   query,
@@ -44,6 +46,8 @@ import {
 import { serverCollectionData } from '../utils/server-snapshots';
 
 export const RELATIVE_RANGE_LISTENER_GRACE_MS = 5 * 60_000;
+
+const LIMIT_TO_AVOID_SHARING_LISTENER_CACHE = 10_000;
 
 @Injectable({
   providedIn: 'root',
@@ -206,29 +210,41 @@ export class AttendanceService {
   }
 
   search(startDateTime: Date, endDateTime: Date) {
+    return serverCollectionData<AttendanceLog>(this.overlappingLogs(startDateTime, endDateTime));
+  }
+
+  searchFromServer(startDateTime: Date, endDateTime: Date) {
+    const unsharedQuery = query(
+      this.overlappingLogs(startDateTime, endDateTime),
+      limit(LIMIT_TO_AVOID_SHARING_LISTENER_CACHE),
+    );
+    return from(getDocsFromServer(unsharedQuery)).pipe(
+      map((snapshot) => snapshot.docs.map((log) => log.data())),
+    );
+  }
+
+  private overlappingLogs(startDateTime: Date, endDateTime: Date) {
     const startTimestamp = this.timezoneService.convertTimestampByClientTimezone(startDateTime);
     const endTimestamp = this.timezoneService.convertTimestampByClientTimezone(endDateTime);
 
     const collectRef = collection(this.firestore, 'attendanceLogs');
-    return serverCollectionData<AttendanceLog>(
-      query(
-        collectRef,
-        or(
-          and(
-            where('startDateTime', '>=', startTimestamp),
-            where('startDateTime', '<', endTimestamp)
-          ),
-          and(
-            where('endDateTime', '>=', startTimestamp),
-            where('endDateTime', '<', endTimestamp)
-          ),
-          and(
-            where('startDateTime', '<=', startTimestamp),
-            where('endDateTime', '>=', endTimestamp)
-          )
+    return query(
+      collectRef,
+      or(
+        and(
+          where('startDateTime', '>=', startTimestamp),
+          where('startDateTime', '<', endTimestamp)
         ),
-        orderBy('startDateTime', 'desc')
-      )
+        and(
+          where('endDateTime', '>=', startTimestamp),
+          where('endDateTime', '<', endTimestamp)
+        ),
+        and(
+          where('startDateTime', '<=', startTimestamp),
+          where('endDateTime', '>=', endTimestamp)
+        )
+      ),
+      orderBy('startDateTime', 'desc')
     );
   }
 

@@ -37,7 +37,7 @@ export class AttendanceStatsService {
   readonly systemConfigService = inject(SystemConfigService);
   private readonly injector = inject(EnvironmentInjector);
   private readonly clock = inject(ClockService);
-  readonly _fn = { doc, docData };
+  readonly _fn = { doc, docData, setDoc };
 
   constructor(
     private attendanceService: AttendanceService,
@@ -67,16 +67,24 @@ export class AttendanceStatsService {
   }
 
   getAttendanceStatsTemporaryForMonth(yearMonth: string) {
-    return this.calculateSettledMonth(yearMonth).pipe(
+    const { start, endExclusive } = this.rangeOfMonth(yearMonth);
+    return this.calculateMonthly(
+      this.attendanceService.search(start, endExclusive),
+      of(endExclusive),
+    ).pipe(
       map((data) => new AttendanceStatsModel(data))
     );
   }
 
   updateAttendanceStatsMonthly(yearMonth: string) {
-    return this.calculateSettledMonth(yearMonth).pipe(
+    const { start, endExclusive } = this.rangeOfMonth(yearMonth);
+    return this.calculateMonthly(
+      this.attendanceService.searchFromServer(start, endExclusive),
+      of(endExclusive),
+    ).pipe(
       concatMap((data) => {
-        const statDocRef = doc(this.firestore, 'attendanceStats', yearMonth);
-        return from(setDoc(statDocRef, data));
+        const statDocRef = this._fn.doc(this.firestore, 'attendanceStats', yearMonth);
+        return from(this._fn.setDoc(statDocRef, data));
       })
     );
   }
@@ -90,14 +98,8 @@ export class AttendanceStatsService {
     }).map((date) => format(date, 'yyyy-MM'));
   }
 
-  private calculateSettledMonth(yearMonth: string) {
-    const { start, endExclusive } = monthOf(
-      parse(yearMonth, 'yyyy-MM', new Date()),
-    );
-    return this.calculateMonthly(
-      this.attendanceService.search(start, endExclusive),
-      of(endExclusive),
-    );
+  private rangeOfMonth(yearMonth: string) {
+    return monthOf(parse(yearMonth, 'yyyy-MM', new Date()));
   }
 
   private calculateMonthly(

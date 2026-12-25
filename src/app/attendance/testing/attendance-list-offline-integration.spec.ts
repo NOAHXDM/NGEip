@@ -202,19 +202,6 @@ describeWithEmulator('申請紀錄查詢的離線狀態（Firestore Emulator）'
     await waitForScreen('共 2 筆');
   });
 
-  it('斷線時結算月統計會等伺服器資料，不寫入時數為 0 的結果', async () => {
-    await seedLogs({ previousMonth: { ...previousMonth, status: 'approved' } });
-    configure();
-    await disableNetwork(firestore);
-    const settled = firstValueFrom(TestBed.inject(AttendanceStatsService).updateAttendanceStatsMonthly('2026-11'));
-    await new Promise((resolve) => setTimeout(resolve, 300));
-
-    await enableNetwork(firestore);
-    await settled;
-
-    expect(await settledLeaveHours('2026-11', 'u2')).toBe(1);
-  });
-
   it('本月清單已載入跨月申請時，結算上個月仍計入全部申請', async () => {
     const approved = (userId: string, start: Date, end: Date, hours: number) => ({
       ...request(userId, start), endDateTime: Timestamp.fromDate(end), hours, status: 'approved',
