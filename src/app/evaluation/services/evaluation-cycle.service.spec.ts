@@ -565,7 +565,11 @@ describe('EvaluationCycleService', () => {
         anomalousFormIds: new Map([[formId, anomalyFlags]]),
       });
 
-      getDocsSpy.and.returnValue(Promise.resolve({ docs: [] } as any));
+      getDocsSpy.and.returnValues(
+        Promise.resolve({ docs: [{ id: formId, data: () => makeMockForm('evaluator-anomaly', EVALUATEE_UID_1) }] } as any),
+        Promise.resolve({ docs: [] } as any),
+        Promise.resolve({ docs: [] } as any),
+      );
 
       await service.closeAndPublish(MOCK_CYCLE_ID);
 
@@ -608,6 +612,38 @@ describe('EvaluationCycleService', () => {
       );
       expect(overdueCall).toBeDefined();
     });
+
+    for (const { snapshotCount, batchSizes } of [
+      { snapshotCount: 488, batchSizes: [489] },
+      { snapshotCount: 489, batchSizes: [490] },
+      { snapshotCount: 490, batchSizes: [490, 1] },
+      { snapshotCount: 980, batchSizes: [490, 490, 1] },
+    ]) {
+      it(`${snapshotCount} 份快照分成 ${batchSizes.join('＋')} 筆，且最後一筆才關閉週期`, async () => {
+        const batches: Record<string, unknown>[][] = [];
+        writeBatchSpy.and.callFake(() => {
+          const updates: Record<string, unknown>[] = [];
+          batches.push(updates);
+          return {
+            update: (_: unknown, data: Record<string, unknown>) => updates.push(data),
+            commit: () => Promise.resolve(),
+          };
+        });
+        const snapshots = Array.from({ length: snapshotCount }, (_, index) =>
+          makeMockSnapshotDoc(`user-${index}`, `snapshot-${index}`));
+        getDocsSpy.and.returnValues(
+          Promise.resolve({ docs: [] } as any),
+          Promise.resolve({ docs: [] } as any),
+          Promise.resolve({ docs: snapshots } as any),
+        );
+
+        await service.closeAndPublish(MOCK_CYCLE_ID);
+
+        expect(batches.map((updates) => updates.length)).toEqual(batchSizes);
+        const statuses = batches.flat().map((data) => data['status']);
+        expect(statuses.indexOf('closed')).toBe(snapshotCount);
+      });
+    }
 
     it('無考評表時（空週期）應仍能成功完成，不拋出錯誤', async () => {
       getDocsSpy.and.returnValue(Promise.resolve({ docs: [] } as any));

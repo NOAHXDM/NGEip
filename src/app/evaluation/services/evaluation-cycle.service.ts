@@ -59,6 +59,9 @@ const CLOSEABLE_STATUSES: EvaluationCycle['status'][] = ['active', 'expired_pend
 /** Firestore batch 寫入上限（500 筆操作） */
 const BATCH_SIZE_LIMIT = 490;
 
+const hasAnomalyFlag = (flags?: EvaluationForm['anomalyFlags']) =>
+  !!flags && (flags.reciprocalHighScore || flags.outlierEvaluator);
+
 @Injectable({ providedIn: 'root' })
 export class EvaluationCycleService {
   private readonly firestore = inject(Firestore);
@@ -278,15 +281,6 @@ export class EvaluationCycleService {
       opCount++;
     };
 
-    // 5a. 更新週期狀態 → closed
-    addOp((b) => {
-      b.update(cycleRef, {
-        status: 'closed',
-        closedAt: this._fn.serverTimestamp(),
-      });
-    });
-
-    // 5b. 更新每位受評者的 userAttributeSnapshot → final
     for (const existingSnap of snapshotsSnap.docs) {
       const snapData = existingSnap.data();
       const userId = snapData['userId'] as string;
@@ -322,23 +316,29 @@ export class EvaluationCycleService {
       }
     }
 
-    // 5c. 更新有異常標記的考評表
-    for (const [formId, flags] of computedResults.anomalousFormIds) {
-      if (flags.reciprocalHighScore || flags.outlierEvaluator) {
-        const formRef = this._fn.doc(this.firestore, FORMS_COLLECTION, formId);
+    for (const form of forms) {
+      const flags = computedResults.anomalousFormIds.get(form.id);
+      if (flags && (hasAnomalyFlag(flags) || hasAnomalyFlag(form.anomalyFlags))) {
+        const formRef = this._fn.doc(this.firestore, FORMS_COLLECTION, form.id);
         addOp((b) => {
           b.update(formRef, { anomalyFlags: flags });
         });
       }
     }
 
-    // 5d. 逾期未提交的指派標記為 overdue
     for (const assignment of pendingAssignments) {
       const assignmentRef = this._fn.doc(this.firestore, ASSIGNMENTS_COLLECTION, assignment.id);
       addOp((b) => {
         b.update(assignmentRef, { status: 'overdue' });
       });
     }
+
+    addOp((b) => {
+      b.update(cycleRef, {
+        status: 'closed',
+        closedAt: this._fn.serverTimestamp(),
+      });
+    });
 
     // ── Step 6：提交所有 batches ──────────────────────────────────────────────
     for (const batch of batches) {
