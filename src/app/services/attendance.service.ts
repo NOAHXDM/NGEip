@@ -223,7 +223,7 @@ export class AttendanceService {
           ),
           and(
             where('startDateTime', '<=', startTimestamp),
-            where('endDateTime', '>', endTimestamp)
+            where('endDateTime', '>=', endTimestamp)
           )
         ),
         orderBy('startDateTime', 'desc')

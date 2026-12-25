@@ -35,7 +35,7 @@
     "test:subsidy-rules": "node tools/run-with-emulators.mjs demo-subsidy-rules firestore \"node tools/subsidy-rules-emulator-tests.cjs\"",
     "test:attendance-rules": "node tools/run-with-emulators.mjs demo-attendance-permission firestore \"node tools/attendance-permission-emulator-tests.cjs\"",
     "test:journey-rules": "node tools/run-with-emulators.mjs demo-user-journey firestore,storage \"node tools/journey-event-emulator-tests.cjs\"",
-    "test:meal-integration": "node tools/run-with-emulators.mjs demo-meal-subsidy firestore \"npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox --include='src/app/subsidy/testing/*.spec.ts' --karma-config=karma.meal-integration.conf.cjs\"",
+    "test:meal-integration": "node tools/run-with-emulators.mjs demo-meal-subsidy firestore \"npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox --include='src/app/subsidy/testing/*.spec.ts' --include='src/app/attendance/testing/*.spec.ts' --karma-config=karma.meal-integration.conf.cjs\"",
     "test:journey-integration": "node tools/run-with-emulators.mjs demo-user-journey-angular firestore \"npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox --include='src/app/journey-timeline/testing/us1-integration.spec.ts' --karma-config=karma.journey-integration.conf.cjs\"",
     "audit:request-attachments": "node tools/request-attachment-orphan-audit.js",
     "audit:request-attachments:local": "node tools/request-attachment-orphan-audit.js --fixture src/app/attachments/testing/orphan-audit-fixture.json",
