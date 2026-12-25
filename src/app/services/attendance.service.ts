@@ -9,6 +9,7 @@ import {
   collection,
   collectionData,
   doc,
+  getDocsFromServer,
   or,
   orderBy,
   query,
@@ -205,30 +206,37 @@ export class AttendanceService {
   }
 
   search(startDateTime: Date, endDateTime: Date) {
+    return collectionData(this.overlappingLogs(startDateTime, endDateTime), { idField: 'id' });
+  }
+
+  searchFromServer(startDateTime: Date, endDateTime: Date) {
+    return from(getDocsFromServer(this.overlappingLogs(startDateTime, endDateTime))).pipe(
+      map((snapshot) => snapshot.docs.map((log) => log.data())),
+    );
+  }
+
+  private overlappingLogs(startDateTime: Date, endDateTime: Date) {
     const startTimestamp = this.timezoneService.convertTimestampByClientTimezone(startDateTime);
     const endTimestamp = this.timezoneService.convertTimestampByClientTimezone(endDateTime);
 
     const collectRef = collection(this.firestore, 'attendanceLogs');
-    return collectionData(
-      query(
-        collectRef,
-        or(
-          and(
-            where('startDateTime', '>=', startTimestamp),
-            where('startDateTime', '<', endTimestamp)
-          ),
-          and(
-            where('endDateTime', '>=', startTimestamp),
-            where('endDateTime', '<', endTimestamp)
-          ),
-          and(
-            where('startDateTime', '<=', startTimestamp),
-            where('endDateTime', '>=', endTimestamp)
-          )
+    return query(
+      collectRef,
+      or(
+        and(
+          where('startDateTime', '>=', startTimestamp),
+          where('startDateTime', '<', endTimestamp)
         ),
-        orderBy('startDateTime', 'desc')
+        and(
+          where('endDateTime', '>=', startTimestamp),
+          where('endDateTime', '<', endTimestamp)
+        ),
+        and(
+          where('startDateTime', '<=', startTimestamp),
+          where('endDateTime', '>=', endTimestamp)
+        )
       ),
-      { idField: 'id' }
+      orderBy('startDateTime', 'desc')
     );
   }
 
