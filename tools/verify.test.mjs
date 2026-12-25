@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
-import { allTasks, runAll, runTask } from './verify.mjs';
+import { allTasks, concurrencyFor, runAll, runTask } from './verify.mjs';
 
 const logDir = mkdtempSync(path.join(tmpdir(), 'ngeip-verify-test-'));
 after(() => rmSync(logDir, { recursive: true, force: true }));
@@ -37,6 +37,14 @@ test('package.json 的測試指令都納入 verify', () => {
     .filter((name) => name.startsWith('test:') && !name.endsWith(':prebuilt') && name !== 'test:debug');
   const covered = new Set(allTasks.map((task) => task.name));
   assert.deepEqual(expected.filter((name) => !covered.has(name)), []);
+});
+
+test('concurrencyFor 同時受核心數、記憶體與上限限制', () => {
+  const GiB = 1024 ** 3;
+  assert.equal(concurrencyFor(12, 36 * GiB), 6);
+  assert.equal(concurrencyFor(12, 16 * GiB), 3);
+  assert.equal(concurrencyFor(4, 64 * GiB), 2);
+  assert.equal(concurrencyFor(1, 2 * GiB), 1);
 });
 
 test('runAll 執行全部工作且不超過並行上限', async () => {

@@ -1,12 +1,14 @@
 import { spawn } from 'node:child_process';
 import { createWriteStream, mkdtempSync, readFileSync } from 'node:fs';
-import { availableParallelism, tmpdir } from 'node:os';
+import { availableParallelism, tmpdir, totalmem } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const TASK_TIMEOUT_MS = 90_000;
 const FAILURE_LOG_LINES = 60;
 const MAX_CONCURRENCY = 6;
+const CORES_PER_TASK = 2;
+const MEMORY_PER_TASK_BYTES = 5 * 1024 ** 3;
 
 const functionsBuild = { name: 'functions:build', command: 'npm run functions:build' };
 
@@ -82,6 +84,11 @@ export function runTask({ name, command }, logDir, timeoutMs = TASK_TIMEOUT_MS) 
   });
 }
 
+export function concurrencyFor(cores, memoryBytes) {
+  const affordable = Math.floor(Math.min(cores / CORES_PER_TASK, memoryBytes / MEMORY_PER_TASK_BYTES));
+  return Math.min(MAX_CONCURRENCY, Math.max(1, affordable));
+}
+
 export async function runAll(tasks, limit, run) {
   const queue = [...tasks];
   const results = [];
@@ -110,10 +117,11 @@ async function main() {
   };
   const build = await run(functionsBuild);
   const tasks = [...(build.passed ? tasksUsingFunctionsBuild : []), ...independentTasks, typecheck];
-  const concurrency = Math.min(MAX_CONCURRENCY, Math.max(1, Math.floor(availableParallelism() / 2)));
+  const concurrency = concurrencyFor(availableParallelism(), totalmem());
   const results = [build, ...await runAll(tasks, concurrency, run)];
   const failed = results.filter((result) => !result.passed);
   console.log(`\n${results.length - failed.length}/${results.length} 通過，${((Date.now() - startedAt) / 1000).toFixed(1)}s，紀錄：${logDir}`);
+  if (!build.passed) console.log(`因 functions:build 失敗而略過：${tasksUsingFunctionsBuild.map((task) => task.name).join('、')}`);
   if (failed.length) console.log(`未通過：${failed.map((result) => result.name).join('、')}`);
   return failed.length ? 1 : 0;
 }
