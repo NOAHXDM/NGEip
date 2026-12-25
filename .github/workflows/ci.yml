@@ -41,8 +41,68 @@ jobs:
     needs: find-tested-tree
     if: ${{ !cancelled() && needs.find-tested-tree.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check Cloud Functions lockfile
+        run: npm run test:functions-lock && npm run functions:lock:check
+
+      - name: Check documentation
+        run: npm run test:docs-check && npm run docs:check
+
+      - name: Typecheck spec build
+        run: npx tsc -p tsconfig.spec.json --noEmit
+
+      - name: Build Cloud Functions
+        run: npm run functions:build
+
+      - name: Test Cloud Functions
+        run: npm run functions:test
+
+      - name: Test JSM weekly report deployment IAM configuration
+        run: npm run test:jsm-weekly-deployment
+
+      - name: Run headless Karma tests
+        run: npm test -- --watch=false
+
+      - name: Run production build
+        run: npm run build
+
+      - name: Test attachment audit
+        run: npm run test:attachment-audit
+
+  emulator-test:
+    name: emulator-test (${{ matrix.group }})
+    needs: find-tested-tree
+    if: ${{ !cancelled() && needs.find-tested-tree.outputs.tested != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: evaluation
+            suites: evaluation-integration
+          - group: duty
+            suites: duty-roster jsm-weekly
+          - group: rules
+            suites: journey-rules journey-integration attachment-rules users-rules system-config-rules attendance-rules
     env:
       FIREBASE_CLI_EXPERIMENTS: webframeworks
       FIREBASE_TOOLS_VERSION: 14.27.0
@@ -74,59 +134,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Check Cloud Functions lockfile
-        run: npm run test:functions-lock && npm run functions:lock:check
-
-      - name: Check documentation
-        run: npm run test:docs-check && npm run docs:check
-
       - name: Install Firebase CLI
         run: npm install -g firebase-tools@${FIREBASE_TOOLS_VERSION}
 
-      - name: Typecheck spec build
-        run: npx tsc -p tsconfig.spec.json --noEmit
-
-      - name: Build Cloud Functions
-        run: npm run functions:build
-
-      - name: Test Cloud Functions
-        run: npm run functions:test
-
-      - name: Test JSM weekly report transactions and rules
-        run: npm run test:jsm-weekly
-
-      - name: Test JSM weekly report deployment IAM configuration
-        run: npm run test:jsm-weekly-deployment
-
-      - name: Test monthly duty roster sync, nicknames and rules
-        run: npm run test:duty-roster
-
-      - name: Run headless Karma tests
-        run: npm test -- --watch=false
-
-      - name: Run production build
-        run: npm run build
-
-      - name: Run journey rules tests
-        run: npm run test:journey-rules
-
-      - name: Run journey timeline integration tests
-        run: npm run test:journey-integration
-
-      - name: Test attachment audit
-        run: npm run test:attachment-audit
-
-      - name: Test attachment rules
-        run: npm run test:attachment-rules
-
-      - name: Test users registration rules
-        run: npm run test:users-rules
-
-      - name: Test system config rules
-        run: npm run test:system-config-rules
-
-      - name: Test attendance rules
-        run: npm run test:attendance-rules
-
-      - name: Test evaluation integration
-        run: npm run test:evaluation-integration
+      - name: Run emulator suites
+        run: |
+          failed=()
+          for suite in ${{ matrix.suites }}; do
+            echo "::group::$suite"
+            npm run "test:$suite" || failed+=("$suite")
+            echo "::endgroup::"
+          done
+          for suite in "${failed[@]}"; do echo "::error::test:$suite 失敗"; done
+          [ ${#failed[@]} -eq 0 ]

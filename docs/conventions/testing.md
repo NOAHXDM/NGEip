@@ -20,18 +20,21 @@ related:
 
 ## CI
 
-PR 與 `main` push 會依序執行（見 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)）：
+PR 與 `main` push 會同時執行以下 job（見 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)），每個 job 上限 10 分鐘：
 
-1. 文件檢查（`npm run test:docs-check`、`npm run docs:check`）
-2. TypeScript spec typecheck
-3. Cloud Functions build 與單元測試（`npm run functions:test`）
-4. JSM 週報交易與 Rules（`npm run test:jsm-weekly`）、部署 IAM 設定（`npm run test:jsm-weekly-deployment`）
-5. headless Karma（`npm test -- --watch=false`）與 production build
-6. 使用者歷程 Rules 與整合測試（`npm run test:journey-rules`、`npm run test:journey-integration`）
-7. 附件孤兒稽核與附件 Rules（`npm run test:attachment-audit`、`npm run test:attachment-rules`）
-8. 使用者註冊 Rules（`npm run test:users-rules`）、系統設定與考核週期 Rules（`npm run test:system-config-rules`）、出勤 Rules（`npm run test:attendance-rules`）
-9. 評量考核整合測試（`npm run test:evaluation-integration`）
-10. 每月值班同步、暱稱與 Rules、016 值班 Telegram 通知對帳（假 Telegram＋可控時鐘），以及經 onCall 包裝與 Auth Emulator 驗證登入的 callable 端到端測試（`npm run test:duty-roster`）
+- `test`（不需要 Emulator）：
+  1. Functions lockfile 檢查、文件檢查（`npm run test:docs-check`、`npm run docs:check`）
+  2. TypeScript spec typecheck
+  3. Cloud Functions build 與單元測試（`npm run functions:test`）、JSM 週報部署 IAM 設定（`npm run test:jsm-weekly-deployment`）
+  4. headless Karma（`npm test -- --watch=false`）與 production build
+  5. 附件孤兒稽核（`npm run test:attachment-audit`）
+- `emulator-test (evaluation)`：評量考核整合測試（`npm run test:evaluation-integration`）
+- `emulator-test (duty)`：
+  - 每月值班同步、暱稱與 Rules、016 值班 Telegram 通知對帳（假 Telegram＋可控時鐘），以及經 onCall 包裝與 Auth Emulator 驗證登入的 callable 端到端測試（`npm run test:duty-roster`）
+  - JSM 週報交易與 Rules（`npm run test:jsm-weekly`）
+- `emulator-test (rules)`：使用者歷程 Rules 與整合測試（`npm run test:journey-rules`、`npm run test:journey-integration`）、附件 Rules（`npm run test:attachment-rules`）、使用者註冊 Rules（`npm run test:users-rules`）、系統設定與考核週期 Rules（`npm run test:system-config-rules`）、出勤 Rules（`npm run test:attendance-rules`）
+
+同組套件其中一套失敗時，其餘仍會跑完，並在 job 摘要標出失敗的套件。新增 Emulator 套件時加入其中一組的 `suites`。
 
 同一 PR 有新 commit 時會取消舊的執行。`main` 的 merge commit 若與 PR head 的 git tree 完全相同，且該 head 的 PR CI 已通過，就不重跑（PR CI 測的是 head 與當時 `main` 的合併結果，若之後 `main` 又前進，兩者理論上可能不同，此殘餘風險可接受）；直接 push、內容不同或查詢失敗時一律照常執行。
 
