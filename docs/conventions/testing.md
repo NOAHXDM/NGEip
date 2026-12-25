@@ -29,7 +29,7 @@ PR 與 `main` push 會依序執行（見 [`.github/workflows/ci.yml`](../../.git
 5. headless Karma（`npm test -- --watch=false`）與 production build
 6. 使用者歷程 Rules 與整合測試（`npm run test:journey-rules`、`npm run test:journey-integration`）
 7. 附件孤兒稽核與附件 Rules（`npm run test:attachment-audit`、`npm run test:attachment-rules`）
-8. 使用者註冊 Rules（`npm run test:users-rules`）、出勤 Rules（`npm run test:attendance-rules`）
+8. 使用者註冊 Rules（`npm run test:users-rules`）、系統設定與考核週期 Rules（`npm run test:system-config-rules`）、出勤 Rules（`npm run test:attendance-rules`）
 9. 評量考核整合測試（`npm run test:evaluation-integration`）
 10. 每月值班同步、暱稱與 Rules、016 值班 Telegram 通知對帳（假 Telegram＋可控時鐘），以及經 onCall 包裝與 Auth Emulator 驗證登入的 callable 端到端測試（`npm run test:duty-roster`）
 
