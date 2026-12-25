@@ -16,7 +16,7 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 | --- | --- |
 | [AGENTS.md](../AGENTS.md) | 代理人唯一規範：技術原則、Firebase 使用方式、測試要求、Git 工作流程 |
 | [文件撰寫規範](conventions/documentation.md) | 文件存放位置、命名、frontmatter、維護流程 |
-| [架構約束](conventions/architecture.md) | 使用者資料、資料儲存、安全規則、Cloud Functions、前端套件的細部約束 |
+| [架構約束](conventions/architecture.md) | 使用者資料、資料儲存、安全規則、Cloud Functions、前端套件與圖示字型的細部約束 |
 | [測試要求](conventions/testing.md) | 單元／整合測試門檻、CI 範圍、Emulator 整合測試注意事項 |
 | [README.md](../README.md) | 專案介紹、快速開始、常用指令 |
 | [CHANGELOG.md](../CHANGELOG.md) | 版本紀錄 |

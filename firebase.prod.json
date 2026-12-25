@@ -53,7 +53,7 @@
         ]
       },
       {
-        "regex": "^/(chunk|main|polyfills|styles)-[A-Z0-9]{8}\\.(js|css)$",
+        "regex": "^/((chunk|main|polyfills|styles)-[A-Z0-9]{8}\\.(js|css)|fonts/material-icons-[0-9a-f]{8}\\.woff2)$",
         "headers": [
           {
             "key": "Cache-Control",

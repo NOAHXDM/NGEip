@@ -18,7 +18,7 @@ const expectations = [
   },
   {
     name: '帶 hash 的建置檔案快取 7 天',
-    paths: ['/main-QNWSWWE3.js', '/polyfills-5CFQRCPP.js', '/chunk-7P346Y4B.js', '/styles-3QAVFLM2.css'],
+    paths: ['/main-QNWSWWE3.js', '/polyfills-5CFQRCPP.js', '/chunk-7P346Y4B.js', '/styles-3QAVFLM2.css', '/fonts/material-icons-c032af92.woff2'],
     values: ['public, max-age=604800'],
   },
   {
@@ -34,6 +34,7 @@ const expectations = [
       '/icons8-lightweight-192.png',
       '/illustrations/login.svg',
       '/main.js',
+      '/fonts/LICENSE-material-icons.txt',
       '/chunk-short.js',
       '/chunk-7P346Y4B.js.map',
       '/nested/chunk-7P346Y4B.js',
