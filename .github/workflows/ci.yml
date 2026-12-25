@@ -73,4 +73,5 @@ jobs:
         run: npm run test:attachment-audit
 
       - name: Test emulator suites in one session
+        timeout-minutes: 10
         run: npm run test:emulators

@@ -35,7 +35,7 @@ PR 與 `main` push 會依序執行（見 [`.github/workflows/ci.yml`](../../.git
    - 評量考核整合測試
 
 只改到單一範圍時，本機執行對應的單一指令即可（例如 `npm run test:duty-roster`、`npm run test:attendance-rules`）；要跑兩個以上時改用 `npm run test:emulators`。
-新增 Emulator 套件時加入 `package.json` 的 `emulators:node-suites` 或 `emulators:karma-suites`。Storage Rules 會跨服務查詢 Firestore，且只查 Emulator 啟動時的專案，因此 Storage 套件必須使用 `GCLOUD_PROJECT` 作為 project ID。
+新增 Emulator 套件時加入 `package.json` 的 `emulators:node-suites` 或 `emulators:karma-suites`。Storage Rules 會跨服務查詢 Firestore，且只查 Emulator 啟動時的專案，因此 Storage 套件必須使用 `GCLOUD_PROJECT` 作為 project ID，並會在開始前清空該專案的資料；各套件必須自行準備資料，不可依賴執行順序。
 
 若本機 Firebase CLI 遇到 Hosting web framework 設定，需使用支援 `FIREBASE_CLI_EXPERIMENTS=webframeworks` 的 Firebase CLI 版本。
 
