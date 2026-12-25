@@ -36,7 +36,7 @@
       </button>
     </div>
 
-    <mat-tab-group class="profile-tabs" [mat-stretch-tabs]="false" mat-align-tabs="start" animationDuration="0ms" dynamicHeight>
+    <mat-tab-group class="profile-tabs" [mat-stretch-tabs]="false" mat-align-tabs="start" animationDuration="0ms" dynamicHeight [preserveContent]="true">
       <mat-tab label="基本資料">
         <ng-container *ngTemplateOutlet="normalContent"></ng-container>
       </mat-tab>
@@ -49,14 +49,20 @@
         </mat-tab>
       }
       <mat-tab label="特休">
-        <ng-container *ngTemplateOutlet="remainingLeaveHoursContent"></ng-container>
+        <ng-template matTabContent>
+          <ng-container *ngTemplateOutlet="remainingLeaveHoursContent"></ng-container>
+        </ng-template>
       </mat-tab>
       <mat-tab label="補助額度">
-        <ng-container *ngTemplateOutlet="subsidyLimitContent"></ng-container>
+        <ng-template matTabContent>
+          <ng-container *ngTemplateOutlet="subsidyLimitContent"></ng-container>
+        </ng-template>
       </mat-tab>
       @if (!myProfileMode && (isAdmin$ | async)) {
         <mat-tab label="職場屬性報告">
-          <ng-container *ngTemplateOutlet="evaluationReportContent"></ng-container>
+          <ng-template matTabContent>
+            <ng-container *ngTemplateOutlet="evaluationReportContent"></ng-container>
+          </ng-template>
         </mat-tab>
       }
       @if (myProfileMode) {
@@ -343,8 +349,10 @@
           </li>
         }
       </ul>
-    } @else {
+    } @else if (startDateMissing$ | async) {
       <p class="empty-note" role="status">尚未設定到職日期，無法計算補助額度。請洽管理員補上到職日期。</p>
+    } @else {
+      <p class="empty-note" role="status">補助額度載入中…</p>
     }
   </div>
 </ng-template>
