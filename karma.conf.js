@@ -1,5 +1,10 @@
 const path = require('path');
 
+const failFastOnHang = {
+  browserNoActivityTimeout: 15000,
+  browserDisconnectTolerance: 0,
+};
+
 const baseSettings = {
   basePath: '',
   frameworks: ['jasmine'],
@@ -36,6 +41,7 @@ const baseSettings = {
   browserDisconnectTimeout: 10000,
   browserDisconnectTolerance: 1,
   restartOnFileChange: true,
+  ...(process.env.CI ? {} : failFastOnHang),
 };
 
 module.exports = function configureKarma(config, overrides = {}) {
