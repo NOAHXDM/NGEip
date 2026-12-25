@@ -122,6 +122,9 @@ jobs:
       - name: Test users registration rules
         run: npm run test:users-rules
 
+      - name: Test system config rules
+        run: npm run test:system-config-rules
+
       - name: Test attendance rules
         run: npm run test:attendance-rules
 

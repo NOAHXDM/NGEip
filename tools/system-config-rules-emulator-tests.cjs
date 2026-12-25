@@ -73,7 +73,7 @@ async function main() {
     // 6. 任何人都不得刪除授權設定。
     await assertFails(deleteDoc(doc(adminDb, ...licensePath)));
 
-    // 7. 一般使用者只能把 completedAssignments 加一。
+    // 7. 考核週期僅管理員可寫，一般使用者不得更新 completedAssignments（#50）。
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'evaluationCycles', 'c1'), {
         name: 'c1', status: 'active', totalAssignments: 3, completedAssignments: 1,
@@ -81,7 +81,7 @@ async function main() {
     });
     await assertFails(updateDoc(doc(userDb, 'evaluationCycles', 'c1'), { completedAssignments: 3 }));
     await assertFails(updateDoc(doc(userDb, 'evaluationCycles', 'c1'), { completedAssignments: 0 }));
-    await assertSucceeds(updateDoc(doc(userDb, 'evaluationCycles', 'c1'), { completedAssignments: 2 }));
+    await assertFails(updateDoc(doc(userDb, 'evaluationCycles', 'c1'), { completedAssignments: 2 }));
     await assertFails(updateDoc(doc(anonymousDb, 'evaluationCycles', 'c1'), { completedAssignments: 3 }));
     await assertSucceeds(updateDoc(doc(adminDb, 'evaluationCycles', 'c1'), { completedAssignments: 0 }));
 
