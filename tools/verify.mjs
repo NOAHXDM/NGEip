@@ -29,6 +29,7 @@ const independentTasks = [
   'test:functions-lock',
   'functions:lock:check',
   'test:re2js-stub',
+  'test:material-icons',
   'test:docs-check',
   'docs:check',
   'test:emulator-runner',

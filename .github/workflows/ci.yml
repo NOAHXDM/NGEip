@@ -64,6 +64,9 @@ jobs:
       - name: Check re2js stub
         run: npm run test:re2js-stub
 
+      - name: Check Material Icons subset
+        run: npm run test:material-icons
+
       - name: Test verification tools
         run: npm run test:emulator-runner
 

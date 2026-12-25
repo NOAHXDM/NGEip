@@ -2,11 +2,13 @@
 title: 架構約束
 type: convention
 status: active
-updated: 2026-12-19
+updated: 2026-12-25
 related:
   - firestore.rules
   - storage.rules
   - functions/src/
+  - tools/material-icons-subset.py
+  - tools/material-icons.mjs
 ---
 
 # 架構約束
@@ -53,6 +55,16 @@ related:
 - 所有 Firebase 互動必須使用官方 Firebase JavaScript SDK
 - 任何新套件都必須以「無法由 Angular、原生 Web API 或既有依賴解決」為前提
 - 「今天／本週／本月」等相對日期不可在元件或服務建立時以 `new Date()` 固定；一律由 `ClockService.select()` 推導，區間未改變時不得重新查詢 Firestore。出勤、補助、餐費的區間採瀏覽器本地時區（`date-range.ts`），值班採 Asia/Taipei（`taipeiDate`）
+
+## 圖示字型
+
+畫面圖示使用自架的 Material Icons 子集 `public/fonts/material-icons-<內容 hash>.woff2`，由 `src/index.html` 預載。只收錄原始碼出現的圖示；未收錄的圖示會顯示成英文字。
+
+- 新增或更換圖示後執行 `uv run tools/material-icons-subset.py`（需要 [uv](https://docs.astral.sh/uv/) 與網路）。腳本從 Google Fonts 下載完整字型、收錄 `src/` 中所有與圖示同名的單字、重新產生子集並更新 `src/index.html` 的檔名；將變更一併提交。
+- `npm run test:material-icons`（納入 `npm run verify` 與 CI，不需網路）從樣板與 TypeScript 收集圖示名稱，缺漏或無法判定來源時失敗。
+- 圖示名稱必須是完整的字串常值，不可拼接。以變數、屬性、函式或參數提供時，名稱須以 `icon` 或 `icons` 結尾，例如 `statusIcon()`、`{ icon: 'school' }`。
+- 不可從 Firestore 等外部資料決定圖示名稱；檢查無法涵蓋執行期資料。
+- 字型來自 Google 的 Material Icons（Apache-2.0），經子集化修改；授權全文見 [`LICENSE-material-icons.txt`](../../public/fonts/LICENSE-material-icons.txt)。
 
 ## 遺留注意事項
 
