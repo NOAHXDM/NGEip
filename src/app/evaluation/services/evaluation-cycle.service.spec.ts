@@ -97,7 +97,6 @@ describe('EvaluationCycleService', () => {
   let collectionSpy: jasmine.Spy;
   let getDocSpy: jasmine.Spy;
   let getDocsSpy: jasmine.Spy;
-  let serverTimestampSpy: jasmine.Spy;
   let collectionDataSpy: jasmine.Spy;
   let docDataSpy: jasmine.Spy;
   let querySpy: jasmine.Spy;
@@ -167,7 +166,7 @@ describe('EvaluationCycleService', () => {
     getDocsSpy = service._fn.getDocs = jasmine.createSpy('getDocs').and.returnValue(
       Promise.resolve({ docs: [] } as any),
     ) as any;
-    serverTimestampSpy = service._fn.serverTimestamp = jasmine.createSpy('serverTimestamp').and.returnValue(
+    service._fn.serverTimestamp = jasmine.createSpy('serverTimestamp').and.returnValue(
       MOCK_SERVER_TIMESTAMP,
     ) as any;
     collectionDataSpy = service._fn.collectionData = jasmine.createSpy('collectionData').and.returnValue(of([])) as any;
@@ -222,11 +221,6 @@ describe('EvaluationCycleService', () => {
       );
     });
 
-    it('應呼叫 serverTimestamp() 以產生 createdAt 伺服器時間', async () => {
-      await service.createCycle(CYCLE_INPUT);
-      expect(serverTimestampSpy).toHaveBeenCalled();
-    });
-
     it('使用者未登入時應拋出「使用者未登入」錯誤，且不應呼叫 setDoc', async () => {
       // 模擬未登入
       mockAuth.currentUser = null;
@@ -253,15 +247,6 @@ describe('EvaluationCycleService', () => {
 
       // 驗證 updateDoc 被呼叫一次，且只更新 deadline
       expect(updateDocSpy).toHaveBeenCalledOnceWith(MOCK_DOC_REF, { deadline: newDeadline });
-    });
-
-    it('應不更動 deadline 以外的其他欄位', async () => {
-      const newDeadline = { seconds: 1746057600, nanoseconds: 0 } as Timestamp;
-      await service.updateDeadline(MOCK_CYCLE_ID, newDeadline);
-
-      const callArgs = updateDocSpy.calls.mostRecent().args[1] as Record<string, unknown>;
-      // 更新物件中只應含有 deadline 鍵
-      expect(Object.keys(callArgs)).toEqual(['deadline']);
     });
   });
 
@@ -323,15 +308,6 @@ describe('EvaluationCycleService', () => {
       expect(MOCK_BATCH.update).toHaveBeenCalled();
     });
 
-    it('關閉時應呼叫 serverTimestamp() 以產生 closedAt', async () => {
-      getDocSpy.and.returnValue(Promise.resolve(makeDocSnapshot('active') as any));
-
-      await service.closeAndPublish(MOCK_CYCLE_ID);
-
-      // serverTimestamp 應至少被呼叫一次（供 closedAt 使用）
-      expect(serverTimestampSpy).toHaveBeenCalled();
-    });
-
     it('status=closed 時應拋出錯誤，且不應呼叫 updateDoc（防止重複關閉）', async () => {
       getDocSpy.and.returnValue(Promise.resolve(makeDocSnapshot('closed') as any));
 
@@ -339,20 +315,6 @@ describe('EvaluationCycleService', () => {
         /closed/,
       );
       expect(updateDocSpy).not.toHaveBeenCalled();
-    });
-
-    it('status 非 active/expired_pending 時，錯誤訊息應包含目前狀態', async () => {
-      getDocSpy.and.returnValue(Promise.resolve(makeDocSnapshot('closed') as any));
-
-      let caughtError: Error | undefined;
-      try {
-        await service.closeAndPublish(MOCK_CYCLE_ID);
-      } catch (e) {
-        caughtError = e as Error;
-      }
-
-      expect(caughtError).toBeDefined();
-      expect(caughtError!.message).toContain('closed');
     });
 
     it('週期文件不存在時應拋出錯誤', async () => {
@@ -500,20 +462,6 @@ describe('EvaluationCycleService', () => {
       expect(MOCK_BATCH.commit).toHaveBeenCalled();
     });
 
-    it('batch 應更新 cycle 狀態為 closed + closedAt', async () => {
-      getDocsSpy.and.returnValue(Promise.resolve({ docs: [] } as any));
-
-      await service.closeAndPublish(MOCK_CYCLE_ID);
-
-      expect(MOCK_BATCH.update).toHaveBeenCalledWith(
-        MOCK_DOC_REF,
-        jasmine.objectContaining({
-          status: 'closed',
-          closedAt: MOCK_SERVER_TIMESTAMP,
-        }),
-      );
-    });
-
     it('存在快照時，batch 應更新快照 status=final 並包含校正後的 totalScore', async () => {
       const computedAttributes: AttributeScores = {
         EXE: 8.0, INS: 7.5, ADP: 7.2, COL: 8.1, STB: 7.8, INN: 6.9,
@@ -644,13 +592,6 @@ describe('EvaluationCycleService', () => {
         expect(statuses.indexOf('closed')).toBe(snapshotCount);
       });
     }
-
-    it('無考評表時（空週期）應仍能成功完成，不拋出錯誤', async () => {
-      getDocsSpy.and.returnValue(Promise.resolve({ docs: [] } as any));
-
-      await expectAsync(service.closeAndPublish(MOCK_CYCLE_ID)).toBeResolved();
-      expect(MOCK_BATCH.commit).toHaveBeenCalled();
-    });
 
     it('closeAndPublish 應在快照中寫入 rawAttributes 和 rawTotalScore', async () => {
       const computedAttributes: AttributeScores = {

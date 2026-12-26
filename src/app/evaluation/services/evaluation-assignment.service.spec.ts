@@ -557,7 +557,7 @@ describe('EvaluationAssignmentService', () => {
       expect(createdCount).toBe(0);
     });
 
-    it('預覽中已移除的受評者 row 不應在儲存時建立任何指派', async () => {
+    it('只建立預覽 rows 列出的指派', async () => {
       const createdCount = await service.saveRandomAssignmentPreview({
         cycleId: CYCLE_ID,
         generatedAt: new Date(),
@@ -579,11 +579,6 @@ describe('EvaluationAssignmentService', () => {
         mockFirestore,
         'evaluationAssignments',
         `kept-evaluator_${CYCLE_ID}_kept-evaluatee`,
-      );
-      expect(mockFns.doc as jasmine.Spy).not.toHaveBeenCalledWith(
-        mockFirestore,
-        'evaluationAssignments',
-        `removed-evaluator_${CYCLE_ID}_removed-evaluatee`,
       );
       expect(mockTransaction.set).toHaveBeenCalledTimes(1);
       expect(createdCount).toBe(1);

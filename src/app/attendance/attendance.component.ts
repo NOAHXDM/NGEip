@@ -242,7 +242,7 @@ export class AttendanceComponent implements OnInit, OnDestroy {
 
     this.attendanceForm
       .get('startDateTime')
-      ?.valueChanges.pipe(debounceTime(500))
+      ?.valueChanges.pipe(debounceTime(500), takeUntil(this.destroyed))
       .subscribe({
         next: (startDateTime: any) => {
           if (startDateTime instanceof Date) {
@@ -256,7 +256,7 @@ export class AttendanceComponent implements OnInit, OnDestroy {
 
     this.attendanceForm
       .get('endDateTime')
-      ?.valueChanges.pipe(debounceTime(500))
+      ?.valueChanges.pipe(debounceTime(500), takeUntil(this.destroyed))
       .subscribe({
         next: (endDateTime: any) => {
           if (endDateTime instanceof Date) {

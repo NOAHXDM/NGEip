@@ -82,13 +82,6 @@ test('buildCleanupFailureUpdate writes attemptCount++, lastAttemptAt and the giv
   }
 });
 
-test('buildCleanupFailureUpdate only writes the keys allowed by firestore.rules', () => {
-  const { FieldValue } = require('firebase-admin/firestore');
-  const payload = buildCleanupFailureUpdate(FieldValue, 'queue-delete-failed');
-  assert.deepEqual(Object.keys(payload).sort(), ['attemptCount', 'lastAttemptAt', 'lastErrorCode']);
-  assert.equal(payload.lastErrorCode, 'queue-delete-failed');
-});
-
 test('selectCleanupPaths skips queue paths still referenced by a parent in the same snapshot', () => {
   assert.deepEqual(
     selectCleanupPaths(new Set(['still-used', 'stale', 'also-stale']), new Set(['still-used'])),

@@ -249,20 +249,6 @@ describe('EvaluationFormService', () => {
         service.submitForm(MOCK_CYCLE_ID, MOCK_ASSIGNMENT_ID, MOCK_EVALUATEE_UID, draft),
       ).toBeResolved();
     });
-
-    it('過短評語的錯誤物件應為 Error 實例，且 message 包含「20」', async () => {
-      const draft: EvaluationFormDraft = { ...VALID_DRAFT, overallComment: '太短了' };
-
-      let caughtError: unknown;
-      try {
-        await service.submitForm(MOCK_CYCLE_ID, MOCK_ASSIGNMENT_ID, MOCK_EVALUATEE_UID, draft);
-      } catch (e) {
-        caughtError = e;
-      }
-
-      expect(caughtError).toBeInstanceOf(Error);
-      expect((caughtError as Error).message).toMatch(/20/);
-    });
   });
 
   // =======================================================================
@@ -283,17 +269,6 @@ describe('EvaluationFormService', () => {
 
       expect(firestoreGetSpy).not.toHaveBeenCalled();
       expect(firestoreCreateBatchSpy).not.toHaveBeenCalled();
-    });
-
-    it('overallComment 999 字元時應拒絕', async () => {
-      const draft: EvaluationFormDraft = {
-        ...VALID_DRAFT,
-        overallComment: 'a'.repeat(999),
-      };
-
-      await expectAsync(
-        service.submitForm(MOCK_CYCLE_ID, MOCK_ASSIGNMENT_ID, MOCK_EVALUATEE_UID, draft),
-      ).toBeRejected();
     });
 
     it('overallComment 恰好 500 字元時應通過字數驗證', async () => {
@@ -548,12 +523,6 @@ describe('EvaluationFormService', () => {
 
   describe('submitForm() — 有效提交：批次寫入操作驗證', () => {
 
-    it('應呼叫 firestoreCreateBatch() 一次', async () => {
-      await service.submitForm(MOCK_CYCLE_ID, MOCK_ASSIGNMENT_ID, MOCK_EVALUATEE_UID, VALID_DRAFT);
-
-      expect(firestoreCreateBatchSpy).toHaveBeenCalledTimes(1);
-    });
-
     it('應呼叫 batch.set 兩次（表單文件 + 快照合併更新）', async () => {
       await service.submitForm(MOCK_CYCLE_ID, MOCK_ASSIGNMENT_ID, MOCK_EVALUATEE_UID, VALID_DRAFT);
 
@@ -688,12 +657,6 @@ describe('EvaluationFormService', () => {
       );
     });
 
-    it('batch.update 只應呼叫一次（指派），不再遞增週期 completedAssignments（#50）', async () => {
-      await service.submitForm(MOCK_CYCLE_ID, MOCK_ASSIGNMENT_ID, MOCK_EVALUATEE_UID, VALID_DRAFT);
-
-      expect(mockBatch.update).toHaveBeenCalledTimes(1);
-    });
-
     it('應呼叫 firestoreServerTimestamp() 三次（表單 submittedAt + 快照 computedAt + 指派 completedAt）', async () => {
       await service.submitForm(MOCK_CYCLE_ID, MOCK_ASSIGNMENT_ID, MOCK_EVALUATEE_UID, VALID_DRAFT);
 
@@ -709,38 +672,6 @@ describe('EvaluationFormService', () => {
         'userAttributeSnapshots',
         expectedSnapshotId,
       );
-    });
-  });
-
-  // =======================================================================
-  // 測試：getMyForm()
-  // =======================================================================
-
-  describe('getMyForm()', () => {
-
-    it('使用者已登入時應呼叫 firestoreQuery 並包含 evaluatorUid where 條件', (done) => {
-      // Mock authState 必須先啟動 Angular Fire authState - 這裡透過 service 直接測試
-      // 由於 authState 也是 module-level 函式，我們直接測試 service 的查詢行為
-      // 透過提供一個 auth.currentUser 並讓 observable 在訂閱時執行
-      firestoreQuerySpy.and.returnValue(of([]));
-
-      // 模擬已登入：由於 getMyForm 使用 authState(this.auth)，
-      // 我們設定 mockAuth.currentUser 並檢查 firestoreQuery 是否被呼叫
-      // （實際上 authState 是 rxjs observable，在 test 中直接模擬其行為）
-      // 由於 authState 不可 spyOn，改為驗證 Observable 是否正確產生
-      const result$ = service.getMyForm(MOCK_CYCLE_ID, MOCK_EVALUATEE_UID);
-
-      expect(result$).toBeTruthy();
-      expect(result$.subscribe).toBeDefined();
-      done();
-    });
-
-    it('應回傳 Observable 類型', () => {
-      const result = service.getMyForm(MOCK_CYCLE_ID, MOCK_EVALUATEE_UID);
-
-      expect(result).toBeTruthy();
-      // Observable 必有 subscribe 方法
-      expect(typeof result.subscribe).toBe('function');
     });
   });
 

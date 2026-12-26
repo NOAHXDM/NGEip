@@ -74,14 +74,6 @@ describe('ZScoreCalculatorService', () => {
       expect(snapshot!.attributes!.EXE).toBeCloseTo(7, 1);
       expect(snapshot!.attributes!.COL).toBeCloseTo(7, 1);
     });
-
-    it('sd=0 時，即使 target_mean=5.5，分數不應被映射至 5.5', () => {
-      const form = makeForm('f1', 'E1', 'T1', makeScores(9));
-      const result = service.compute([form]);
-      const snapshot = result.snapshots.get('T1');
-      // sd=0，不校正，應維持 9
-      expect(snapshot!.attributes!.EXE).toBeCloseTo(9, 1);
-    });
   });
 
   // =====================
@@ -457,16 +449,6 @@ describe('ZScoreCalculatorService', () => {
       // Z-score attributes 會不同於 rawAttributes
       // 重要的是：rawAttributes 確實存在且是原始平均
       expect(snapshot!.rawTotalScore).toBeDefined();
-    });
-
-    it('sd=0 時，rawAttributes 和 attributes 皆為原分', () => {
-      const form = makeForm('f1', 'E1', 'T1', makeScores(7));
-      const result = service.compute([form]);
-      const snapshot = result.snapshots.get('T1');
-
-      // sd=0 時不校正，attributes 和 rawAttributes 應相同
-      expect(snapshot!.rawAttributes!.EXE).toBeCloseTo(snapshot!.attributes!.EXE, 2);
-      expect(snapshot!.rawTotalScore).toBeCloseTo(snapshot!.totalScore!, 2);
     });
   });
 

@@ -66,8 +66,8 @@ function serve(handlers) {
   });
 }
 
-async function signUp(email) {
-  const response = await fetch(`http://${authHost}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key`, {
+async function requestIdToken(method, email) {
+  const response = await fetch(`http://${authHost}/identitytoolkit.googleapis.com/v1/accounts:${method}?key=demo-key`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password: "password123", returnSecureToken: true }),
@@ -75,6 +75,11 @@ async function signUp(email) {
   const body = await response.json();
   assert.equal(response.status, 200, JSON.stringify(body));
   return { uid: body.localId, idToken: body.idToken };
+}
+
+async function signUpThenSignIn(email) {
+  await requestIdToken("signUp", email);
+  return requestIdToken("signInWithPassword", email);
 }
 
 async function call(name, data, { idToken, origin } = {}) {
@@ -100,7 +105,7 @@ test.after(async () => {
 });
 
 test("真實 callable 流程：登入者經 SDK 驗證後可儲存暱稱，users 與暱稱保留一致", async () => {
-  const { uid, idToken } = await signUp("louis@example.com");
+  const { uid, idToken } = await signUpThenSignIn("louis@example.com");
   await seedUser(uid, "劉晏軒", "louis@example.com");
 
   assert.deepEqual(getApps(), [], "首次呼叫前不得已有任何 Firebase App");
@@ -119,7 +124,7 @@ test("真實 callable 流程：登入者經 SDK 驗證後可儲存暱稱，users
 });
 
 test("真實 callable 流程：非管理員同步回 permission-denied（requireAdmin 經同一路徑讀 Firestore）", async () => {
-  const { uid, idToken } = await signUp("member@example.com");
+  const { uid, idToken } = await signUpThenSignIn("member@example.com");
   await seedUser(uid, "一般同仁", "member@example.com");
 
   const result = await call("syncMonthlyDuty", { month: "2026-12" }, { idToken });
@@ -141,7 +146,7 @@ test("真實 callable 流程：未登入回 unauthenticated；ID token 無效回
 });
 
 test("真實 callable 流程：非本專案網域的瀏覽器來源不會取得 CORS 允許", async () => {
-  const { uid, idToken } = await signUp("cors@example.com");
+  const { uid, idToken } = await signUpThenSignIn("cors@example.com");
   await seedUser(uid, "跨站測試", "cors@example.com");
 
   const result = await call("updateUserProfile", { uid, name: "跨站測試" }, { idToken, origin: "https://evil.example" });

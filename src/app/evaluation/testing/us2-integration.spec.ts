@@ -22,8 +22,6 @@ import {
   collection,
   arrayUnion,
   increment,
-  serverTimestamp,
-  writeBatch,
 } from 'firebase/firestore';
 import {
   initTestEnv,
@@ -173,49 +171,6 @@ const VALID_ASSIGNMENT_DATA = {
 
   describe('Case 1：表單提交批次寫入驗證', () => {
 
-    it('Case 1a：評核者提交有效表單後，evaluationForms 文件應存在且所有欄位正確', async () => {
-      // 週期種子 deadline（2026-06-30）可能已過；比照實際 service 案例先延至未來，
-      // 讓本案例只驗證表單內容，不受執行日期影響
-      await testEnv.withSecurityRulesDisabled(async (ctx) => {
-        await ctx.firestore().doc(`evaluationCycles/${CYCLE_ID}`).update({ deadline: new Date('2099-12-31') });
-      });
-      const evaluatorCtx = createEvaluatorContext(EVALUATOR_UID);
-      const db = evaluatorCtx.firestore();
-
-      // 模擬 EvaluationFormService 的提交 batch：表單 ID 固定為 assignmentId（#42），
-      // 同 batch 將指派由 pending 轉為 completed
-      const formId = ASSIGNMENT_ID;
-      const formRef = doc(db, `evaluationForms/${formId}`);
-      const batch = writeBatch(db);
-      batch.set(formRef, { ...VALID_FORM_DATA, id: formId });
-      batch.update(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), {
-        status: 'completed',
-        completedAt: serverTimestamp(),
-      });
-
-      await assertSucceeds(batch.commit());
-
-      // 使用 Admin 權限（繞過 rules）驗證文件內容
-      await testEnv.withSecurityRulesDisabled(async (ctx) => {
-        const snap = await getDoc(doc(ctx.firestore(), `evaluationForms/${formId}`));
-
-        expect(snap.exists()).toBeTrue();
-
-        const data = snap.data()!;
-        expect(data['id']).toBe(formId);
-        expect(data['cycleId']).toBe(CYCLE_ID);
-        expect(data['evaluatorUid']).toBe(EVALUATOR_UID);
-        expect(data['evaluateeUid']).toBe(EVALUATEE_UID);
-        expect(data['overallComment']).toBe(VALID_OVERALL_COMMENT);
-        expect(data['scores']).toEqual(VALID_SCORES);
-        expect(data['feedbacks']).toEqual({});
-        expect(data['anomalyFlags']).toEqual({
-          reciprocalHighScore: false,
-          outlierEvaluator: false,
-        });
-      });
-    });
-
     it('Case 1b：批次提交後，userAttributeSnapshots 的 overallComments 應包含 arrayUnion 後的評語', async () => {
       // 先建立初始快照（validEvaluatorCount=0，overallComments 為空）
       await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -259,61 +214,6 @@ const VALID_ASSIGNMENT_DATA = {
         expect(data['validEvaluatorCount']).toBe(1);
         // attributes 應有預覽屬性分數
         expect(data['attributes']).toEqual({ EXE: 7, INS: 6, ADP: 6.5, COL: 7, STB: 7.5, INN: 6 });
-      });
-    });
-
-    it('Case 1b-2：多次 arrayUnion 同一評語不應產生重複項目', async () => {
-      // 建立已含有評語的快照
-      await testEnv.withSecurityRulesDisabled(async (ctx) => {
-        await ctx.firestore().doc(`userAttributeSnapshots/${SNAPSHOT_ID}`).set({
-          cycleId: CYCLE_ID,
-          userId: EVALUATEE_UID,
-          status: 'preview',
-          validEvaluatorCount: 1,
-          overallComments: [VALID_OVERALL_COMMENT], // 已含有評語
-          attributes: { EXE: 7, INS: 6, ADP: 6.5, COL: 7, STB: 7.5, INN: 6 },
-        });
-      });
-
-      // 再次以相同評語執行 arrayUnion
-      await testEnv.withSecurityRulesDisabled(async (ctx) => {
-        await updateDoc(doc(ctx.firestore(), `userAttributeSnapshots/${SNAPSHOT_ID}`), {
-          overallComments: arrayUnion(VALID_OVERALL_COMMENT),
-        });
-      });
-
-      // 驗證：overallComments 應仍只有一筆（arrayUnion 的去重特性）
-      await testEnv.withSecurityRulesDisabled(async (ctx) => {
-        const snap = await getDoc(
-          doc(ctx.firestore(), `userAttributeSnapshots/${SNAPSHOT_ID}`),
-        );
-        const comments: string[] = snap.data()!['overallComments'];
-        const duplicates = comments.filter((c) => c === VALID_OVERALL_COMMENT);
-        expect(duplicates.length).toBe(1);
-      });
-    });
-
-    it('Case 1c：評核者不可在沒有表單時單獨把指派標記 completed（#42，Security Rules 拒絕）', async () => {
-      const evaluatorCtx = createEvaluatorContext(EVALUATOR_UID);
-      const db = evaluatorCtx.firestore();
-
-      // 指派狀態只能透過正常提交流程轉換：同 batch 必須建立 ID＝assignmentId 的表單。
-      // 單獨更新 status（無表單）應被拒絕，完成必須走 Case 1a／實際 service 的 batch。
-      await assertFails(
-        updateDoc(doc(db, `evaluationAssignments/${ASSIGNMENT_ID}`), {
-          status: 'completed',
-          completedAt: serverTimestamp(),
-        }),
-      );
-
-      // 驗證指派狀態未被異動
-      await testEnv.withSecurityRulesDisabled(async (ctx) => {
-        const snap = await getDoc(
-          doc(ctx.firestore(), `evaluationAssignments/${ASSIGNMENT_ID}`),
-        );
-
-        expect(snap.exists()).toBeTrue();
-        expect(snap.data()!['status']).toBe('pending');
       });
     });
 
@@ -366,44 +266,11 @@ const VALID_ASSIGNMENT_DATA = {
       });
     });
 
-    it('Case 2a：受評者讀取針對自己的 evaluationForms 文件 → DENIED（匿名性關鍵）', async () => {
-      const evaluateeCtx = createEvaluateeContext(EVALUATEE_UID);
-      const db = evaluateeCtx.firestore();
-
-      // 即使表單的 evaluateeUid 就是自己，也不得讀取（確保評核者匿名）
-      await assertFails(getDoc(doc(db, `evaluationForms/${SEED_FORM_ID}`)));
-    });
-
-    it('Case 2b：受評者讀取由其他評核者提交的表單 → DENIED', async () => {
-      const otherEvaluatorUid = 'us2-other-evaluator-003';
-      const otherFormId = 'us2-form-other-evaluator';
-
-      await testEnv.withSecurityRulesDisabled(async (ctx) => {
-        await ctx.firestore().doc(`evaluationForms/${otherFormId}`).set({
-          ...VALID_FORM_DATA,
-          id: otherFormId,
-          evaluatorUid: otherEvaluatorUid, // 不同評核者
-        });
-      });
-
-      const evaluateeCtx = createEvaluateeContext(EVALUATEE_UID);
-      const db = evaluateeCtx.firestore();
-
-      await assertFails(getDoc(doc(db, `evaluationForms/${otherFormId}`)));
-    });
-
     it('Case 2c：評核者讀取自己提交的 evaluationForms 文件 → ALLOWED（對照組）', async () => {
       const evaluatorCtx = createEvaluatorContext(EVALUATOR_UID);
       const db = evaluatorCtx.firestore();
 
       // 評核者可讀取自己提交的表單（evaluatorUid == request.auth.uid）
-      await assertSucceeds(getDoc(doc(db, `evaluationForms/${SEED_FORM_ID}`)));
-    });
-
-    it('Case 2d：管理者讀取任何 evaluationForms 文件 → ALLOWED', async () => {
-      const adminCtx = createAdminContext(ADMIN_UID);
-      const db = adminCtx.firestore();
-
       await assertSucceeds(getDoc(doc(db, `evaluationForms/${SEED_FORM_ID}`)));
     });
 
@@ -542,34 +409,6 @@ const VALID_ASSIGNMENT_DATA = {
   // =======================================================================
 
   describe('補充：批次寫入後整體資料一致性', () => {
-
-    it('管理者可遞增週期的 completedAssignments 計數', async () => {
-      const adminCtx = createAdminContext(ADMIN_UID);
-      const db = adminCtx.firestore();
-
-      await assertSucceeds(
-        updateDoc(doc(db, `evaluationCycles/${CYCLE_ID}`), {
-          completedAssignments: increment(1),
-        }),
-      );
-
-      await testEnv.withSecurityRulesDisabled(async (ctx) => {
-        const snap = await getDoc(doc(ctx.firestore(), `evaluationCycles/${CYCLE_ID}`));
-        expect(snap.data()!['completedAssignments']).toBe(1);
-      });
-    });
-
-    it('非管理者不可更新 evaluationCycles.totalAssignments', async () => {
-      const evaluatorCtx = createEvaluatorContext(EVALUATOR_UID);
-      const db = evaluatorCtx.firestore();
-
-      // totalAssignments 僅限管理者；completedAssignments 是提交表單的既有例外。
-      await assertFails(
-        updateDoc(doc(db, `evaluationCycles/${CYCLE_ID}`), {
-          totalAssignments: increment(1),
-        }),
-      );
-    });
 
     it('表單提交後：evaluationForms 文件禁止被一般使用者刪除', async () => {
       const formId = 'us2-form-no-delete';

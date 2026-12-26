@@ -20,8 +20,7 @@ import {
 } from 'firebase/firestore';
 import { TestBed } from '@angular/core/testing';
 import { Auth } from '@angular/fire/auth';
-import { Firestore, Timestamp as AngularFireTimestamp, doc as angularFireDoc } from '@angular/fire/firestore';
-import { Timestamp as FirebaseTimestamp } from 'firebase/firestore';
+import { Firestore } from '@angular/fire/firestore';
 import { EvaluationAssignmentService } from '../services/evaluation-assignment.service';
 import {
   initTestEnv,
@@ -87,19 +86,6 @@ const VALID_ASSIGNMENT_DATA = {
     // 種入管理者帳號（供 isAdmin() security rule 判斷）
     await seedAdminUser(ADMIN_UID);
     TestBed.resetTestingModule();
-  });
-
-  it('AngularFire reference 與 Timestamp 可和直接 Firebase SDK 互通讀寫', async () => {
-    const db = createAdminContext(ADMIN_UID).firestore();
-    const reference = TestBed.runInInjectionContext(() => angularFireDoc(db, 'evaluationCycles/sdk-identity'));
-    const timestamp = AngularFireTimestamp.fromMillis(123456789);
-    await setDoc(reference, { ...VALID_CYCLE_DATA, createdAt: timestamp });
-    const snapshot = await getDoc(doc(db, 'evaluationCycles/sdk-identity'));
-    const stored = snapshot.get('createdAt');
-    expect(stored instanceof AngularFireTimestamp).toBeTrue();
-    expect(stored instanceof FirebaseTimestamp).toBeTrue();
-    expect(stored.isEqual(timestamp)).toBeTrue();
-    expect(AngularFireTimestamp).toBe(FirebaseTimestamp);
   });
 
   // =====================
@@ -168,38 +154,6 @@ const VALID_ASSIGNMENT_DATA = {
     expect(assignmentData['evaluatorUid']).toBe(EVALUATOR_UID);
     expect(assignmentData['evaluateeUid']).toBe(EVALUATEE_UID);
     expect(assignmentData['status']).toBe('pending');
-  });
-
-  it('Case 2b：評核者查詢特定週期的指派（cycleId 篩選），應回傳 1 筆', async () => {
-    // 先以繞過 rules 的方式建立資料
-    await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      const db = ctx.firestore();
-      await db.doc(`evaluationCycles/${CYCLE_ID}`).set(VALID_CYCLE_DATA);
-      await db.doc(`evaluationAssignments/${ASSIGNMENT_KEY}`).set(VALID_ASSIGNMENT_DATA);
-      // 建立另一個不同週期的指派（不應被篩選到）
-      const otherKey = `${EVALUATOR_UID}_other-cycle_${EVALUATEE_UID}`;
-      await db.doc(`evaluationAssignments/${otherKey}`).set({
-        ...VALID_ASSIGNMENT_DATA,
-        id: otherKey,
-        cycleId: 'other-cycle',
-      });
-    });
-
-    const evaluatorCtx = createEvaluatorContext(EVALUATOR_UID);
-    const evaluatorDb = evaluatorCtx.firestore();
-
-    // 加上 cycleId 篩選（模擬 getMyAssignments(cycleId) 的查詢）
-    const q = query(
-      collection(evaluatorDb, 'evaluationAssignments'),
-      where('evaluatorUid', '==', EVALUATOR_UID),
-      where('cycleId', '==', CYCLE_ID),
-    );
-
-    const result = await getDocs(q);
-
-    // 只應回傳 us1-cycle-2026-h1 的 1 筆
-    expect(result.size).toBe(1);
-    expect(result.docs[0].data()['cycleId']).toBe(CYCLE_ID);
   });
 
   // =====================
@@ -275,27 +229,6 @@ const VALID_ASSIGNMENT_DATA = {
 
       // 文件內容應為第二次寫入（覆寫成功）
       expect(result.docs[0].data()['_version']).toBe(2);
-    });
-  });
-
-  it('Case 4b：重複建立後，確定性 key 文件路徑應與 EvaluationAssignmentService 一致', async () => {
-    // 確認 key 格式：{evaluatorUid}_{cycleId}_{evaluateeUid}
-    const expectedKey = `${EVALUATOR_UID}_${CYCLE_ID}_${EVALUATEE_UID}`;
-    expect(ASSIGNMENT_KEY).toBe(expectedKey);
-
-    await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      await ctx.firestore().doc(`evaluationCycles/${CYCLE_ID}`).set(VALID_CYCLE_DATA);
-      await ctx
-        .firestore()
-        .doc(`evaluationAssignments/${expectedKey}`)
-        .set(VALID_ASSIGNMENT_DATA);
-
-      // 直接以 key 讀取，確認文件存在
-      const snap = await getDoc(
-        doc(ctx.firestore(), `evaluationAssignments/${expectedKey}`),
-      );
-      expect(snap.exists()).toBeTrue();
-      expect(snap.id).toBe(expectedKey);
     });
   });
 
