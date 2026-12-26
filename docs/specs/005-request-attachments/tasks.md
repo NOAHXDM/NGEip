@@ -20,6 +20,7 @@ updated: 2026-06-20
 - **[P]**：可平行執行（不同檔案、無相依）
 - **[Story]**：使用者故事 US1～US4
 - 每項任務均包含精確檔案路徑
+- `src/app/attachments/testing/` 的測試檔與 T029 的 spec 已移除；Rules 案例由 `tools/request-attachment-emulator-tests.cjs`（`npm run test:attachment-rules`）覆蓋
 
 ## Phase 1：準備（共享基礎）
 
