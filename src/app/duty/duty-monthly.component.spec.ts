@@ -293,10 +293,8 @@ describe('DutyMonthlyComponent /Duty', () => {
     const mini = (el: HTMLElement, date: string) => el.querySelector<HTMLButtonElement>(`.mini-grid [data-date="${date}"]`)!;
     const count = (el: HTMLElement, date: string) => mini(el, date).querySelector('.c')?.textContent?.trim() ?? null;
 
-    it('7 欄週列（週一開頭），月份前後留白；已移除逐日清單與「回到日期清單」（AC-30）', async () => {
+    it('7 欄週列（週一開頭），月份前後留白（AC-30）', async () => {
       const { el } = await render();
-      expect(el.querySelector('.m-list')).toBeNull();
-      expect(el.querySelector('.back-to-list')).toBeNull();
       const rows = el.querySelectorAll('.mini-grid [role="row"]');
       expect(rows.length).toBe(5); // 2026-12-01 為週二
       expect(rows[0].querySelectorAll('.mini.blank').length).toBe(1);

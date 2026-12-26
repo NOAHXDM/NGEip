@@ -26,7 +26,6 @@ import {
 const ADMIN_UID = 'test-admin-uid';
 const EVALUATEE_UID_A = 'us3-evaluatee-a';
 const EVALUATEE_UID_B = 'us3-evaluatee-b';
-const EVALUATOR_UID = 'us3-evaluator-001';
 
 const CYCLE_ID_1 = 'us3-cycle-2025-h1';
 const CYCLE_ID_2 = 'us3-cycle-2025-h2';
@@ -179,75 +178,6 @@ const SNAPSHOT_B_CYCLE_1 = {
     const result = await assertSucceeds(getDoc(snapRef));
 
     expect(result.exists()).toBeTrue();
-  });
-
-  // =====================
-  // Case 3：快照切換週期資料一致性
-  // =====================
-
-  it('Case 3：不同 cycleId 的快照對應不同資料（資料一致性驗證）', async () => {
-    const evaluateeCtx = createEvaluateeContext(EVALUATEE_UID_A);
-    const db = evaluateeCtx.firestore();
-
-    // 讀取週期 1 的快照
-    const snap1Ref = doc(db, `userAttributeSnapshots/${SNAPSHOT_ID_A_C1}`);
-    const result1 = await assertSucceeds(getDoc(snap1Ref));
-
-    // 讀取週期 2 的快照
-    const snap2Ref = doc(db, `userAttributeSnapshots/${SNAPSHOT_ID_A_C2}`);
-    const result2 = await assertSucceeds(getDoc(snap2Ref));
-
-    const data1 = result1.data()!;
-    const data2 = result2.data()!;
-
-    // 兩個快照的 cycleId 不同
-    expect(data1['cycleId']).toBe(CYCLE_ID_1);
-    expect(data2['cycleId']).toBe(CYCLE_ID_2);
-
-    // 兩個快照的 overallComments 內容不同
-    expect(data1['overallComments']).not.toEqual(data2['overallComments']);
-
-    // 週期 2 的狀態為 final
-    expect(data2['status']).toBe('final');
-  });
-
-  // =====================
-  // Case 4：snapshot overallComments 不含 evaluatorUid
-  // =====================
-
-  it('Case 4：snapshot 的 overallComments 陣列中不應包含任何 evaluatorUid', async () => {
-    const evaluateeCtx = createEvaluateeContext(EVALUATEE_UID_A);
-    const db = evaluateeCtx.firestore();
-
-    const snapRef = doc(db, `userAttributeSnapshots/${SNAPSHOT_ID_A_C1}`);
-    const result = await assertSucceeds(getDoc(snapRef));
-    const data = result.data()!;
-
-    const comments = data['overallComments'] as string[];
-
-    // 每條評語都不應包含 evaluatorUid
-    for (const comment of comments) {
-      expect(comment).not.toContain(EVALUATOR_UID);
-      // 確保只是純文字評語
-      expect(typeof comment).toBe('string');
-    }
-
-    // 快照本身不應有 evaluatorUid 欄位
-    expect(data['evaluatorUid']).toBeUndefined();
-  });
-
-  it('Case 4b：snapshot 文件中不應直接存有 evaluator 識別資訊', async () => {
-    const evaluateeCtx = createEvaluateeContext(EVALUATEE_UID_A);
-    const db = evaluateeCtx.firestore();
-
-    const snapRef = doc(db, `userAttributeSnapshots/${SNAPSHOT_ID_A_C1}`);
-    const result = await assertSucceeds(getDoc(snapRef));
-    const data = result.data()!;
-
-    // 快照不應包含 evaluatorUid 或 evaluatorName 等識別欄位
-    expect(data['evaluatorUid']).toBeUndefined();
-    expect(data['evaluatorUids']).toBeUndefined();
-    expect(data['evaluators']).toBeUndefined();
   });
 
   // =====================

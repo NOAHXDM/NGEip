@@ -34,29 +34,33 @@ related:
 
 PR 與 `main` push 會同時執行以下 job（見 [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)），每個 job 上限 10 分鐘：
 
-- `test`（不需要 Emulator）：
-  1. Functions lockfile 檢查、`re2js` stub 檢查（`npm run test:re2js-stub`）、圖示子集檢查（`npm run test:material-icons`，見[圖示字型](architecture.md#圖示字型)）、文件檢查（`npm run test:docs-check`、`npm run docs:check`）
-  2. TypeScript spec typecheck
-  3. Cloud Functions build 與單元測試（`npm run functions:test`）
-  4. headless Karma（`npm test -- --watch=false`）與 production build
-  5. 附件孤兒稽核（`npm run test:attachment-audit`、`npm run test:journey-audit`）
+- `test`：Cloud Functions build 與單元測試（`npm run functions:test`）、headless Karma（`npm test -- --watch=false`）
+- `build`：
+  1. Functions lockfile 檢查、`re2js` stub 檢查（`npm run test:re2js-stub`）、圖示子集檢查（`npm run test:material-icons`，見[圖示字型](architecture.md#圖示字型)）、文件檢查（`npm run test:docs-check`、`npm run docs:check`）、附件孤兒稽核（`npm run test:attachment-audit`、`npm run test:journey-audit`）
+  2. TypeScript spec typecheck 與 production build
 - `emulator-test (evaluation)`：評量考核整合測試（`npm run test:evaluation-integration`）
 - `emulator-test (duty)`：
   - 每月值班同步、暱稱與 Rules、016 值班 Telegram 通知對帳（假 Telegram＋可控時鐘），以及經 onCall 包裝與 Auth Emulator 驗證登入的 callable 端到端測試（`npm run test:duty-roster`）
-  - JSM 週報交易與 Rules（`npm run test:jsm-weekly`）
   - JSM 週報部署 IAM 設定（`npm run test:jsm-weekly-deployment`；會載入全域 Firebase CLI 的模組，因此放在有安裝 CLI 的 job）
-- `emulator-test (rules)`：使用者歷程 Rules 與整合測試（`npm run test:journey-rules`、`npm run test:journey-integration`）、餐費儲存、月統計、出勤期間查詢與申請紀錄離線狀態整合測試（`npm run test:meal-integration`）、附件 Rules（`npm run test:attachment-rules`）、使用者註冊 Rules（`npm run test:users-rules`）、系統設定與考核週期 Rules（`npm run test:system-config-rules`）、出勤 Rules（`npm run test:attendance-rules`）、筆電分期 Rules 與索引設定（`npm run test:subsidy-rules`）
+- `emulator-test (journey)`：使用者歷程整合測試（`npm run test:journey-integration`）、JSM 週報交易與 Rules（`npm run test:jsm-weekly`）
+- `emulator-test (meal)`：餐費儲存、月統計、出勤期間查詢與申請紀錄離線狀態整合測試（`npm run test:meal-integration`）
+- `emulator-test (rules)`：使用者歷程 Rules（`npm run test:journey-rules`）、附件 Rules（`npm run test:attachment-rules`）、出勤 Rules（`npm run test:attendance-rules`）、使用者註冊 Rules（`npm run test:users-rules`）、筆電分期 Rules 與索引設定（`npm run test:subsidy-rules`）、系統設定與考核週期 Rules（`npm run test:system-config-rules`）
 
-同組套件其中一套失敗時，其餘仍會跑完，並在 job 摘要標出失敗的套件。新增 Emulator 套件時加入其中一組的 `suites`。
+同組套件其中一套失敗時，其餘仍會跑完，並在 job 摘要標出失敗的套件。新增 Emulator 套件時加入目前最快的一組 `suites`，因為 CI 總時間取決於最慢的 job。各 job 共用一份 Firebase CLI 與 Emulator 快取，升級 `FIREBASE_TOOLS_VERSION` 後第一次執行會重新安裝。
 
 同一 PR 有新 commit 時會取消舊的執行。`main` 的 merge commit 若與 PR head 的 git tree 完全相同，且該 head 的 PR CI 已通過，就不重跑（PR CI 測的是 head 與當時 `main` 的合併結果，若之後 `main` 又前進，兩者理論上可能不同，此殘餘風險可接受）；直接 push、內容不同或查詢失敗時一律照常執行。
 
 若本機 Firebase CLI 遇到 Hosting web framework 設定，需使用支援 `FIREBASE_CLI_EXPERIMENTS=webframeworks` 的 Firebase CLI 版本。
 
+## 避免不穩定的測試
+
+- 直接以 `new` 建立並呼叫 `ngOnInit()` 的元件，測試結束時必須呼叫 `ngOnDestroy()`。殘留的 RxJS 計時器若在別的測試安裝 `jasmine.clock()` 期間觸發，會清不掉真正的計時器，之後拋出 `executing a cancelled action`，並算到當時正在執行的測試。
+- 以 Auth Emulator 註冊後，要再登入一次才使用 ID token。註冊時的登入時間與 token 生效時間分兩次取得，剛好跨秒時會被判定為已撤銷。
+
 ## Emulator 整合測試注意事項
 
 `npm run test:evaluation-integration` 以隔離 demo project 執行評鑑 Rules 與 US1–US4；一般 `npm test -- --watch=false` 仍略過這些 emulator 案例。
-附件的兩份 Karma rules spec 保留為契約參考，實際權限矩陣由 `npm run test:attachment-rules` 執行（含 Firestore／Storage、覆寫與清理佇列）。
+附件的權限矩陣由 `npm run test:attachment-rules` 執行（含 Firestore／Storage、覆寫與清理佇列）。
 Cloud Functions callable 不可只以「直接呼叫 handler」的測試驗證：firebase-functions 驗證登入時會先建立命名內部 App，直呼 handler 會漏掉這類初始化問題（見 PR #65）。callable 至少需有一個經 onCall 包裝、以 Auth Emulator 真實 ID token 呼叫，且在獨立 process 執行的整合測試，例如 `tools/duty-callable-integration-tests.cjs`。
 Karma 以 esbuild（`angular.json` 的 `builderMode: application`）建置；整合測試所需的 `firestore.rules` 由 `test` 的 `assets` 提供，路徑為 `/firestore.rules`。
 Karma 使用預設 sourcemap；若遇到瀏覽器載入逾時，可用 `--source-map=false` 作為診斷對照，不能以此取代原因調查。

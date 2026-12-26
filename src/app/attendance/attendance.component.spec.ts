@@ -36,6 +36,36 @@ describe('attendanceDateTimeOrderValidator', () => {
 });
 
 describe('AttendanceComponent attachments', () => {
+  let opened: AttendanceComponent[] = [];
+
+  function open(component: AttendanceComponent) {
+    component.ngOnInit();
+    opened.push(component);
+  }
+
+  afterEach(() => {
+    opened.forEach((component) => component.ngOnDestroy());
+    opened = [];
+  });
+
+  it('關閉後取消尚未觸發的日期計時器', () => {
+    jasmine.clock().install();
+    try {
+      const component = create();
+      open(component);
+      component.attendanceForm.patchValue({
+        startDateTime: new Date('2026-08-09T16:30:00'),
+        endDateTime: new Date('2026-08-10T00:30:00'),
+      } as any);
+      component.ngOnDestroy();
+      jasmine.clock().tick(500);
+      expect(component.endDatetimePickerMaxDate).toBeNull();
+      expect(component.startDatetimePickerMinDate).toBeNull();
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
+
   describe('overtime callout validation', () => {
     function overtime(existing = false) {
       const original = {
@@ -51,7 +81,7 @@ describe('AttendanceComponent attachments', () => {
         { convertDateByClientTimezone: (value: unknown) => value } as any,
         { title: 'test', attendance: existing ? original as any : undefined }
       );
-      component.ngOnInit();
+      open(component);
       if (!existing) component.attendanceForm.patchValue(original as any);
       return component;
     }
@@ -70,7 +100,6 @@ describe('AttendanceComponent attachments', () => {
       expect(component.attendanceForm.valid).toBeTrue();
       component.attendanceForm.patchValue({ userId: 'active' });
       expect(component.attendanceForm.hasError('calloutInvalid')).toBeTrue();
-      component.ngOnDestroy();
     });
     it('permits untouched legacy content for attachments but requires correction after a content edit', () => {
       const component = overtime(true);
@@ -81,7 +110,6 @@ describe('AttendanceComponent attachments', () => {
       expect(component.attendanceForm.hasError('calloutInvalid')).toBeTrue();
       component.attendanceForm.patchValue({ callout: 'active' });
       expect(component.attendanceForm.valid).toBeTrue();
-      component.ngOnDestroy();
     });
   });
   function create(attendance?: any, service: any = { typeList: [], reasonPriorityList: [] }): AttendanceComponent {
@@ -107,7 +135,7 @@ describe('AttendanceComponent attachments', () => {
         { convertDateByClientTimezone: (value: unknown) => value } as any,
         { title: 'edit', attendance }
       );
-      component.ngOnInit();
+      open(component);
       return component;
     }
 

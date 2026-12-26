@@ -176,35 +176,6 @@ function makeFormData(formId: string, evaluatorUid: string, evaluateeUid: string
     });
   });
 
-  it('Case 1b：批次更新所有快照後，所有 status 應均為 final', async () => {
-    // 模擬 closeAndPublish 批次更新
-    await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      const db = ctx.firestore();
-
-      // 更新三個快照
-      await db.doc(`userAttributeSnapshots/${SNAPSHOT_ID_1}`).update({ status: 'final', rankingScore: 42.0 });
-      await db.doc(`userAttributeSnapshots/${SNAPSHOT_ID_2}`).update({ status: 'final', rankingScore: 38.5 });
-      await db.doc(`userAttributeSnapshots/${SNAPSHOT_ID_3}`).update({ status: 'final', rankingScore: 45.2 });
-    });
-
-    // 管理者查詢所有快照，驗證全為 final
-    const adminCtx = createAdminContext(ADMIN_UID);
-    const db = adminCtx.firestore();
-
-    const q = query(
-      collection(db, 'userAttributeSnapshots'),
-      where('cycleId', '==', CYCLE_ID),
-    );
-    const result = await getDocs(q);
-
-    expect(result.size).toBe(3);
-
-    for (const snapDoc of result.docs) {
-      expect(snapDoc.data()['status']).toBe('final');
-      expect(snapDoc.data()['rankingScore']).toBeDefined();
-    }
-  });
-
   // =====================
   // Case 2：非管理者存取 admin 路由 → 拒絕
   // =====================

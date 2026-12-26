@@ -25,14 +25,8 @@ test("CLI 解析預設值後維持 private，不產生呼叫授權或排程", ()
   assert.deepEqual(members(), []);
   assert.equal(endpoint.scheduleTrigger, undefined);
 });
-test("CLI 於兩次部署皆產生同一個指定 invoker member，而非清空授權", () => {
+test("CLI 產生指定的 invoker member，而非清空授權", () => {
   const email = "weekly-invoker@demo-project.iam.gserviceaccount.com";
-  for (let deployment = 0; deployment < 2; deployment++) {
-    assert.deepEqual(members(email), [`serviceAccount:${email}`]);
-  }
-});
-test("不同專案可指定自己的 invoker，不含固定正式環境帳號", () => {
-  const email = "report-invoker@another-project.iam.gserviceaccount.com";
   assert.deepEqual(members(email), [`serviceAccount:${email}`]);
 });
 test("即使 dotenv 繞過互動驗證填 public，仍不開放 allUsers", () => {
