@@ -128,9 +128,9 @@ jobs:
           - group: journey
             suites: journey-integration jsm-weekly
           - group: meal
-            suites: meal-integration subsidy-rules system-config-rules
+            suites: meal-integration
           - group: rules
-            suites: journey-rules attachment-rules attendance-rules users-rules
+            suites: journey-rules attachment-rules attendance-rules users-rules subsidy-rules system-config-rules
     env:
       FIREBASE_CLI_EXPERIMENTS: webframeworks
       FIREBASE_TOOLS_VERSION: 14.27.0

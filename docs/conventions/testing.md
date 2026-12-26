@@ -43,8 +43,8 @@ PR 與 `main` push 會同時執行以下 job（見 [`.github/workflows/ci.yml`](
   - 每月值班同步、暱稱與 Rules、016 值班 Telegram 通知對帳（假 Telegram＋可控時鐘），以及經 onCall 包裝與 Auth Emulator 驗證登入的 callable 端到端測試（`npm run test:duty-roster`）
   - JSM 週報部署 IAM 設定（`npm run test:jsm-weekly-deployment`；會載入全域 Firebase CLI 的模組，因此放在有安裝 CLI 的 job）
 - `emulator-test (journey)`：使用者歷程整合測試（`npm run test:journey-integration`）、JSM 週報交易與 Rules（`npm run test:jsm-weekly`）
-- `emulator-test (meal)`：餐費儲存、月統計、出勤期間查詢與申請紀錄離線狀態整合測試（`npm run test:meal-integration`）、筆電分期 Rules 與索引設定（`npm run test:subsidy-rules`）、系統設定與考核週期 Rules（`npm run test:system-config-rules`）
-- `emulator-test (rules)`：使用者歷程 Rules（`npm run test:journey-rules`）、附件 Rules（`npm run test:attachment-rules`）、出勤 Rules（`npm run test:attendance-rules`）、使用者註冊 Rules（`npm run test:users-rules`）
+- `emulator-test (meal)`：餐費儲存、月統計、出勤期間查詢與申請紀錄離線狀態整合測試（`npm run test:meal-integration`）
+- `emulator-test (rules)`：使用者歷程 Rules（`npm run test:journey-rules`）、附件 Rules（`npm run test:attachment-rules`）、出勤 Rules（`npm run test:attendance-rules`）、使用者註冊 Rules（`npm run test:users-rules`）、筆電分期 Rules 與索引設定（`npm run test:subsidy-rules`）、系統設定與考核週期 Rules（`npm run test:system-config-rules`）
 
 同組套件其中一套失敗時，其餘仍會跑完，並在 job 摘要標出失敗的套件。新增 Emulator 套件時加入目前最快的一組 `suites`，因為 CI 總時間取決於最慢的 job。各 job 共用一份 Firebase CLI 與 Emulator 快取，升級 `FIREBASE_TOOLS_VERSION` 後第一次執行會重新安裝。
 
