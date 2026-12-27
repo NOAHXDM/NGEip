@@ -276,7 +276,7 @@ const avatar = (context, uid) => ref(context.storage(), `avatars/${uid}/avatar.w
 const uploadAvatar = (context, uid) => uploadBytes(avatar(context, uid), new Blob(['x'], { type: 'image/webp' }), { contentType: 'image/webp' });
 
 test('Storage：在職同仁可存取頭像與附件', async () => {
-  await Promise.all(activeUids.map(async (uid) => {
+  for (const uid of activeUids) {
     const context = env.authenticatedContext(uid);
     const file = (path) => ref(context.storage(), path);
     await assertSucceeds(getBytes(avatar(context, uid)));
@@ -288,7 +288,7 @@ test('Storage：在職同仁可存取頭像與附件', async () => {
     await assertSucceeds(uploadBytes(file(journeyPath(uid, 'journey-upload')), pdf(), journeyMetadata(uid, 'journey-upload')));
     for (const name of ['residual', 'queued']) await assertSucceeds(deleteObject(file(requestPath(uid, name))));
     for (const name of ['journey-residual', 'journey-queued']) await assertSucceeds(deleteObject(file(journeyPath(uid, name))));
-  }));
+  }
   const admin = env.authenticatedContext('admin');
   await assertSucceeds(uploadAvatar(admin, 'left-member'));
   await assertSucceeds(deleteObject(avatar(admin, 'left-member')));
@@ -297,7 +297,7 @@ test('Storage：在職同仁可存取頭像與附件', async () => {
 });
 
 test('Storage：無效帳號不可下載、上傳或使用離職後殘留的工作階段', async () => {
-  await Promise.all([undefined, ...deniedUids].map(async (uid) => {
+  for (const uid of [undefined, ...deniedUids]) {
     const context = uid ? env.authenticatedContext(uid) : env.unauthenticatedContext();
     const owner = uid ?? 'member-missing';
     const file = (path) => ref(context.storage(), path);
@@ -310,7 +310,7 @@ test('Storage：無效帳號不可下載、上傳或使用離職後殘留的工�
     await assertFails(uploadBytes(file(journeyPath(owner, 'journey-upload')), pdf(), journeyMetadata(owner, 'journey-upload')));
     await assertFails(deleteObject(file(requestPath(owner, 'residual'))));
     await assertFails(deleteObject(file(journeyPath(owner, 'journey-residual'))));
-  }));
+  }
   const leftAdmin = env.authenticatedContext('left-admin');
   await assertFails(deleteObject(ref(leftAdmin.storage(), requestPath('member-missing', 'residual'))));
 });
