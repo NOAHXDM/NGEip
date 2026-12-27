@@ -199,6 +199,7 @@ function cycleDocs(cycleId: string): [string, Doc][] {
         `userAttributeSnapshots/${cycleId}_member-${index}`,
         { cycleId, userId: `member-${index}`, status: 'preview' },
       ]),
+      ['users/late', { role: 'user' }],
       ...['a', 'b', 'c', 'd'].map((evaluatorUid) => form(evaluatorUid, steady)),
       form('outlier', extreme),
       [`evaluationAssignments/${assignmentId}`, {

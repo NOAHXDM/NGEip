@@ -2,7 +2,7 @@
 title: 補助
 type: feature
 status: shipped
-updated: 2026-12-25
+updated: 2026-12-27
 related:
   - src/app/subsidy/
 ---
@@ -43,7 +43,7 @@ related:
 - 此 Tab 固定呈現全體待領完紀錄，不套用補助類型或日期條件；切換進入時會停用並關閉篩選面板，但保留原篩選值，返回其他 Tab 後可繼續使用。
 - 每筆紀錄保留申請歷史與分期記錄入口，方便管理員直接檢視稽核軌跡或登錄下一期款項。
 - 上述查詢依賴 `firestore.indexes.json` 的 `installments` 單一欄位索引，須先於前端部署，見[正式部署檢查清單](../runbooks/deployment.md)。
-- `installments` 登入者皆可讀取（含跨申請的 collection group 查詢），僅管理員可新增，不可修改或刪除。
+- `installments` 在職同仁皆可讀取（含跨申請的 collection group 查詢），僅管理員可新增，不可修改或刪除。
 
 ## 相關規格
 

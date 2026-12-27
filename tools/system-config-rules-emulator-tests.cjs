@@ -1,10 +1,9 @@
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
-const { deleteDoc, deleteField, doc, getDoc, serverTimestamp, setDoc, updateDoc } = require('firebase/firestore');
+const { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } = require('firebase/firestore');
 
 // systemConfig/license 與 evaluationCycles.completedAssignments 的 Security Rules 驗證。
-// 修正前 license 為 `allow read, write: if true`，任何人（含未登入）皆可改授權上限。
 const projectId = 'demo-system-config-rules';
 const adminUid = 'config-admin';
 const userUid = 'config-user';
@@ -43,13 +42,14 @@ async function main() {
     const userDb = env.authenticatedContext(userUid).firestore();
     const adminDb = env.authenticatedContext(adminUid).firestore();
 
-    // 1. 文件不存在時，未登入的 App 初始化只能以預設值建立。
-    await assertFails(setDoc(doc(anonymousDb, ...licensePath), { ...defaultLicense(), maxUsers: 9999 }));
-    await assertFails(setDoc(doc(anonymousDb, ...licensePath), { ...defaultLicense(), extra: true }));
-    await assertSucceeds(setDoc(doc(anonymousDb, ...licensePath), defaultLicense()));
+    for (const db of [anonymousDb, userDb, adminDb]) {
+      await assertFails(setDoc(doc(db, ...licensePath), defaultLicense()));
+    }
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), ...licensePath), defaultLicense()));
 
-    // 2. 註冊流程在登入前需讀取授權上限。
-    await assertSucceeds(getDoc(doc(anonymousDb, ...licensePath)));
+    await assertFails(getDoc(doc(anonymousDb, ...licensePath)));
+    await assertFails(getDoc(doc(env.authenticatedContext('no-profile').firestore(), ...licensePath)));
+    await assertSucceeds(getDoc(doc(userDb, ...licensePath)));
 
     // 3. 非管理員（含未登入）不得修改設定。
     await assertFails(setDoc(doc(anonymousDb, ...licensePath), settings(), { merge: true }));
@@ -62,13 +62,6 @@ async function main() {
     await assertFails(setDoc(doc(adminDb, ...licensePath), settings({ maxUsers: 0 }), { merge: true }));
     await assertFails(setDoc(doc(adminDb, ...licensePath), settings({ initialSettlementYear: 0 }), { merge: true }));
     await assertFails(setDoc(doc(adminDb, ...licensePath), settings({ maxUsers: '20' }), { merge: true }));
-
-    // 5. 任何人只能清除舊欄位 currentUsers，不能藉此夾帶其他欄位。
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await updateDoc(doc(ctx.firestore(), ...licensePath), { currentUsers: 3 });
-    });
-    await assertFails(updateDoc(doc(anonymousDb, ...licensePath), { currentUsers: deleteField(), maxUsers: 9999 }));
-    await assertSucceeds(updateDoc(doc(anonymousDb, ...licensePath), { currentUsers: deleteField() }));
 
     // 6. 任何人都不得刪除授權設定。
     await assertFails(deleteDoc(doc(adminDb, ...licensePath)));

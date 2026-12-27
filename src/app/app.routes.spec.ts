@@ -7,6 +7,10 @@ import { SystemConfigComponent } from './system-config/system-config.component';
 import { UserListComponent } from './user-list/user-list.component';
 import { UserProfileComponent } from './user-profile/user-profile.component';
 
+it('不提供自行註冊頁', () => {
+  expect(routes.map((route) => route.path)).toEqual(['', 'Login']);
+});
+
 describe('主版面路由', () => {
   const children = routes.find((route) => route.component === LayoutComponent)?.children;
 
@@ -24,7 +28,7 @@ describe('主版面路由', () => {
     });
   }
 
-  it('/Duty 在需登入的 Layout 之下，所有已登入者可看（AC-46、AC-47）', () => {
+  it('/Duty 在需登入的 Layout 之下，所有在職同仁可看（AC-46、AC-47）', () => {
     const layout = routes.find((route) => route.component === LayoutComponent);
     const route = children?.find((child) => child.path === 'Duty');
     expect(layout?.canActivate?.length).toBeGreaterThan(0);

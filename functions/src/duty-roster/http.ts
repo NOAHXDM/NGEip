@@ -150,7 +150,7 @@ export function dutyCallableOrigins(projectId: string, emulator = process.env.FU
   return origins;
 }
 
-const callableOptions = {
+export const callableOptions = {
   region: "asia-east1",
   serviceAccount: DUTY_RUNTIME_SERVICE_ACCOUNT,
   cors: dutyCallableOrigins(deploymentProjectId()!),

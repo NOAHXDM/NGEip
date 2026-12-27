@@ -3,8 +3,7 @@ import {
   Auth,
   User as FirebaseUser,
   authState,
-  createUserWithEmailAndPassword,
-  deleteUser,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
 } from '@angular/fire/auth';
@@ -15,8 +14,8 @@ import {
   collection,
   collectionData,
   doc,
-  docData,
-  getDocs,
+  DocumentSnapshot,
+  fromRef,
   orderBy,
   query,
   runTransaction,
@@ -29,16 +28,18 @@ import { subMonths, subYears } from 'date-fns';
 import {
   catchError,
   combineLatest,
-  defer,
+  distinctUntilChanged,
+  filter,
   from,
   map,
   Observable,
   of,
   shareReplay,
+  startWith,
   switchMap,
 } from 'rxjs';
 
-import { License } from './system-config.service';
+import { ClockService } from './clock.service';
 import { StorageService } from './storage.service';
 import { TimezoneService } from './timezone.service';
 
@@ -46,8 +47,7 @@ export const TELEGRAM_USERNAME_PATTERN = /^@?[A-Za-z0-9_]{5,32}$/;
 
 export const USER_NAME_MAX_LENGTH = 50;
 
-// Firebase Auth 會將 Email 去除前後空白並轉小寫；users 文件與重複檢查需使用相同形式，Rules 也以此比對。
-export function normalizeRegistrationEmail(value: string | null | undefined): string {
+export function normalizeEmail(value: string | null | undefined): string {
   return (value || '').trim().toLowerCase();
 }
 
@@ -70,6 +70,19 @@ export function toMillis(value: unknown): number | null {
   return typeof candidate.toMillis === 'function' ? candidate.toMillis() : null;
 }
 
+export function isActiveMember(user: Pick<User, 'exitDate'> | undefined, now: Date): boolean {
+  if (!user) return false;
+  const exitDate: unknown = user.exitDate;
+  if (exitDate === undefined || exitDate === null || exitDate === '') return true;
+  const exitMillis = toMillis(exitDate);
+  return exitMillis !== null && exitMillis > now.getTime();
+}
+
+interface Session {
+  access: 'loading' | 'signed-out' | 'denied' | 'active';
+  user?: User;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -77,39 +90,50 @@ export class UserService {
   private readonly auth = inject(Auth);
   private readonly firestore: Firestore = inject(Firestore);
   private readonly injector = inject(EnvironmentInjector);
+  private readonly clock = inject(ClockService);
   private readonly authState$: Observable<FirebaseUser | null> = authState(
     this.auth
   );
-  readonly currentUser$ = this.authState$.pipe(
+  private readonly session$: Observable<Session> = this.authState$.pipe(
     switchMap((user) =>
-      runInInjectionContext(this.injector, () =>
-        docData(doc(this.firestore, 'users', user!.uid), {
-          idField: 'uid',
-        }) as Observable<User>
-      )
+      user
+        ? this.memberSession(user.uid).pipe(startWith<Session>({ access: 'loading' }))
+        : of<Session>({ access: 'signed-out' })
     ),
     shareReplay(1)
   );
-  readonly list$ = combineLatest([
-    this.currentUser$,
-    // defer：延後 collection 查詢至實際訂閱時才建立，避免欄位初始化階段即呼叫
-    // Firebase SDK（同時讓服務在單元測試中可被建構）。
-    defer(() =>
-      collectionData(
-        query(collection(this.firestore, 'users'), orderBy('startDate', 'asc')),
-        {
-          idField: 'uid',
-        }
-      )
+  readonly access$ = this.session$.pipe(
+    map(({ access }) => access),
+    filter((access) => access !== 'loading'),
+    distinctUntilChanged()
+  );
+  readonly currentUser$ = this.session$.pipe(
+    map(({ user }) => user),
+    filter((user) => user !== undefined)
+  );
+  readonly list$ = this.session$.pipe(
+    map(({ user }) => user?.uid),
+    distinctUntilChanged(),
+    switchMap((uid) =>
+      uid
+        ? combineLatest([
+            this.currentUser$,
+            runInInjectionContext(this.injector, () =>
+              collectionData(
+                query(collection(this.firestore, 'users'), orderBy('startDate', 'asc')),
+                { idField: 'uid' }
+              )
+            ) as Observable<User[]>,
+          ]).pipe(catchError(() => of(null)))
+        : of(null)
     ),
-  ]).pipe(
-    map(([currentUser, users]) => {
-      const excludeMyself = users.filter(
-        (user) => user.uid != currentUser.uid
-      ) as User[];
-      return [currentUser, ...excludeMyself];
+    map((data) => {
+      if (!data) return null;
+      const [currentUser, users] = data;
+      return [currentUser, ...users.filter((user) => user.uid !== currentUser.uid)];
     }),
-    shareReplay(1)
+    shareReplay(1),
+    filter((users) => users !== null)
   );
   readonly namesByUid$ = this.list$.pipe(
     map((users) => new Map(users.map((user) => [user.uid!, user.name]))),
@@ -126,64 +150,19 @@ export class UserService {
    * 規避 ES module 匯出 non-configurable 無法 spyOn 的限制（與 evaluation 服務同策略）。
    */
   readonly _fn = {
-    collection,
-    createUserWithEmailAndPassword,
-    deleteUser,
     doc,
-    getDocs,
     httpsCallable,
-    runTransaction,
+    sendPasswordResetEmail,
     updateDoc,
   };
 
-  createUser(rawEmail: string, password: string, rawName: string) {
-    const email = normalizeRegistrationEmail(rawEmail);
-    const name = (rawName || '').trim();
-    return defer(async () => {
-      const { user } = await this._fn.createUserWithEmailAndPassword(this.auth, email, password);
-      try {
-        await this.registerProfile(user.uid, normalizeRegistrationEmail(user.email ?? email), name);
-      } catch (error) {
-        await this._fn.deleteUser(user).catch(() => undefined);
-        throw error;
-      }
-    });
+  createAccount(name: string, email: string): Observable<void> {
+    const data = { name: name.trim(), email: normalizeEmail(email) };
+    return from(this.callable<typeof data, { uid: string }>('createUserAccount')(data)).pipe(map(() => undefined));
   }
 
-  private async registerProfile(uid: string, email: string, name: string) {
-    const snapshot = await this._fn.getDocs(this._fn.collection(this.firestore, 'users'));
-    const users = snapshot.docs.map((userDoc) => userDoc.data() as User);
-    if (users.some((user) => user.email === email)) {
-      throw new Error('電子郵件已存在');
-    }
-    const activeUserCount = users.filter((user) => !user.exitDate).length;
-
-    await this._fn.runTransaction(this.firestore, async (transaction) => {
-      const license = (
-        await transaction.get(this._fn.doc(this.firestore, 'systemConfig', 'license'))
-      ).data() as License;
-      if (activeUserCount >= license.maxUsers) {
-        throw new Error('已達到最大使用者數量。請聯繫您的系統管理員。');
-      }
-      const user: User = {
-        email,
-        name,
-        remainingLeaveHours: 0,
-        remoteWorkEligibility: 'N/A',
-        remoteWorkRecommender: [],
-        role: users.length ? 'user' : 'admin',
-        startDate: serverTimestamp(),
-      };
-      transaction.set(this._fn.doc(this.firestore, 'users', uid), user);
-      // Rules 只允許系統第一位註冊者成為管理員，且必須同 batch 建立唯一的 adminBootstrap 標記；
-      // 之後的註冊者一律為 user，管理員身分只能由既有管理員指派。
-      if (user.role === 'admin') {
-        transaction.set(this._fn.doc(this.firestore, 'systemConfig', 'adminBootstrap'), {
-          adminUid: uid,
-          createdAt: serverTimestamp(),
-        });
-      }
-    });
+  sendPasswordReset(email: string): Observable<void> {
+    return from(this._fn.sendPasswordResetEmail(this.auth, normalizeEmail(email)));
   }
 
   /**
@@ -236,6 +215,26 @@ export class UserService {
           ? this.storageService.deleteAvatar(user.uid!).pipe(catchError(() => of(void 0)))
           : of(void 0)
       )
+    );
+  }
+
+  private memberSession(uid: string): Observable<Session> {
+    const snapshots$ = runInInjectionContext(this.injector, () =>
+      fromRef(doc(this.firestore, 'users', uid), { includeMetadataChanges: true })
+    ) as Observable<DocumentSnapshot>;
+    return snapshots$.pipe(
+      map((snapshot) => ({
+        fromCache: snapshot.metadata.fromCache,
+        user: snapshot.exists() ? ({ ...snapshot.data(), uid } as User) : undefined,
+      })),
+      filter(({ fromCache, user }) => !fromCache || isActiveMember(user, new Date())),
+      map(({ user }) => user),
+      switchMap((user) =>
+        this.clock
+          .select((now) => isActiveMember(user, now))
+          .pipe(map((active): Session => (active ? { access: 'active', user } : { access: 'denied' })))
+      ),
+      catchError(() => of<Session>({ access: 'denied' }))
     );
   }
 

@@ -5,11 +5,9 @@ import {
   Timestamp,
   doc,
   docData,
-  runTransaction,
-  serverTimestamp,
   setDoc,
 } from '@angular/fire/firestore';
-import { catchError, from, Observable, of } from 'rxjs';
+import { from, Observable } from 'rxjs';
 
 @Injectable({
   providedIn: 'root',
@@ -23,29 +21,6 @@ export class SystemConfigService {
     ) as Observable<License>
   );
   constructor() {}
-
-  createLicenseIfNotExists() {
-    const systemConfigRef = doc(this.firestore, 'systemConfig', 'license');
-
-    return from(
-      runTransaction(this.firestore, async (transaction) => {
-        const systemConfigDoc = await transaction.get(systemConfigRef);
-        if (systemConfigDoc.exists()) {
-          return;
-        }
-
-        // Initialize the license
-        const license = {
-          maxUsers: 10,
-          lastUpdated: serverTimestamp(),
-          initialSettlementYear: new Date().getFullYear(),
-          timeFilterRange: false,
-          overtimePriorityReplacedByLeave: [],
-        };
-        transaction.set(systemConfigRef, license);
-      })
-    ).pipe(catchError(() => of()));
-  }
 
   updateLicense(
     maxUsers: number,

@@ -2,7 +2,7 @@
 title: 文件總索引
 type: index
 status: active
-updated: 2026-12-14
+updated: 2026-12-27
 ---
 
 # 文件總索引
@@ -55,6 +55,7 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 | 015 | 每月值班／On-call。⚠ 下月預同步已由 016 改為月底前 7 日每天執行；手機逐日清單已由 016 改為迷你月曆 | [015-monthly-duty-roster](specs/015-monthly-duty-roster/spec.md) |
 | 016 | 下月 On-call 班表 Telegram 通知與手機月班表精簡（迷你月曆） | [016-duty-oncall-telegram-notice](specs/016-duty-oncall-telegram-notice/spec.md) |
 | 017 | 2027 年補助上限調整（Training + AI Tool 共用上限與 Health Check 加額，依生效日切換） | [017-subsidy-limits-2027](specs/017-subsidy-limits-2027/spec.md) |
+| 018 | 管理員建立帳號，僅在職同仁可存取 | [018-admin-created-accounts](specs/018-admin-created-accounts/spec.md) |
 
 ## 功能操作說明
 
@@ -68,7 +69,7 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 | [使用者歷程時間軸](features/user-journey-timeline.md) | 006 |
 | [評量考核系統](features/peer-evaluation.md) | 002 |
 | [每月值班／On-call 與今日值班面板](features/ops-duty.md) | 015、016 |
-| [個人資料](features/user-profile.md) | — |
+| [個人資料與帳號](features/user-profile.md) | 018 |
 | [瀏覽器推播通知](features/web-push-notifications.md) | 008 |
 | [Jira Google Docs 描述同步](features/jsm-google-doc-description.md) | 011 |
 | [JSM 每週報表](features/jsm-weekly-report.md) | 013 |
@@ -83,6 +84,7 @@ NGEip 所有文件的入口。代理人查詢任何文件前，請先從這裡�
 | [JSM 週報手動部署與操作](runbooks/jsm-weekly-report.md) | Secret 設定、政府行事曆匯入、人工補跑 |
 | [Jira Google Docs 描述同步部署](runbooks/jsm-google-doc-description.md) | 只部署 `getGoogleDocPlainText` |
 | [附件孤兒稽核與 cleanup 重試](runbooks/attachment-orphan-audit.md) | 申請附件與歷程附件的稽核 worker |
+| [帳號管理與在職存取部署](runbooks/user-accounts.md) | 018 IAM、部署順序與退回、全新環境第一位管理員 |
 | [正式部署檢查清單](runbooks/deployment.md) | 部署前確認項目 |
 
 ## 驗收紀錄

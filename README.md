@@ -28,7 +28,7 @@ Firebase Cloud Messaging 則負責經使用者同意後的非敏感瀏覽器推�
 
 | 功能 | 說明 |
 | --- | --- |
-| 使用者註冊、登入與角色管理 | Firebase Authentication，使用者主檔以 UID 存於 Firestore |
+| 帳號、登入與角色管理 | 由管理員[新增同仁](docs/features/user-profile.md#帳號)，僅在職同仁可存取資料 |
 | [出勤申請與審核](docs/features/attendance.md) | 申請類型、加班原因、審核權限、代理人代改、加班通報人核准 |
 | 請假規則、餘額與異動管理 | 特休餘額隨審核原子扣除／補回（見[出勤申請與審核](docs/features/attendance.md)） |
 | [補助](docs/features/subsidy.md) | Training + AI Tool 共用額度池、筆電補助分期追蹤 |
@@ -40,7 +40,7 @@ Firebase Cloud Messaging 則負責經使用者同意後的非敏感瀏覽器推�
 | [瀏覽器推播通知](docs/features/web-push-notifications.md) | 使用者自行允許或停用，含 iOS／Android 加入主畫面教學 |
 | [Jira Google Docs 描述同步](docs/features/jsm-google-doc-description.md) | Cloud Function 將留言指定文件的純文字寫入工單描述 |
 | [JSM 每週報表](docs/features/jsm-weekly-report.md) | 依政府行事曆於最後工作日產生已完成工單 Excel 並傳送 Telegram |
-| 系統設定 | 註冊上限等系統參數；在職人數由 `users` 集合即時計算（見[架構約束](docs/conventions/architecture.md)） |
+| 系統設定 | 人數上限等系統參數；在職人數由 `users` 集合即時計算（見[架構約束](docs/conventions/architecture.md)） |
 
 ## 技術堆疊
 
@@ -82,6 +82,8 @@ npm start
 - Storage Emulator：`http://localhost:9199`
 - Functions Emulator：`http://localhost:5001`
 
+第一次使用需先建立管理員，見[全新環境的第一位管理員](docs/runbooks/user-accounts.md#全新環境的第一位管理員)。
+
 常用指令：
 
 ```bash
@@ -95,6 +97,8 @@ npm run test:attendance-rules       # 執行 attendance 審核／特休 Firestor
 npm run test:attachment-rules       # 執行附件 Firestore／Storage Rules 矩陣
 npm run test:journey-rules          # 執行使用者歷程 Firestore／Storage Rules 矩陣
 npm run test:journey-integration    # 執行使用者歷程 Angular + Firestore Emulator 整合測試
+npm run test:member-access-rules    # 執行在職存取 Firestore／Storage Rules 矩陣
+npm run test:user-account           # 執行新增同仁 callable 整合測試
 npm run test:attachment-audit       # 執行附件孤兒分類測試
 npm run audit:request-attachments   # 正式資料 dry-run（需 Admin SDK 憑證）
 npm run deploy     # 建置並部署至 Firebase（使用 firebase.prod.json）

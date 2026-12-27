@@ -28,6 +28,7 @@ import {
   createEvaluateeContext,
   seedAdminUser,
   clearFirestoreData,
+  seedMembers,
 } from './emulator-setup';
 
 // =====================
@@ -109,6 +110,7 @@ function makeFormData(formId: string, evaluatorUid: string, evaluateeUid: string
     testEnv = await initTestEnv();
     await clearFirestoreData();
     await seedAdminUser(ADMIN_UID);
+    await seedMembers(NON_ADMIN_UID, EVALUATEE_UID_1);
 
     // 預先種入測試資料
     await testEnv.withSecurityRulesDisabled(async (ctx) => {

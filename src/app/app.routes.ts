@@ -3,7 +3,6 @@ import { adminGuard } from './guards/admin.guard';
 import { authGuard, noAuthGuard } from './guards/auth.guard';
 import { LayoutComponent } from './layout/layout.component';
 import { LoginComponent } from './login/login.component';
-import { RegisterComponent } from './register/register.component';
 import { EVALUATION_ROUTES } from './evaluation/evaluation.routes';
 
 export const routes: Routes = [
@@ -77,9 +76,4 @@ export const routes: Routes = [
     ],
   },
   { path: 'Login', component: LoginComponent, canActivate: [noAuthGuard] },
-  {
-    path: 'Register',
-    component: RegisterComponent,
-    canActivate: [noAuthGuard],
-  },
 ];

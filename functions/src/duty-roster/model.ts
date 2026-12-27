@@ -1,3 +1,4 @@
+import { Timestamp } from "firebase-admin/firestore";
 import type { FunctionsErrorCode } from "firebase-functions/v2/https";
 
 /**
@@ -15,12 +16,24 @@ export class DutyError extends Error {
   }
 }
 
+interface UserSnapshot {
+  exists: boolean;
+  get(field: string): unknown;
+}
+
+export function isActiveMember(user: UserSnapshot, now = Date.now()): boolean {
+  if (!user.exists) return false;
+  const exitDate = user.get("exitDate");
+  if (exitDate === undefined || exitDate === null || exitDate === "") return true;
+  return exitDate instanceof Timestamp && exitDate.toMillis() > now;
+}
+
 /**
- * 呼叫者是否為管理員：與前端 isAdmin$ 及 Rules isAdmin() 同一授權來源（users/{uid}.role）。
- * 同步與暱稱 callable 共用，調整角色判斷時只改這裡。
+ * 呼叫者是否為在職管理員：與前端 isAdmin$ 及 Rules isAdmin() 同一授權來源（users/{uid}）。
+ * 各 callable 共用，調整角色判斷時只改這裡。
  */
-export function isAdminRecord(user: { get(field: string): unknown } | undefined | null): boolean {
-  return user?.get("role") === "admin";
+export function isAdminRecord(user: UserSnapshot): boolean {
+  return isActiveMember(user) && user.get("role") === "admin";
 }
 
 export function requireDuty(

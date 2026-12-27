@@ -1,19 +1,14 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createServer } = require("node:http");
 const { getApps, deleteApp } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
+const { firestoreHost, signUpThenSignIn, startCallables } = require("./callable-test-harness.cjs");
 
 // 015 callable 端到端整合測試：經過 firebase-functions 的 onCall 包裝（CORS、請求格式、
 // 以 Auth Emulator 驗證 ID token），而非直接呼叫 handler。
 // 必須在獨立 process 執行且不得預先建立預設 Firebase App：firebase-functions 驗證登入時會先建立
 // 命名內部 App，這正是直呼 handler 的測試抓不到的「預設 App 不存在」500（PR #65）。
 const projectId = "demo-duty-roster";
-const authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
-const firestoreHost = process.env.FIRESTORE_EMULATOR_HOST;
-if (!authHost?.startsWith("127.0.0.1:") || !firestoreHost?.startsWith("127.0.0.1:")) {
-  throw new Error("只允許本機 Auth 與 Firestore Emulator");
-}
 if (process.env.GCLOUD_PROJECT !== projectId) throw new Error(`GCLOUD_PROJECT 必須為 ${projectId}`);
 
 const http = require("../functions/lib/duty-roster/http.js");
@@ -37,70 +32,18 @@ async function seedUser(uid, name, email) {
   assert.equal(response.status, 200, await response.text());
 }
 
-let server;
-let baseUrl;
-
-/** 模擬 Cloud Run functions framework 提供給 handler 的 express 介面（只實作 onCall 需要的部分）。 */
-function serve(handlers) {
-  return createServer((req, res) => {
-    let raw = "";
-    req.on("data", chunk => { raw += chunk; });
-    req.on("end", () => {
-      req.body = raw ? JSON.parse(raw) : undefined;
-      req.header = req.get = name => req.headers[name.toLowerCase()];
-      res.status = code => { res.statusCode = code; return res; };
-      res.send = body => {
-        if (typeof body === "object") {
-          res.setHeader("Content-Type", "application/json");
-          res.end(JSON.stringify(body));
-        } else {
-          res.end(body);
-        }
-        return res;
-      };
-      res.json = res.send;
-      const handler = handlers[req.url.slice(1)];
-      if (!handler) { res.statusCode = 404; res.end(); return; }
-      handler(req, res);
-    });
-  });
-}
-
-async function requestIdToken(method, email) {
-  const response = await fetch(`http://${authHost}/identitytoolkit.googleapis.com/v1/accounts:${method}?key=demo-key`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password: "password123", returnSecureToken: true }),
-  });
-  const body = await response.json();
-  assert.equal(response.status, 200, JSON.stringify(body));
-  return { uid: body.localId, idToken: body.idToken };
-}
-
-async function signUpThenSignIn(email) {
-  await requestIdToken("signUp", email);
-  return requestIdToken("signInWithPassword", email);
-}
-
-async function call(name, data, { idToken, origin } = {}) {
-  const headers = { "Content-Type": "application/json" };
-  if (idToken) headers.Authorization = `Bearer ${idToken}`;
-  if (origin) headers.Origin = origin;
-  const response = await fetch(`${baseUrl}/${name}`, { method: "POST", headers, body: JSON.stringify({ data }) });
-  return { status: response.status, body: await response.json().catch(() => null), headers: response.headers };
-}
+let callables;
+const call = (...args) => callables.call(...args);
 
 test.before(async () => {
-  server = serve({
+  callables = await startCallables({
     updateUserProfile: http.updateUserProfile,
     syncMonthlyDuty: http.syncMonthlyDuty,
   });
-  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
-  baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
 
 test.after(async () => {
-  await new Promise(resolve => server.close(resolve));
+  await callables.close();
   await Promise.all(getApps().map(app => deleteApp(app)));
 });
 

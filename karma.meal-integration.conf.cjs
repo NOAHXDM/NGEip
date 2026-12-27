@@ -6,7 +6,7 @@ module.exports = function (config) {
     browserNoActivityTimeout: 120000,
     failOnEmptyTestSuite: true,
     client: {
-      args: ['mealIntegration', process.env.FIRESTORE_EMULATOR_HOST],
+      args: ['mealIntegration', process.env.FIRESTORE_EMULATOR_HOST, process.env.FIREBASE_AUTH_EMULATOR_HOST],
       jasmine: { timeoutInterval: 30000 },
     },
   });

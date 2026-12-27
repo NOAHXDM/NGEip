@@ -32,6 +32,9 @@ describeWithEmulator('出勤申請期間查詢（Firestore Emulator）', () => {
 
   beforeEach(async () => {
     await env.clearFirestore();
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore() as unknown as Firestore, 'users/member'), { role: 'user' });
+    });
     TestBed.configureTestingModule({
       providers: [
         provideManualClock(new Date(2026, 7, 11, 10)),

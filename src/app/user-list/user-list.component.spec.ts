@@ -5,6 +5,7 @@ import { Timestamp } from 'firebase/firestore';
 import { BehaviorSubject, of } from 'rxjs';
 
 import { User, UserService } from '../services/user.service';
+import { AddUserDialogComponent } from './add-user-dialog.component';
 import { NO_RECOMMENDER } from '../utils/remote-work-recommendation';
 import { recommenderMenuGroups, UserListComponent, userSortValue } from './user-list.component';
 
@@ -21,7 +22,7 @@ describe('UserListComponent 遠距工作推薦關係（v14 整合）', () => {
   let list$: BehaviorSubject<User[]>;
   let dialog: jasmine.SpyObj<MatDialog>;
 
-  async function setup(users = baseUsers) {
+  async function setup(users = baseUsers, isAdmin = false) {
     list$ = new BehaviorSubject<User[]>(users);
     dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['open']);
     dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as never);
@@ -29,7 +30,7 @@ describe('UserListComponent 遠距工作推薦關係（v14 整合）', () => {
       imports: [UserListComponent],
       providers: [
         provideNoopAnimations(),
-        { provide: UserService, useValue: { list$, isAdmin$: of(false) } },
+        { provide: UserService, useValue: { list$, isAdmin$: of(isAdmin) } },
         { provide: MatDialog, useValue: dialog },
       ],
     })
@@ -331,6 +332,16 @@ describe('UserListComponent 遠距工作推薦關係（v14 整合）', () => {
 
     expect(rowOf('陳怡安')).toBe(row);
     expect(rowNames().length).toBe(baseUsers.length);
+  });
+
+  it('只有管理員看得到「新增同仁」，點擊後開啟對話框', async () => {
+    const { el } = await setup();
+    expect(el.querySelector('.add-user')).toBeNull();
+    TestBed.resetTestingModule();
+
+    const admin = await setup(baseUsers, true);
+    admin.el.querySelector<HTMLButtonElement>('.add-user')!.click();
+    expect(dialog.open).toHaveBeenCalledOnceWith(AddUserDialogComponent, jasmine.anything());
   });
 
   it('整列點擊仍開啟詳情', async () => {

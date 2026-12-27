@@ -17,6 +17,7 @@ import {
   createEvaluateeContext,
   seedAdminUser,
   clearFirestoreData,
+  seedMembers,
 } from './emulator-setup';
 
 // =====================
@@ -100,6 +101,7 @@ const SNAPSHOT_B_CYCLE_1 = {
     testEnv = await initTestEnv();
     await clearFirestoreData();
     await seedAdminUser(ADMIN_UID);
+    await seedMembers(EVALUATEE_UID_A);
 
     // 預先種入快照資料（使用 Admin 繞過 rules）
     await testEnv.withSecurityRulesDisabled(async (ctx) => {

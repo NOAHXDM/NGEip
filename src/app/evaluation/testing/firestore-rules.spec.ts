@@ -19,6 +19,7 @@ import {
   createUnauthenticatedContext,
   seedAdminUser,
   clearFirestoreData,
+  seedMembers,
 } from './emulator-setup';
 
 // =====================
@@ -83,6 +84,7 @@ const VALID_SNAPSHOT_DATA = {
     await clearFirestoreData();
     // 種入管理者帳號（讓 isAdmin() rule 可正確判斷）
     await seedAdminUser(ADMIN_UID);
+    await seedMembers(EVALUATOR_UID, EVALUATEE_UID, 'other-evaluator-999', 'unassigned-evaluator');
     // 預先建立必要的基礎資料（使用管理者權限繞過 rules）
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();

@@ -20,3 +20,4 @@ export {
   updateUserProfile,
 } from "./duty-roster/http";
 export { notifyDutyOnCallDaily } from "./duty-notify/http";
+export { createUserAccount } from "./user-account/http";

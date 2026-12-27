@@ -4,24 +4,34 @@ rules_version = '2';
 // 路徑慣例：avatars/{uid}/avatar.webp（確定性路徑，新圖覆寫舊圖）
 service firebase.storage {
   match /b/{bucket}/o {
-    // 是否為 admin：跨服務讀取 Firestore users/{uid}.role（每次計費一次 read）
+    function callerProfile() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isEmployed(profile) {
+      let exitDate = profile.get('exitDate', null);
+      return exitDate == null || exitDate == '' || exitDate > request.time;
+    }
+
+    function isActiveMember() {
+      return request.auth != null && isEmployed(callerProfile());
+    }
+
     function isAdmin() {
-      return request.auth != null
-        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return request.auth != null && callerProfile().role == 'admin' && isEmployed(callerProfile());
     }
 
     match /avatars/{uid}/{fileName} {
-      // 僅登入者可讀
-      allow read: if request.auth != null;
+      allow read: if isActiveMember();
 
       // 本人或 admin 可寫；限圖片、限大小（< 1MB）
-      allow write: if request.auth != null
+      allow write: if isActiveMember()
         && (request.auth.uid == uid || isAdmin())
         && request.resource.size < 1 * 1024 * 1024
         && request.resource.contentType.matches('image/.*');
 
       // 本人或 admin 可刪（離職清理由 admin 或稽核腳本處理）
-      allow delete: if request.auth != null
+      allow delete: if isActiveMember()
         && (request.auth.uid == uid || isAdmin());
     }
 
@@ -65,7 +75,7 @@ service firebase.storage {
     }
 
     match /request-attachments/{kind}/{requestId}/{sessionId}/{attachmentId} {
-      allow get: if request.auth != null;
+      allow get: if isActiveMember();
       allow list: if false;
 
       allow create: if resource == null
@@ -78,13 +88,14 @@ service firebase.storage {
         && request.resource.metadata.requestId == requestId
         && request.resource.metadata.attachmentId == attachmentId
         && request.resource.metadata.uploadedBy == request.auth.uid
-        && hasValidUploadSession(kind, requestId, sessionId, attachmentId);
+        && hasValidUploadSession(kind, requestId, sessionId, attachmentId)
+        && isActiveMember();
 
       allow update: if false;
 
       allow delete: if request.auth != null && (
-        isAdmin()
-        || ownsUploadSessionPath(kind, requestId, sessionId, attachmentId)
+        (resource.metadata.ownerUid != request.auth.uid && isAdmin())
+        || (ownsUploadSessionPath(kind, requestId, sessionId, attachmentId) && isActiveMember())
         || hasCleanupOwnership(attachmentId)
       );
     }
@@ -145,7 +156,7 @@ service firebase.storage {
     }
 
     match /journey-event-attachments/{targetUserId}/{eventId}/{sessionId}/{attachmentId} {
-      allow get: if request.auth != null;
+      allow get: if isActiveMember();
       allow list: if false;
       allow create: if resource == null
         && request.auth != null
@@ -154,12 +165,13 @@ service firebase.storage {
         && isAllowedAttachmentType()
         && request.resource.metadata.attachmentId == attachmentId
         && request.resource.metadata.uploadedBy == request.auth.uid
-        && hasValidJourneyUploadSession(targetUserId, eventId, sessionId, attachmentId);
+        && hasValidJourneyUploadSession(targetUserId, eventId, sessionId, attachmentId)
+        && isActiveMember();
       allow update: if false;
       // 刪除必須由 upload session 或 cleanup queue 治理；Admin 也必須透過 Firestore 治理文件，不可直接繞過事件附件關聯。
       // exists guard 會多一次 rules read，但可避免 Storage Rules 對缺失文件 get(...).data 產生 null evaluation warning。
       allow delete: if request.auth != null && (
-        (hasJourneyUploadSession(sessionId) && ownsJourneyUploadSession(targetUserId, eventId, sessionId, attachmentId))
+        (hasJourneyUploadSession(sessionId) && ownsJourneyUploadSession(targetUserId, eventId, sessionId, attachmentId) && isActiveMember())
         || (hasJourneyCleanupQueue(attachmentId) && hasJourneyCleanupOwnership(targetUserId, eventId, sessionId, attachmentId))
       );
     }

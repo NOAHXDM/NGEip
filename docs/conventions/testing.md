@@ -2,7 +2,7 @@
 title: 測試要求
 type: convention
 status: active
-updated: 2026-12-25
+updated: 2026-12-27
 related:
   - karma.conf.js
   - karma.evaluation-integration.conf.cjs
@@ -42,9 +42,9 @@ PR 與 `main` push 會同時執行以下 job（見 [`.github/workflows/ci.yml`](
 - `emulator-test (duty)`：
   - 每月值班同步、暱稱與 Rules、016 值班 Telegram 通知對帳（假 Telegram＋可控時鐘），以及經 onCall 包裝與 Auth Emulator 驗證登入的 callable 端到端測試（`npm run test:duty-roster`）
   - JSM 週報部署 IAM 設定（`npm run test:jsm-weekly-deployment`；會載入全域 Firebase CLI 的模組，因此放在有安裝 CLI 的 job）
-- `emulator-test (journey)`：使用者歷程整合測試（`npm run test:journey-integration`）、JSM 週報交易與 Rules（`npm run test:jsm-weekly`）
-- `emulator-test (meal)`：餐費儲存、月統計、出勤期間查詢與申請紀錄離線狀態整合測試（`npm run test:meal-integration`）
-- `emulator-test (rules)`：使用者歷程 Rules（`npm run test:journey-rules`）、附件 Rules（`npm run test:attachment-rules`）、出勤 Rules（`npm run test:attendance-rules`）、使用者註冊 Rules（`npm run test:users-rules`）、筆電分期 Rules 與索引設定（`npm run test:subsidy-rules`）、系統設定與考核週期 Rules（`npm run test:system-config-rules`）
+- `emulator-test (journey)`：使用者歷程整合測試（`npm run test:journey-integration`）、JSM 週報交易與 Rules（`npm run test:jsm-weekly`）、新增同仁 callable（`npm run test:user-account`）
+- `emulator-test (meal)`：餐費儲存、月統計、出勤期間查詢、申請紀錄離線狀態與登入資格整合測試（`npm run test:meal-integration`）
+- `emulator-test (rules)`：使用者歷程 Rules（`npm run test:journey-rules`）、附件 Rules（`npm run test:attachment-rules`）、出勤 Rules（`npm run test:attendance-rules`）、使用者資料 Rules（`npm run test:users-rules`）、在職存取矩陣（`npm run test:member-access-rules`）、筆電分期 Rules 與索引設定（`npm run test:subsidy-rules`）、系統設定與考核週期 Rules（`npm run test:system-config-rules`）
 
 同組套件其中一套失敗時，其餘仍會跑完，並在 job 摘要標出失敗的套件。新增 Emulator 套件時加入目前最快的一組 `suites`，因為 CI 總時間取決於最慢的 job。各 job 共用一份 Firebase CLI 與 Emulator 快取，升級 `FIREBASE_TOOLS_VERSION` 後第一次執行會重新安裝。
 
@@ -55,10 +55,11 @@ PR 與 `main` push 會同時執行以下 job（見 [`.github/workflows/ci.yml`](
 ## 避免不穩定的測試
 
 - 直接以 `new` 建立並呼叫 `ngOnInit()` 的元件，測試結束時必須呼叫 `ngOnDestroy()`。殘留的 RxJS 計時器若在別的測試安裝 `jasmine.clock()` 期間觸發，會清不掉真正的計時器，之後拋出 `executing a cancelled action`，並算到當時正在執行的測試。
-- 以 Auth Emulator 註冊後，要再登入一次才使用 ID token。註冊時的登入時間與 token 生效時間分兩次取得，剛好跨秒時會被判定為已撤銷。
+- 在 Auth Emulator 建立帳號後，要再登入一次才使用 ID token。建立帳號時的登入時間與 token 生效時間分兩次取得，剛好跨秒時會被判定為已撤銷。
 
 ## Emulator 整合測試注意事項
 
+以 `authenticatedContext` 模擬使用者時，須先建立該 UID 的 `users` 文件，否則所有存取都會被拒，「應拒絕」的案例也會因錯誤的原因通過。
 `npm run test:evaluation-integration` 以隔離 demo project 執行評鑑 Rules 與 US1–US4；一般 `npm test -- --watch=false` 仍略過這些 emulator 案例。
 附件的權限矩陣由 `npm run test:attachment-rules` 執行（含 Firestore／Storage、覆寫與清理佇列）。
 Cloud Functions callable 不可只以「直接呼叫 handler」的測試驗證：firebase-functions 驗證登入時會先建立命名內部 App，直呼 handler 會漏掉這類初始化問題（見 PR #65）。callable 至少需有一個經 onCall 包裝、以 Auth Emulator 真實 ID token 呼叫，且在獨立 process 執行的整合測試，例如 `tools/duty-callable-integration-tests.cjs`。
