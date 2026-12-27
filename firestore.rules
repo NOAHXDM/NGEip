@@ -7,15 +7,15 @@ service cloud.firestore {
     match /jsmWeeklyReportRuns/{id} { allow read, write: if false; }
     match /jsmWeeklyReportWeeks/{id} { allow read, write: if false; }
     match /jsmWeeklyReportCalendars/{id} { allow read, write: if false; }
-    // 015 每月值班：班表與同步狀態只由同步 Cloud Function（Admin SDK）寫入，所有已登入者可讀。
+    // 015 每月值班：班表與同步狀態只由同步 Cloud Function（Admin SDK）寫入，在職同仁可讀。
     // 人員快照只允許 uid、name、jobTitle、nickname（infraPeople）與 nickname、uid、name、jobTitle、
     // userNickname（other[].resolved）；不得寫入 email、電話、生日、Telegram 等其他欄位。
     match /dutyRosterDays/{dayId} {
-      allow read: if request.auth != null;
+      allow read: if isActiveMember();
       allow write: if false;
     }
     match /dutySyncState/{monthId} {
-      allow read: if request.auth != null;
+      allow read: if isActiveMember();
       allow write: if false;
     }
     // 月級同步鎖與暱稱唯一保留文件：前端一律不可讀寫。
@@ -27,11 +27,22 @@ service cloud.firestore {
     function isSignedIn() {
       return request.auth != null;
     }
-    
+
+    function callerProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isEmployed(profile) {
+      let exitDate = profile.get('exitDate', null);
+      return exitDate == null || exitDate == '' || exitDate > request.time;
+    }
+
+    function isActiveMember() {
+      return isSignedIn() && isEmployed(callerProfile());
+    }
+
     function isAdmin() {
-      return isSignedIn() && 
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return isSignedIn() && callerProfile().role == 'admin' && isEmployed(callerProfile());
     }
 
     function isValidEvaluationScores(scores) {
@@ -48,8 +59,7 @@ service cloud.firestore {
     }
 
     function isAttendanceLeaveAdjustment(userId) {
-      return isSignedIn()
-        && request.resource.data.diff(resource.data).affectedKeys()
+      return request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['remainingLeaveHours', 'lastAttendanceLeaveAdjustmentId', 'lastAttendanceLeaveAdjustmentBy'])
         && request.resource.data.lastAttendanceLeaveAdjustmentId is string
         && request.resource.data.lastAttendanceLeaveAdjustmentBy == request.auth.uid
@@ -93,7 +103,7 @@ service cloud.firestore {
     function recordsLeaveAdjustment(userId, history) {
       let before = get(/databases/$(database)/documents/users/$(userId)).data;
       let after = getAfter(/databases/$(database)/documents/users/$(userId)).data;
-      return isSignedIn()
+      return isActiveMember()
         && history.actionBy == request.auth.uid
         && history.hours != 0
         && after.get('lastAttendanceLeaveAdjustmentBy', '') == request.auth.uid
@@ -114,60 +124,20 @@ service cloud.firestore {
         (!holdsNickname(resource.data) || !changed.hasAny(['exitDate']));
     }
 
-    // 首位管理員標記：只能在「尚不存在」時由首位註冊者與其 admin users 文件同 batch 建立，之後不可改刪。
-    function adminBootstrapPath() {
-      return /databases/$(database)/documents/systemConfig/adminBootstrap;
-    }
-
-    function isFirstAdminBootstrap(userId) {
-      return !exists(adminBootstrapPath()) &&
-        existsAfter(adminBootstrapPath()) &&
-        getAfter(adminBootstrapPath()).data.adminUid == userId;
-    }
-
-    // 註冊：只能由本人建立自己的文件，欄位限註冊白名單且為初始值；
-    // role 只能是 user，唯一例外是系統第一位註冊者（同 batch 建立 adminBootstrap）。
-    function isValidRegistration(userId) {
-      let data = request.resource.data;
-      return isSignedIn() &&
-        request.auth.uid == userId &&
-        data.keys().hasOnly([
-          'email', 'name', 'remainingLeaveHours', 'remoteWorkEligibility',
-          'remoteWorkRecommender', 'role', 'startDate'
-        ]) &&
-        (!('email' in data) || (data.email is string && data.email.lower() == request.auth.token.email.lower())) &&
-        (!('name' in data) || (data.name is string && data.name.trim().size() >= 1 && data.name.size() <= 50)) &&
-        (!('remainingLeaveHours' in data) || data.remainingLeaveHours == 0) &&
-        (!('remoteWorkEligibility' in data) || data.remoteWorkEligibility == 'N/A') &&
-        (!('remoteWorkRecommender' in data) || data.remoteWorkRecommender.size() == 0) &&
-        (!('startDate' in data) || data.startDate == request.time) &&
-        (data.role == 'user' || (data.role == 'admin' && isFirstAdminBootstrap(userId)));
-    }
-
-    match /systemConfig/adminBootstrap {
-      allow read: if false;
-      allow create: if isSignedIn() &&
-        request.resource.data.keys().hasOnly(['adminUid', 'createdAt']) &&
-        request.resource.data.adminUid == request.auth.uid &&
-        request.resource.data.createdAt == request.time &&
-        !exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
-      allow update, delete: if false;
-    }
-
-    // 管理員對所有 users 有完全權限；attendance 特休審核可由任一已登入者原子調整對方餘額。
+    // 管理員對所有 users 有完全權限；attendance 特休審核可由任一在職同仁原子調整對方餘額。
     match /users/{userId} {
-      allow read: if isSignedIn();
-      allow create: if isValidRegistration(userId);
+      allow get: if (isSignedIn() && request.auth.uid == userId) || isActiveMember();
+      allow list: if isActiveMember();
+      allow create: if false;
 
       allow update: if
-        isSignedIn() &&
+        isActiveMember() &&
         nicknameOwnershipUnchanged() &&
         (
           // 管理員可以更新任何欄位（含指派其他人為管理員）
           isAdmin() ||
-          // 一般用戶只能更新自己的資料，不可改 role、email；特休餘額只能隨審核調整
-          (request.auth.uid == userId && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'email', 'remainingLeaveHours'])) ||
+          // 一般用戶只能更新自己的資料，不可改 role、email、離職日；特休餘額只能隨審核調整
+          (request.auth.uid == userId && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'email', 'remainingLeaveHours', 'exitDate'])) ||
           isAttendanceLeaveAdjustment(userId)
         );
 
@@ -176,13 +146,11 @@ service cloud.firestore {
     }
 
     match /users/{userId}/leaveTransactionHistory/{historyId} {
-      allow read: if isSignedIn();
+      allow read: if isActiveMember();
       allow create: if isAdmin() || recordsLeaveAdjustment(userId, request.resource.data);
       allow update, delete: if isAdmin();
     }
 
-    // 授權設定：註冊流程需在登入前讀取 maxUsers，因此讀取維持公開；
-    // 寫入僅限管理員，或 App 初始化時以預設值建立／清除舊欄位 currentUsers。
     function validLicenseSettings(data) {
       return data.maxUsers is int && data.maxUsers >= 1 && data.maxUsers <= 10000 &&
         data.initialSettlementYear is int &&
@@ -193,22 +161,9 @@ service cloud.firestore {
     }
 
     match /systemConfig/license {
-      allow read: if true;
-
-      // 僅允許以 createLicenseIfNotExists 的預設值建立，避免任意人建立高上限授權。
-      allow create: if request.resource.data.keys().hasOnly([
-          'maxUsers', 'lastUpdated', 'initialSettlementYear',
-          'timeFilterRange', 'overtimePriorityReplacedByLeave'
-        ]) &&
-        request.resource.data.maxUsers == 10 &&
-        request.resource.data.timeFilterRange == false &&
-        request.resource.data.overtimePriorityReplacedByLeave.size() == 0 &&
-        validLicenseSettings(request.resource.data);
-
-      allow update: if (isAdmin() && validLicenseSettings(request.resource.data)) ||
-        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['currentUsers']) &&
-         !('currentUsers' in request.resource.data));
-
+      allow read: if isActiveMember();
+      allow create: if false;
+      allow update: if isAdmin() && validLicenseSettings(request.resource.data);
       allow delete: if false;
     }
 
@@ -320,15 +275,15 @@ service cloud.firestore {
     }
 
     match /attendanceLogs/{attendanceId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.resource.data.status == 'pending'
+      allow read: if isActiveMember();
+      allow create: if isActiveMember() && request.resource.data.status == 'pending'
         && validAttachmentCount(request.resource.data)
         && overtimeCreateValid(request.resource.data)
         && (!('attachments' in request.resource.data) || request.resource.data.attachments.size() == 0
           || request.resource.data.userId == request.auth.uid || isAdmin());
       // 一般出勤沿用全員狀態審核；加班由 overtimeUpdateValid 額外限制，Admin 亦適用。
       // 非 admin 僅能在 pending 編輯內容（本人或代理人）與附件（僅本人）；代理人不得改派代理人。
-      allow update: if isSignedIn() && validAttachmentCount(request.resource.data)
+      allow update: if isActiveMember() && validAttachmentCount(request.resource.data)
         && overtimeUpdateValid(resource.data, request.resource.data)
         && annualLeaveStatusChangeValid(attendanceId, resource.data, request.resource.data)
         && (isAdmin()
@@ -337,8 +292,8 @@ service cloud.firestore {
       allow delete: if isAdmin();
 
       match /auditTrail/{auditId} {
-        allow read: if isSignedIn();
-        allow create: if isSignedIn() && request.resource.data.actionBy == request.auth.uid
+        allow read: if isActiveMember();
+        allow create: if isActiveMember() && request.resource.data.actionBy == request.auth.uid
           && validAttendanceAuditAction(request.resource.data.action)
           && (!(request.resource.data.action in ['新增附件', '刪除附件']) || isAdmin()
             || (getAfter(/databases/$(database)/documents/attendanceLogs/$(attendanceId)).data.userId == request.auth.uid
@@ -348,18 +303,18 @@ service cloud.firestore {
     }
 
     match /attendanceStats/{yearMonth} {
-      allow read: if isSignedIn();
+      allow read: if isActiveMember();
       allow write: if isAdmin();
     }
 
     // 統一補助申請集合
     match /subsidyApplications/{applicationId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.resource.data.status == 'pending'
+      allow read: if isActiveMember();
+      allow create: if isActiveMember() && request.resource.data.status == 'pending'
         && validAttachmentCount(request.resource.data)
         && (!('attachments' in request.resource.data) || request.resource.data.attachments.size() == 0
           || request.resource.data.userId == request.auth.uid || isAdmin());
-      allow update: if isSignedIn() && (
+      allow update: if isActiveMember() && (
         isAdmin() ||
         (resource.data.userId == request.auth.uid &&
          resource.data.status == 'pending' &&
@@ -370,14 +325,14 @@ service cloud.firestore {
 
       // 筆電分期子集合
       match /installments/{installmentId} {
-        allow read: if isSignedIn();
+        allow read: if isActiveMember();
         allow create: if isAdmin();
       }
 
       // 稽核軌跡子集合
       match /auditTrail/{auditId} {
-        allow read: if isSignedIn();
-        allow create: if isSignedIn() && request.resource.data.actionBy == request.auth.uid
+        allow read: if isActiveMember();
+        allow create: if isActiveMember() && request.resource.data.actionBy == request.auth.uid
           && validSubsidyAuditAction(request.resource.data.action)
           && (!(request.resource.data.action in ['新增附件', '刪除附件']) || isAdmin()
             || (getAfter(/databases/$(database)/documents/subsidyApplications/$(applicationId)).data.userId == request.auth.uid
@@ -387,11 +342,11 @@ service cloud.firestore {
     }
 
     match /{path=**}/installments/{installmentId} {
-      allow read: if isSignedIn();
+      allow read: if isActiveMember();
     }
 
     match /requestAttachmentUploadSessions/{sessionId} {
-      allow create: if isSignedIn()
+      allow create: if isActiveMember()
         && request.resource.data.actorUid == request.auth.uid
         && (request.resource.data.ownerUid == request.auth.uid || isAdmin())
         && validUploadSessionParent(request.resource.data)
@@ -401,9 +356,9 @@ service cloud.firestore {
         && request.resource.data.plannedAttachments.size() <= 5
         && request.resource.data.plannedPaths is list
         && request.resource.data.plannedPaths.size() == request.resource.data.plannedAttachments.size();
-      allow get, delete: if isSignedIn() && (resource.data.actorUid == request.auth.uid || isAdmin());
+      allow get, delete: if isActiveMember() && (resource.data.actorUid == request.auth.uid || isAdmin());
       allow list: if isAdmin();
-      allow update: if isSignedIn() && (resource.data.actorUid == request.auth.uid || isAdmin())
+      allow update: if isActiveMember() && (resource.data.actorUid == request.auth.uid || isAdmin())
         && resource.data.status == 'uploading'
         && request.resource.data.actorUid == resource.data.actorUid
         && request.resource.data.ownerUid == resource.data.ownerUid
@@ -414,10 +369,10 @@ service cloud.firestore {
     }
 
     match /requestAttachmentCleanupQueue/{attachmentId} {
-      allow create: if isSignedIn() && request.resource.data.actorUid == request.auth.uid
+      allow create: if isActiveMember() && request.resource.data.actorUid == request.auth.uid
         && validCleanupTransfer(request.resource.data, attachmentId);
-      allow get, delete: if isSignedIn() && (resource.data.actorUid == request.auth.uid || isAdmin());
-      allow update: if isSignedIn() && (resource.data.actorUid == request.auth.uid || isAdmin())
+      allow get, delete: if isActiveMember() && (resource.data.actorUid == request.auth.uid || isAdmin());
+      allow update: if isActiveMember() && (resource.data.actorUid == request.auth.uid || isAdmin())
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['attemptCount', 'lastAttemptAt', 'lastErrorCode']);
       allow list: if isAdmin();
@@ -459,7 +414,6 @@ service cloud.firestore {
 
     function validJourneyAuditUpdateEffect(data, auditId) {
       return data.action == 'update'
-        && isSignedIn()
         && data.actorUid == request.auth.uid
         && auditId is string
         && auditId.size() > 0;
@@ -475,13 +429,13 @@ service cloud.firestore {
     }
 
     match /userJourneyEvents/{eventId} {
-      allow read: if isSignedIn();
+      allow read: if isActiveMember();
       // Production issue #36 mitigation: create/update are intentionally reduced
       // to signed-in actor checks so we can separate Firestore/Auth deployment
       // issues from event schema/admin checks. UI still exposes writes only to
       // Admin users; delete remains Admin-only below.
-      allow create: if isSignedIn();
-      allow update: if isSignedIn()
+      allow create: if isActiveMember();
+      allow update: if isActiveMember()
         && request.resource.data.targetUserId == resource.data.targetUserId
         && request.resource.data.createdBy == resource.data.createdBy
         && request.resource.data.createdAt == resource.data.createdAt
@@ -492,7 +446,7 @@ service cloud.firestore {
 
     match /userJourneyEventAudits/{auditId} {
       allow read: if isAdmin();
-      allow create: if isSignedIn()
+      allow create: if isActiveMember()
         && (
           (validJourneyAudit(request.resource.data)
             && validJourneyAuditCreateEffect(request.resource.data, auditId))
@@ -505,12 +459,11 @@ service cloud.firestore {
 
     function validJourneySessionParent(data) {
       let path = journeyEventPath(data.eventId);
-      return isSignedIn()
-        && (!exists(path) || get(path).data.targetUserId == data.targetUserId);
+      return !exists(path) || get(path).data.targetUserId == data.targetUserId;
     }
 
     match /journeyEventAttachmentUploadSessions/{sessionId} {
-      allow create: if isSignedIn()
+      allow create: if isActiveMember()
         && request.resource.data.actorUid == request.auth.uid
         && request.resource.data.status == 'uploading'
         && request.resource.data.eventId is string
@@ -521,9 +474,9 @@ service cloud.firestore {
         && request.resource.data.plannedPaths is list
         && request.resource.data.plannedPaths.size() == request.resource.data.plannedAttachments.size()
         && validJourneySessionParent(request.resource.data);
-      allow get, delete: if isSignedIn();
+      allow get, delete: if isActiveMember();
       allow list: if isAdmin();
-      allow update: if isSignedIn() && (resource.data.actorUid == request.auth.uid || isAdmin())
+      allow update: if isActiveMember() && (resource.data.actorUid == request.auth.uid || isAdmin())
         && resource.data.status == 'uploading'
         && request.resource.data.actorUid == resource.data.actorUid
         && request.resource.data.eventId == resource.data.eventId
@@ -601,14 +554,14 @@ service cloud.firestore {
     }
 
     match /journeyEventAttachmentCleanupQueue/{attachmentId} {
-      allow create: if isSignedIn()
+      allow create: if isActiveMember()
         && request.resource.data.actorUid == request.auth.uid
         && validJourneyCleanupTransfer(request.resource.data, attachmentId);
       // delete 只能在 Storage 物件已完成清理後由 service 執行；Rules 無法反查 Storage 狀態。
       // issue #36 production mitigation：以原 actor ownership 清理 queue，避免 admin role 讀取差異阻斷附件更新。
-      allow get: if isSignedIn() && (resource.data.actorUid == request.auth.uid || isAdmin());
-      allow delete: if isSignedIn() && resource.data.actorUid == request.auth.uid;
-      allow update: if isSignedIn()
+      allow get: if isActiveMember() && (resource.data.actorUid == request.auth.uid || isAdmin());
+      allow delete: if isActiveMember() && resource.data.actorUid == request.auth.uid;
+      allow update: if isActiveMember()
         && resource.data.actorUid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['attemptCount', 'lastAttemptAt', 'lastErrorCode']);
@@ -617,19 +570,19 @@ service cloud.firestore {
 
     // 供餐補助集合（原始資料）
     match /mealSubsidies/{dateId} {
-      allow read: if isSignedIn();
+      allow read: if isActiveMember();
       allow write: if isAdmin();
     }
 
     // 使用者月度餐費統計
     match /userMealStats/{statsId} {
-      allow read: if isSignedIn();
+      allow read: if isActiveMember();
       allow write: if isAdmin();
     }
 
     // 補助統計
     match /subsidyStats/{statsId} {
-      allow read: if isSignedIn();
+      allow read: if isActiveMember();
       allow write: if isAdmin();
     }
 
@@ -637,10 +590,10 @@ service cloud.firestore {
     // 評量考核系統（002-peer-evaluation）
     // =============================================
 
-    // 考核週期：所有已登入使用者可讀，僅管理者可寫
+    // 考核週期：所有在職同仁可讀，僅管理者可寫
     // 隨機快選儲存時，管理者可在 transaction 中更新 totalAssignments。
     match /evaluationCycles/{cycleId} {
-      allow read: if isSignedIn();
+      allow read: if isActiveMember();
       allow create, delete: if isAdmin();
       // completedAssignments 不再由提交流程維護（#50）：完成數一律由
       // evaluationAssignments 的 status 即時計算，週期文件僅管理者可寫。
@@ -659,7 +612,7 @@ service cloud.firestore {
       }
 
       allow read: if isAdmin() ||
-        (isSignedIn() && resource.data.evaluatorUid == request.auth.uid);
+        (isActiveMember() && resource.data.evaluatorUid == request.auth.uid);
 
       allow create: if isAdmin();
 
@@ -668,7 +621,7 @@ service cloud.firestore {
       // serverTimestamp 寫入），且同 batch 須已建立對應表單（見 submittedFormMatches），
       // 避免在沒有表單的情況下自行標記完成（#42）。
       allow update: if isAdmin() ||
-        (isSignedIn() &&
+        (isActiveMember() &&
          resource.data.evaluatorUid == request.auth.uid &&
          request.resource.data.evaluatorUid == resource.data.evaluatorUid &&
          request.resource.data.evaluateeUid == resource.data.evaluateeUid &&
@@ -699,7 +652,7 @@ service cloud.firestore {
       }
 
       allow read: if isAdmin() ||
-        (isSignedIn() && resource.data.evaluatorUid == request.auth.uid);
+        (isActiveMember() && resource.data.evaluatorUid == request.auth.uid);
 
       // 建立表單（#42）：表單 ID 固定等於 assignmentId（同一指派只能有一份表單）、
       // 寫入前指派狀態必須為 pending、且週期尚未截止。
@@ -707,7 +660,7 @@ service cloud.firestore {
       // 與 exists 效果相同，合併可省 document access 次數（複審建議）。
       // pending 檢查不放進 matchesExistingAssignment：該函式與 update 共用，
       // 而 completed 後的截止前編輯走 update，放進去會擋掉正常編輯。
-      allow create: if isSignedIn() &&
+      allow create: if isActiveMember() &&
         request.resource.data.assignmentId is string &&
         formId == request.resource.data.assignmentId &&
         matchesExistingAssignment(request.resource.data) &&
@@ -724,7 +677,7 @@ service cloud.firestore {
 
       // 管理者可更新；評核者可在截止日前更新自己提交的表單（不可改身分與關聯欄位）
       allow update: if isAdmin() ||
-        (isSignedIn() &&
+        (isActiveMember() &&
          request.resource.data.assignmentId is string &&
          matchesExistingAssignment(request.resource.data) &&
          resource.data.evaluatorUid == request.auth.uid &&
@@ -778,14 +731,14 @@ service cloud.firestore {
     // 使用者屬性快照：受評者讀自己 or 管理者；寫入限管理者或評核者（僅 preview 狀態）
     match /userAttributeSnapshots/{snapshotId} {
       allow read: if isAdmin() ||
-        (isSignedIn() && resource.data.userId == request.auth.uid);
+        (isActiveMember() && resource.data.userId == request.auth.uid);
 
       // 管理者可隨時建立；評核者僅得在下列情況建立 preview 快照（#50）：
       //  (a) 首次提交的同一 batch（表單／指派以 getAfter 綁定，且表單提交前不存在，
       //      否則已完成者可反覆送出 +1 灌水），且 validEvaluatorCount == 1
       //  (b) 已有本人 completed 指派但快照缺失（歷史資料）時，不帶計數欄位補建；須在截止日前
       allow create: if isAdmin() ||
-        (isSignedIn() &&
+        (isActiveMember() &&
          request.resource.data.status == 'preview' &&
          request.resource.data.userId != request.auth.uid &&
          snapshotId == request.resource.data.cycleId + '_' + request.resource.data.userId &&
@@ -803,7 +756,7 @@ service cloud.firestore {
       //      （提交前不存在，否則已完成者可反覆 +1 灌水），且指派於同 batch 轉 completed
       //  (b) 編輯或評語清理：不異動 validEvaluatorCount，且本人指派已為 completed；須在截止日前
       allow update: if isAdmin() ||
-        (isSignedIn() &&
+        (isActiveMember() &&
          resource.data.status == 'preview' &&
          request.resource.data.status == 'preview' &&
          request.resource.data.userId == resource.data.userId &&

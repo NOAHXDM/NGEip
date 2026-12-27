@@ -1,6 +1,6 @@
 import { DocumentReference, FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
 
-import { DutyError, isAdminRecord, requireDuty } from "./model";
+import { DutyError, isActiveMember, isAdminRecord, requireDuty } from "./model";
 import { checkNicknameInput, isActiveUser, nicknameKey, storedNickname } from "./nickname";
 
 const TELEGRAM_PATTERN = /^[A-Za-z0-9_]{5,32}$/;
@@ -31,12 +31,12 @@ function invalid(field: string): never {
   throw new DutyError("invalid-argument", "INVALID_INPUT", `欄位格式不正確：${field}`);
 }
 
-function plainObject(value: unknown): Record<string, unknown> {
+export function plainObject(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) invalid("request");
   return value as Record<string, unknown>;
 }
 
-function onlyKeys(input: Record<string, unknown>, keys: readonly string[]) {
+export function onlyKeys(input: Record<string, unknown>, keys: readonly string[]) {
   for (const key of Object.keys(input)) if (!keys.includes(key)) invalid(key);
 }
 
@@ -45,7 +45,7 @@ function uidField(value: unknown, field = "uid"): string {
   return value;
 }
 
-function text(value: unknown, field: string, max: number, required = false): string {
+export function text(value: unknown, field: string, max: number, required = false): string {
   if (value === undefined || value === null) {
     if (required) invalid(field);
     return "";
@@ -116,8 +116,8 @@ export class NicknameStore {
   private async requireCaller(tx: Transaction, callerUid: string | undefined, targetUid: string, adminOnly: boolean) {
     requireDuty(callerUid, "unauthenticated", "UNAUTHENTICATED", "登入已過期，請重新登入");
     const caller = await tx.get(this.user(callerUid));
-    const isAdmin = isAdminRecord(caller);
-    requireDuty(isAdmin || (!adminOnly && callerUid === targetUid), "permission-denied", "PERMISSION_DENIED", "沒有權限修改此同仁資料");
+    const allowed = isAdminRecord(caller) || (!adminOnly && callerUid === targetUid && isActiveMember(caller));
+    requireDuty(allowed, "permission-denied", "PERMISSION_DENIED", "沒有權限修改此同仁資料");
   }
 
   /**

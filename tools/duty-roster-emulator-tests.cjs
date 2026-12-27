@@ -64,7 +64,7 @@ function deps(overrides = {}) {
 const ctx = uid => env.authenticatedContext(uid, { email: `${uid}@example.com` }).firestore();
 
 /* ── Rules 矩陣 ── */
-test("Rules：班表與同步狀態僅登入可讀、前端一律不可寫；鎖與暱稱保留拒絕所有前端存取", async () => {
+test("Rules：班表與同步狀態僅在職同仁可讀、前端一律不可寫；鎖與暱稱保留拒絕所有前端存取", async () => {
   await seedUsers();
   await db.doc("dutyRosterDays/2026-12-11").set({ month: "2026-12", isDayOff: false });
   await db.doc("dutySyncState/2026-12").set({ lastAttempt: { ok: true } });
@@ -114,11 +114,6 @@ test("Rules：前端不可直接寫入或清除 nickname；持有暱稱者不可
   await assertSucceeds(updateDoc(doc(admin, "users/kevin"), { jobTitle: "Frontend Developer" }));
   await assertSucceeds(updateDoc(doc(admin, "users/tina"), { exitDate: ClientTimestamp.fromMillis(NOW) }));
   await assertSucceeds(deleteDoc(doc(admin, "users/tina")));
-  // 註冊不可帶 nickname。
-  await assertFails(setDoc(doc(ctx("newbie"), "users/newbie"), {
-    email: "newbie@example.com", name: "新人", remainingLeaveHours: 0, remoteWorkEligibility: "N/A",
-    remoteWorkRecommender: [], role: "user", nickname: "Newbie",
-  }));
 });
 
 /* ── 同步交易 ── */

@@ -16,6 +16,7 @@ export const authPersistence = [
 
 export function initializeEmailPasswordAuth(useEmulators: boolean): Auth {
   const auth = initializeAuth(getApp(), { persistence: authPersistence });
+  auth.languageCode = 'zh-TW';
   if (useEmulators) {
     connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
   }

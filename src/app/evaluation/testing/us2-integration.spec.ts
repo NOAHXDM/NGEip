@@ -31,6 +31,7 @@ import {
   createEvaluateeContext,
   seedAdminUser,
   clearFirestoreData,
+  seedMembers,
   getTestEnv,
 } from './emulator-setup';
 
@@ -113,6 +114,7 @@ const VALID_ASSIGNMENT_DATA = {
     await clearFirestoreData();
     // 種入管理者帳號（供 isAdmin() security rule 判斷）
     await seedAdminUser(ADMIN_UID);
+    await seedMembers(EVALUATOR_UID, EVALUATEE_UID);
 
     // 預先建立必要的基礎資料（繞過 rules 以確保獨立性）
     await testEnv.withSecurityRulesDisabled(async (ctx) => {

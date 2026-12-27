@@ -22,6 +22,7 @@ const independentTasks = [
   'test:attachment-rules',
   'test:journey-rules',
   'test:users-rules',
+  'test:member-access-rules',
   'test:system-config-rules',
   'test:attendance-rules',
   'test:subsidy-rules',
@@ -40,6 +41,7 @@ const typecheck = { name: 'typecheck', command: 'npx tsc -p tsconfig.spec.json -
 
 const tasksUsingFunctionsBuild = [
   { name: 'test:duty-roster', command: 'npm run test:duty-roster:prebuilt' },
+  { name: 'test:user-account', command: 'npm run test:user-account:prebuilt' },
   { name: 'test:jsm-weekly', command: 'npm run test:jsm-weekly:prebuilt' },
   { name: 'functions:test', command: 'npm --prefix functions run test:prebuilt' },
   { name: 'test:jsm-weekly-deployment', command: 'npm run test:jsm-weekly-deployment:prebuilt' },

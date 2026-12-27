@@ -1,4 +1,4 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
 import { AfterViewInit, Component, ElementRef, inject, TemplateRef, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -26,6 +26,7 @@ import {
   recommenderLabels,
   remoteEligibilitySortKey,
 } from '../utils/remote-work-recommendation';
+import { AddUserDialogComponent } from './add-user-dialog.component';
 
 @Component({
   selector: 'app-user-list',
@@ -33,6 +34,7 @@ import {
   templateUrl: './user-list.component.html',
   standalone: true,
   imports: [
+    AsyncPipe,
     FirestoreTimestampPipe,
     NgTemplateOutlet,
     MatButtonModule,
@@ -71,6 +73,7 @@ export class UserListComponent implements AfterViewInit {
   private readonly userService = inject(UserService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  readonly isAdmin$ = this.userService.isAdmin$;
   readonly dataSource = new MatTableDataSource<User>();
   readonly trackByUid = (_index: number, user: User) => user.uid;
   loaded = false;
@@ -124,6 +127,14 @@ export class UserListComponent implements AfterViewInit {
     this.sort.active = active;
     this.sort.direction = direction;
     this.sort.sortChange.emit({ active, direction });
+  }
+
+  openAddUser() {
+    this.dialog.open(AddUserDialogComponent, {
+      width: '480px',
+      maxWidth: 'calc(100vw - 32px)',
+      maxHeight: '90dvh',
+    });
   }
 
   openDetail(user: User) {

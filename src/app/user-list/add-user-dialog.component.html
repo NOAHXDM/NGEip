@@ -1,0 +1,34 @@
+<h2 mat-dialog-title>新增同仁</h2>
+@if (mailFailedEmail(); as email) {
+  <mat-dialog-content>
+    <p role="alert">
+      帳號已建立，但設定密碼信未能寄到 {{ email }}。請勿重複新增；請同仁在登入頁輸入此電子郵件，按「忘記密碼」重新寄送。
+    </p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-flat-button type="button" mat-dialog-close>我知道了</button>
+  </mat-dialog-actions>
+} @else {
+  <form [formGroup]="form" novalidate (ngSubmit)="create()" [attr.aria-busy]="busy()">
+    <mat-dialog-content>
+      <p class="hint">建立後會寄出設定密碼信，同仁設定密碼後即可登入。</p>
+      <mat-form-field appearance="outline">
+        <mat-label>姓名</mat-label>
+        <input matInput formControlName="name" autocomplete="off" [maxlength]="nameMaxLength" />
+        <mat-error>請輸入姓名，最多 {{ nameMaxLength }} 字</mat-error>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>電子郵件</mat-label>
+        <input matInput type="email" formControlName="email" autocomplete="off" />
+        <mat-error>請輸入有效的電子郵件</mat-error>
+      </mat-form-field>
+      @if (errorMessage()) {
+        <p class="error" role="alert">{{ errorMessage() }}</p>
+      }
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-button type="button" mat-dialog-close [disabled]="busy()">取消</button>
+      <button mat-flat-button type="submit" [disabled]="busy()">{{ busy() ? "建立中…" : "建立帳號" }}</button>
+    </mat-dialog-actions>
+  </form>
+}

@@ -2,7 +2,7 @@
 title: 正式部署檢查清單
 type: runbook
 status: active
-updated: 2026-12-25
+updated: 2026-12-27
 related:
   - firebase.prod.json
   - firestore.rules
@@ -36,7 +36,7 @@ npm run deploy     # 建置並部署至 Firebase（使用 firebase.prod.json）
 
 Firestore Emulator 不檢查索引，缺少索引只會在正式專案出現 `failed-precondition` 錯誤。
 
-個別 Function 的部署步驟見各功能 runbook：[每月值班](duty-roster.md)、[JSM 週報](jsm-weekly-report.md)、[Jira Google Docs 描述同步](jsm-google-doc-description.md)。
+個別 Function 的部署步驟見各功能 runbook：[帳號管理與在職存取](user-accounts.md)（含全新環境第一位管理員）、[每月值班](duty-roster.md)、[JSM 週報](jsm-weekly-report.md)、[Jira Google Docs 描述同步](jsm-google-doc-description.md)。
 
 ## Functions 依賴鎖定
 

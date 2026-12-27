@@ -2,7 +2,7 @@
 title: 架構約束
 type: convention
 status: active
-updated: 2026-12-25
+updated: 2026-12-27
 related:
   - firestore.rules
   - storage.rules
@@ -20,9 +20,10 @@ related:
 - 所有使用者驗證皆使用 Firebase Authentication
 - 使用者主檔儲存在 Firestore 的 `users` 集合
 - 每位使用者資料必須以 Firebase UID 作為文件主鍵或可唯一映射的鍵值
-- `users` 集合是使用者狀態的唯一資料來源；未設定 `exitDate` 者視為目前在職
+- `users` 集合是使用者狀態的唯一資料來源。資料存取以「有 `users` 文件且 `exitDate` 未設定、為空或在未來」為準，Rules、Storage Rules、Functions 與前端必須一致；同仁清單、暱稱與人數上限則以未設定 `exitDate` 者為在職
+- 帳號只能由在職管理員經 `createUserAccount` 建立，前端不能建立 `users` 文件
 - `systemConfig/license` 僅儲存 `maxUsers` 等系統設定，不儲存目前在職人數
-- 系統設定畫面與註冊上限檢查皆由 `users` 集合即時計算目前在職人數
+- 系統設定畫面與新增同仁的人數上限檢查皆由 `users` 集合即時計算目前在職人數
 
 ## 資料儲存
 
@@ -40,6 +41,8 @@ related:
 - 所有前端資料存取都必須通過 `firestore.rules`
 - 新增集合、權限或敏感欄位時，必須同步更新安全規則與測試
 - 不得以「先開放再補規則」作為正式流程
+- 存取條件使用 `isActiveMember()` 或 `isAdmin()`，不可只檢查是否登入
+- Storage Rules 每次評估最多讀兩份 Firestore 文件，Emulator 不會擋；修改時須逐一計算各分支（見 [018 plan.md](../specs/018-admin-created-accounts/plan.md#storage-rules)）
 - Cloud Functions 使用 Admin SDK 時必須在函式內驗證 Auth、角色、輸入 schema 與資源所有權
 
 ## Cloud Functions

@@ -34,6 +34,7 @@ import { finalize, take } from 'rxjs';
 export class LoginComponent {
   inProgress = false;
   errorMessage = '';
+  resetMessage = '';
   passwordVisible = signal(false);
   loginForm = new FormGroup({
     email: new FormControl('', [Validators.required, Validators.email]),
@@ -52,6 +53,7 @@ export class LoginComponent {
       return;
     }
     this.errorMessage = '';
+    this.resetMessage = '';
     this.inProgress = true;
     const { email, password } = this.loginForm.value;
 
@@ -69,6 +71,36 @@ export class LoginComponent {
           this.errorMessage = '登入失敗，請確認電子郵件與密碼，或稍後再試。';
         },
       });
+  }
+
+  resetPassword() {
+    if (this.inProgress) return;
+    this.errorMessage = '';
+    this.resetMessage = '';
+    const email = this.loginForm.controls.email;
+    if (email.invalid) {
+      email.markAsTouched();
+      this.errorMessage = '請先在上方輸入電子郵件，再按「忘記密碼」。';
+      return;
+    }
+    this.inProgress = true;
+    this.userService
+      .sendPasswordReset(email.value!)
+      .pipe(finalize(() => (this.inProgress = false)))
+      .subscribe({
+        next: () => this.showResetResult(),
+        error: (error: { code?: string }) => {
+          if (error.code === 'auth/network-request-failed') {
+            this.errorMessage = '無法連線，請確認網路後再試。';
+          } else {
+            this.showResetResult();
+          }
+        },
+      });
+  }
+
+  private showResetResult() {
+    this.resetMessage = '若此電子郵件已有帳號，你會收到設定密碼的信件。請一併檢查垃圾郵件匣。';
   }
 
   openSnackBar(message: string) {

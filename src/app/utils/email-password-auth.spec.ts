@@ -118,6 +118,12 @@ describe('initializeEmailPasswordAuth', () => {
     });
   }
 
+  it('驗證信件使用繁體中文', () => {
+    initializeApp(firebaseOptions);
+
+    expect(initializeEmailPasswordAuth(false).languageCode).toBe('zh-TW');
+  });
+
   it('只有使用 emulator 時才連線到 Auth emulator', () => {
     initializeApp(firebaseOptions);
 

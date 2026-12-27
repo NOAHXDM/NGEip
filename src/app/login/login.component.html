@@ -62,10 +62,11 @@
       >
         {{ inProgress ? "處理中…" : "登入" }}
       </button>
+      <button type="button" mat-button [disabled]="inProgress" (click)="resetPassword()">忘記密碼</button>
+      @if (resetMessage) {
+        <p role="status">{{ resetMessage }}</p>
+      }
     </form>
-    <p class="auth-switch">
-      <span>還沒有帳號？</span> <a routerLink="/Register">立即註冊</a>
-    </p>
     <p class="auth-footer">企業資訊入口</p>
   </section>
 </main>

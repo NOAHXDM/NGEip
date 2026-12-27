@@ -29,6 +29,7 @@ import {
   createEvaluatorContext,
   seedAdminUser,
   clearFirestoreData,
+  seedMembers,
 } from './emulator-setup';
 
 // =====================
@@ -85,6 +86,7 @@ const VALID_ASSIGNMENT_DATA = {
     await clearFirestoreData();
     // 種入管理者帳號（供 isAdmin() security rule 判斷）
     await seedAdminUser(ADMIN_UID);
+    await seedMembers(EVALUATOR_UID, EVALUATEE_UID);
     TestBed.resetTestingModule();
   });
 

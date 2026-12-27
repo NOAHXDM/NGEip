@@ -74,11 +74,8 @@ mat-form-field {
 .form-error {
   color: var(--app-error);
 }
-.auth-switch {
-  text-align: center;
-  margin: 24px 0 40px;
-}
 .auth-footer {
+  margin-top: 40px;
   color: var(--app-secondary);
   font-size: 14px;
 }

@@ -1,16 +1,25 @@
 ---
-title: 個人資料
+title: 個人資料與帳號
 type: feature
 status: shipped
-updated: 2026-12-25
+updated: 2026-12-27
 related:
   - src/app/user-profile/
   - src/app/user-list/
   - src/app/user-detail/
+  - src/app/login/
+  - functions/src/user-account/
   - src/app/utils/remote-work-recommendation.ts
 ---
 
-# 個人資料
+# 個人資料與帳號
+
+## 帳號
+
+- 帳號由管理員在同仁頁按「新增同仁」建立，填寫姓名與電子郵件後，系統寄出設定密碼信給對方。在職人數達系統設定的上限時不能新增。
+- 顯示「帳號已建立，但信件沒有寄出」時不要重新新增，請對方在登入頁輸入電子郵件後按「忘記密碼」。
+- 忘記密碼時，在登入頁輸入電子郵件後按「忘記密碼」。為避免洩漏誰有帳號，不論帳號是否存在都顯示相同訊息。
+- 離職日到期後即失去存取權，使用中的畫面會登出並回到登入頁；離職日在未來時仍可使用。復職由其他在職管理員清除離職日。
 
 ## 個人資料版面
 

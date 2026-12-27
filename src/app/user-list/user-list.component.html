@@ -1,6 +1,13 @@
-<header class="app-page-heading">
-  <h1>同仁</h1>
-  <p>同仁基本資料與聯絡方式</p>
+<header class="app-page-heading user-heading">
+  <div>
+    <h1>同仁</h1>
+    <p>同仁基本資料與聯絡方式</p>
+  </div>
+  @if (isAdmin$ | async) {
+    <button class="add-user" mat-flat-button type="button" (click)="openAddUser()">
+      <mat-icon>add</mat-icon>新增同仁
+    </button>
+  }
 </header>
 
 <section class="user-workspace" aria-label="同仁清單">

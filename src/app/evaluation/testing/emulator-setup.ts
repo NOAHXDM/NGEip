@@ -147,6 +147,13 @@ export async function seedAdminUser(adminUid = 'test-admin-uid'): Promise<void> 
   });
 }
 
+export async function seedMembers(...uids: string[]): Promise<void> {
+  await getTestEnv().withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await Promise.all(uids.map((uid) => db.doc(`users/${uid}`).set({ name: uid, role: 'user' })));
+  });
+}
+
 /**
  * 清除 Firestore Emulator 中的所有資料
  * 通常在 beforeEach 中呼叫以確保測試隔離
