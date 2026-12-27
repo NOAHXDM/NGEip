@@ -72,6 +72,6 @@ export class AddUserDialogComponent {
 
 function accountErrorMessage({ message, details }: AccountError): string {
   return details?.reason && details.reason !== 'INTERNAL'
-    ? message
+    ? message.replace(/ \[\d+\]$/, '')
     : '無法確認是否建立成功。請先查看同仁清單，若已出現這位同仁請勿重複新增，並請對方在登入頁使用「忘記密碼」。';
 }

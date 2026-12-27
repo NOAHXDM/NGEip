@@ -32,7 +32,7 @@ gcloud projects add-iam-policy-binding <projectId> \
 
 ## 部署順序
 
-新前端可搭配舊 Rules，舊前端不能搭配新 Rules，因此 Rules 最後部署。首次上線不要直接執行 `npm run deploy`，它會同時部署前端與 Rules。
+新前端可搭配舊 Rules；舊前端遇到新 Rules 時無法註冊，也不會說明失去資格的原因，因此 Rules 最後部署。首次上線不要直接執行 `npm run deploy`，它會同時部署前端與 Rules。
 
 ```bash
 npm run functions:build
@@ -58,9 +58,10 @@ Storage 每次評估最多讀兩份 Firestore 文件的限制只在正式環境�
 
 依相反順序：先退 Rules，再退 Hosting，最後才退 Functions。
 
-1. 從前一個 tag 取出 `firestore.rules`、`storage.rules` 重新部署。
-2. 在 Firebase Console 將 Hosting 還原至前一版。
-3. 只在 Functions 本身有問題時，從前一個 tag 重新部署四個既有 callable，並刪除 `createUserAccount`。
+1. 確認 `systemConfig/adminBootstrap` 已存在；不存在時先在 Console 建立，`adminUid` 填既有管理員的 UID，避免舊 Rules 重新開放首位管理員註冊。
+2. 從前一個 tag 取出 `firestore.rules`、`storage.rules` 重新部署。
+3. 在 Firebase Console 將 Hosting 還原至前一版。
+4. 只在 Functions 本身有問題時，從前一個 tag 重新部署四個既有 callable，並刪除 `createUserAccount`。
 
 退回期間仍須維持停用自行註冊。已建立的帳號與同仁資料不需回復。
 

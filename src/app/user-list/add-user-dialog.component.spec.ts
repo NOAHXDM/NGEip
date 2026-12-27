@@ -84,9 +84,10 @@ describe('AddUserDialogComponent', () => {
     const { component, text } = setup();
     component.form.setValue({ name: '新同仁', email });
     userService.createAccount.and.returnValue(
-      throwError(() => ({ message: '已達使用者人數上限', details: { reason: 'USER_LIMIT_REACHED' } })),
+      throwError(() => ({ message: '已達使用者人數上限 [429]', details: { reason: 'USER_LIMIT_REACHED' } })),
     );
     await component.create();
+    expect(component.errorMessage()).toBe('已達使用者人數上限');
     expect(text()).toContain('已達使用者人數上限');
     expect(component.form.value).toEqual({ name: '新同仁', email });
     expect(dialogRef.disableClose).toBeFalse();

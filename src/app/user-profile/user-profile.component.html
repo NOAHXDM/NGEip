@@ -209,6 +209,7 @@
       <mtx-datetimepicker #exitDatePicker type="date" mode="auto" multiYearSelector="month"></mtx-datetimepicker>
       <input [mtxDatetimepicker]="exitDatePicker" formControlName="exitDate" matInput />
       <mtx-datetimepicker-toggle [for]="exitDatePicker" matSuffix></mtx-datetimepicker-toggle>
+      <mat-hint>當日 00:00 起無法登入使用</mat-hint>
     </mat-form-field>
     <div class="form-actions">
       <span class="dirty-note" role="status">{{ changed.length ? "已修改 " + changed.length + " 個欄位" : "尚未修改" }}</span>

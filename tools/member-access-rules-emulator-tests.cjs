@@ -311,6 +311,8 @@ test('Storage：無效帳號不可下載、上傳或使用離職後殘留的工�
     await assertFails(deleteObject(file(requestPath(owner, 'residual'))));
     await assertFails(deleteObject(file(journeyPath(owner, 'journey-residual'))));
   }));
+  const leftAdmin = env.authenticatedContext('left-admin');
+  await assertFails(deleteObject(ref(leftAdmin.storage(), requestPath('member-missing', 'residual'))));
 });
 
 test('批次流程在文件讀取上限內：特休審核、五個附件的更新與歷程刪除', async () => {

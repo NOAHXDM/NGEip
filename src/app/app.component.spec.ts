@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
@@ -10,18 +11,21 @@ describe('AppComponent 無效帳號', () => {
   let access$: Subject<string>;
   let logout: jasmine.Spy;
   let router: jasmine.SpyObj<Router>;
+  let dialog: jasmine.SpyObj<MatDialog>;
   let snackBar: jasmine.SpyObj<MatSnackBar>;
 
   beforeEach(() => {
     access$ = new Subject();
     logout = jasmine.createSpy('logout').and.returnValue(of(undefined));
     router = jasmine.createSpyObj<Router>('Router', ['navigateByUrl']);
+    dialog = jasmine.createSpyObj<MatDialog>('MatDialog', ['closeAll']);
     snackBar = jasmine.createSpyObj<MatSnackBar>('MatSnackBar', ['open']);
     TestBed.configureTestingModule({
       imports: [AppComponent],
       providers: [
         { provide: UserService, useValue: { access$, logout } },
         { provide: Router, useValue: router },
+        { provide: MatDialog, useValue: dialog },
         { provide: MatSnackBar, useValue: snackBar },
       ],
     }).overrideComponent(AppComponent, { set: { template: '' } });
@@ -38,6 +42,7 @@ describe('AppComponent 無效帳號', () => {
     for (let attempt = 1; attempt <= 2; attempt++) {
       access$.next('denied');
       expect(logout).toHaveBeenCalledTimes(attempt);
+      expect(dialog.closeAll).toHaveBeenCalledTimes(attempt);
       expect(snackBar.open).toHaveBeenCalledTimes(attempt);
       expect(router.navigateByUrl).toHaveBeenCalledTimes(attempt);
     }

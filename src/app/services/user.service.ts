@@ -223,8 +223,12 @@ export class UserService {
       fromRef(doc(this.firestore, 'users', uid), { includeMetadataChanges: true })
     ) as Observable<DocumentSnapshot>;
     return snapshots$.pipe(
-      filter((snapshot) => snapshot.exists() || !snapshot.metadata.fromCache),
-      map((snapshot) => (snapshot.exists() ? ({ ...snapshot.data(), uid } as User) : undefined)),
+      map((snapshot) => ({
+        fromCache: snapshot.metadata.fromCache,
+        user: snapshot.exists() ? ({ ...snapshot.data(), uid } as User) : undefined,
+      })),
+      filter(({ fromCache, user }) => !fromCache || isActiveMember(user, new Date())),
+      map(({ user }) => user),
       switchMap((user) =>
         this.clock
           .select((now) => isActiveMember(user, now))

@@ -162,6 +162,22 @@ describeWithEmulator('登入狀態與在職資格（Auth、Firestore Emulator）
     expect(errors).toEqual([]);
   });
 
+  it('離職登出後復職，同一分頁可直接再登入', async () => {
+    const { uid, email } = await createAccount('returning', { exitDate: null });
+    start();
+    await signIn(email);
+    await firstValueFrom(service.currentUser$);
+    await router.navigateByUrl('/');
+    await saveMember(uid, { exitDate: Timestamp.fromMillis(1) });
+    await expectSignedOut();
+
+    await saveMember(uid, { exitDate: null });
+    await signIn(email);
+    expect(await firstValueFrom(service.access$.pipe(filter((access) => access !== 'signed-out')))).toBe('active');
+    expect(auth.currentUser?.uid).toBe(uid);
+    expect(snackBar.open).toHaveBeenCalledTimes(1);
+  });
+
   it('登出後換另一個帳號登入，啟動時的監聽改用新帳號資料', async () => {
     const first = await createAccount('first', { exitDate: '' });
     const second = await createAccount('second', { role: 'admin', exitDate: Timestamp.fromMillis(Date.now() + 86_400_000) });
